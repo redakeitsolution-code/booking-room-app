@@ -1,0 +1,2790 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Room Booking System - Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c5aa0;
+            --secondary-color: #4caf50;
+            --danger-color: #f44336;
+            --warning-color: #ff9800;
+            --light-bg: #f5f7fa;
+            --border-color: #ddd;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f9f9f9;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Header & Navigation */
+        .navbar {
+            background-color: white;
+            box-shadow: var(--shadow);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar-brand {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .nav-user {
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+        
+        .admin-badge {
+            background-color: var(--warning-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        /* Main Container */
+        .main-container {
+            display: flex;
+            min-height: calc(100vh - 80px);
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: white;
+            border-right: 1px solid var(--border-color);
+            padding: 20px 0;
+            box-shadow: var(--shadow);
+            z-index: 50;
+        }
+        
+        .sidebar-item {
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+        
+        .sidebar-item:hover {
+            background-color: #f0f5ff;
+        }
+        
+        .sidebar-item.active {
+            background-color: #e8f0fe;
+            border-left: 4px solid var(--primary-color);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .sidebar-icon {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            padding: 25px;
+            background-color: var(--light-bg);
+            overflow-y: auto;
+        }
+        
+        .page-title {
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eaeaea;
+        }
+        
+        /* Login Page */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        
+        .login-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 400px;
+            padding: 40px 30px;
+        }
+        
+        .login-logo {
+            color: var(--primary-color);
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+        }
+        
+        /* Form Styles */
+        .form-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        
+        .form-control, .form-select {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 15px;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(44, 90, 160, 0.25);
+        }
+        
+        /* Buttons */
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            padding: 12px 25px;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+        
+        .btn-primary:hover {
+            background-color: #234580;
+            border-color: #234580;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            border-color: #6c757d;
+            padding: 12px 25px;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+        
+        .btn-success {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+            padding: 12px 25px;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+            border-color: var(--warning-color);
+            padding: 12px 25px;
+            font-weight: 600;
+            border-radius: 8px;
+            color: white;
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.875rem;
+        }
+        
+        /* Calendar */
+        .calendar-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .calendar-week {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+        
+        .calendar-day {
+            height: 100px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px;
+            background-color: white;
+            overflow-y: auto;
+            transition: all 0.2s;
+        }
+        
+        .calendar-day:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .calendar-day.empty {
+            background-color: #f8f9fa;
+            border: 1px dashed #ddd;
+        }
+        
+        .calendar-day-number {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        
+        .calendar-event {
+            font-size: 0.75rem;
+            padding: 3px 6px;
+            border-radius: 4px;
+            margin-bottom: 3px;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .event-booked {
+            background-color: var(--secondary-color);
+        }
+        
+        .event-cancelled {
+            background-color: var(--danger-color);
+        }
+        
+        /* Room Cards */
+        .room-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+            transition: transform 0.2s;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+        
+        .room-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .room-image {
+            height: 180px;
+            background-size: cover;
+            background-position: center;
+            background-color: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-weight: 600;
+        }
+        
+        .room-content {
+            padding: 20px;
+        }
+        
+        .room-name {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+        
+        .room-capacity {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        
+        .room-facilities {
+            font-size: 0.85rem;
+            color: #777;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        
+        .room-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .status-available {
+            background-color: #e8f5e9;
+            color: var(--secondary-color);
+        }
+        
+        .status-booked {
+            background-color: #ffebee;
+            color: var(--danger-color);
+        }
+        
+        .status-maintenance {
+            background-color: #fff3e0;
+            color: var(--warning-color);
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+        
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+        
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            color: var(--primary-color);
+            font-weight: 700;
+            margin: 0;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #777;
+            cursor: pointer;
+        }
+        
+        .modal-body {
+            padding: 25px;
+        }
+        
+        /* Participants Box */
+        .participants-box {
+            background-color: #f0f7ff;
+            border: 1px solid #cce0ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+        
+        .participants-title {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .participants-title i {
+            margin-right: 10px;
+        }
+        
+        /* Additional Items Section */
+        .additional-section {
+            background-color: #fff8e1;
+            border: 1px solid #ffd54f;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+        
+        .additional-item {
+            background-color: white;
+            border: 1px solid #eaeaea;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .additional-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .additional-item-title {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .remove-additional-btn {
+            background-color: #ffebee;
+            color: var(--danger-color);
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .add-additional-btn {
+            background-color: #e8f5e9;
+            color: var(--secondary-color);
+            border: 1px dashed var(--secondary-color);
+            border-radius: 8px;
+            padding: 12px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .add-additional-btn:hover {
+            background-color: #d4edda;
+        }
+        
+        /* Badges */
+        .badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        
+        .badge-confirmed {
+            background-color: #e8f5e9;
+            color: var(--secondary-color);
+        }
+        
+        .badge-cancelled {
+            background-color: #ffebee;
+            color: var(--danger-color);
+        }
+        
+        .badge-prepared {
+            background-color: #e3f2fd;
+            color: #1565c0;
+        }
+        
+        .badge-not-prepared {
+            background-color: #fff3e0;
+            color: #ef6c00;
+        }
+        
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 12px rgba(44, 90, 160, 0.3);
+            cursor: pointer;
+            z-index: 90;
+            transition: all 0.2s;
+        }
+        
+        .fab:hover {
+            background-color: #234580;
+            transform: scale(1.05);
+        }
+        
+        /* Table */
+        .data-table {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .table-header {
+            background-color: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .table-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 2fr 1fr 1fr 1fr;
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+        
+        .table-row:hover {
+            background-color: #f8f9fa;
+        }
+        
+        /* Alert */
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-info {
+            background-color: #e3f2fd;
+            color: #1565c0;
+            border-left: 4px solid #1565c0;
+        }
+        
+        .alert-success {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            border-left: 4px solid #2e7d32;
+        }
+        
+        .alert-warning {
+            background-color: #fff3e0;
+            color: #ef6c00;
+            border-left: 4px solid #ef6c00;
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 70px;
+            }
+            
+            .sidebar-text {
+                display: none;
+            }
+            
+            .sidebar-icon {
+                margin-right: 0;
+                font-size: 1.2rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                display: flex;
+                overflow-x: auto;
+                padding: 10px 0;
+            }
+            
+            .sidebar-item {
+                flex-direction: column;
+                padding: 10px 15px;
+                border-left: none;
+                border-bottom: 4px solid transparent;
+                min-width: 80px;
+            }
+            
+            .sidebar-item.active {
+                border-left: none;
+                border-bottom: 4px solid var(--primary-color);
+            }
+            
+            .sidebar-icon {
+                margin-right: 0;
+                margin-bottom: 5px;
+            }
+            
+            .calendar-day {
+                height: 80px;
+            }
+            
+            .table-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .table-header {
+                display: none;
+            }
+            
+            .room-image {
+                height: 150px;
+            }
+        }
+        
+        /* Utility Classes */
+        .divider {
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 25px 0;
+        }
+        
+        .text-muted {
+            color: #777;
+            font-size: 0.9rem;
+        }
+        
+        .helper-text {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Animation */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        /* Admin Stats */
+        .stats-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-top: 4px solid var(--primary-color);
+        }
+        
+        .stats-card.warning {
+            border-top-color: var(--warning-color);
+        }
+        
+        .stats-card.success {
+            border-top-color: var(--secondary-color);
+        }
+        
+        .stats-card.danger {
+            border-top-color: var(--danger-color);
+        }
+        
+        .stats-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stats-card.warning .stats-number {
+            color: var(--warning-color);
+        }
+        
+        .stats-card.success .stats-number {
+            color: var(--secondary-color);
+        }
+        
+        .stats-card.danger .stats-number {
+            color: var(--danger-color);
+        }
+        
+        .stats-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+        
+        /* Room Grid */
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+        
+        /* Remarks Cards */
+        .remark-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--warning-color);
+        }
+        
+        .remark-card.prepared {
+            border-left-color: var(--secondary-color);
+        }
+        
+        .remark-title {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page (Default View) -->
+    <div id="login-page" class="login-container">
+        <div class="login-card">
+            <div class="login-logo">
+                <i class="fas fa-calendar-check me-2"></i>MeetingRoom Booking
+            </div>
+            
+            <div class="mb-4">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-control" id="email" placeholder="contoh@kantor.com" value="admin@kantor.com">
+            </div>
+            
+            <div class="mb-4">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" placeholder="Password" value="password">
+            </div>
+            
+            <div class="d-grid mb-3">
+                <button id="login-btn" class="btn btn-primary">Masuk ke Sistem</button>
+            </div>
+            
+            <div class="text-center">
+                <small class="text-muted">Login sebagai admin untuk mengelola sistem</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Application (Hidden by Default) -->
+    <div id="app-container" class="hidden">
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">
+                    <i class="fas fa-calendar-check me-2"></i>MeetingRoom Booking
+                </a>
+                <div class="d-flex align-items-center">
+                    <span class="nav-user me-3" id="current-user">Admin</span>
+                    <span class="admin-badge">ADMIN</span>
+                    <button id="logout-btn" class="btn btn-outline-primary btn-sm ms-3">Logout</button>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Main Container -->
+        <div class="main-container">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-item active" data-page="dashboard">
+                    <div class="sidebar-icon">
+                        <i class="fas fa-tachometer-alt"></i>
+                    </div>
+                    <span class="sidebar-text">Dashboard Admin</span>
+                </div>
+                
+                <div class="sidebar-item" data-page="all-bookings">
+                    <div class="sidebar-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <span class="sidebar-text">Semua Booking</span>
+                </div>
+                
+                <div class="sidebar-item" data-page="remarks">
+                    <div class="sidebar-icon">
+                        <i class="fas fa-sticky-note"></i>
+                    </div>
+                    <span class="sidebar-text">Permintaan Tambahan</span>
+                </div>
+                
+                <div class="sidebar-item" data-page="rooms">
+                    <div class="sidebar-icon">
+                        <i class="fas fa-door-open"></i>
+                    </div>
+                    <span class="sidebar-text">Kelola Ruangan</span>
+                </div>
+                
+                <div class="sidebar-item" data-page="calendar-admin">
+                    <div class="sidebar-icon">
+                        <i class="fas fa-calendar"></i>
+                    </div>
+                    <span class="sidebar-text">Kalender Admin</span>
+                </div>
+            </div>
+            
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Dashboard Admin Page -->
+                <div id="dashboard-page" class="page-content">
+                    <h2 class="page-title">Dashboard Admin</h2>
+                    
+                    <!-- Stats -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-card">
+                                <div class="stats-number" id="total-bookings">0</div>
+                                <div class="stats-label">Total Booking</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-card success">
+                                <div class="stats-number" id="active-bookings">0</div>
+                                <div class="stats-label">Booking Aktif</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-card warning">
+                                <div class="stats-number" id="pending-remarks">0</div>
+                                <div class="stats-label">Belum Disiapkan</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="stats-card danger">
+                                <div class="stats-number" id="total-rooms">0</div>
+                                <div class="stats-label">Ruangan Tersedia</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="calendar-container">
+                                <h4 class="mb-3">Aksi Cepat</h4>
+                                <div class="row">
+                                    <div class="col-md-3 col-sm-6 mb-3">
+                                        <button class="btn btn-primary w-100" id="quick-view-remarks">
+                                            <i class="fas fa-sticky-note me-2"></i>Lihat Permintaan
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-3">
+                                        <button class="btn btn-success w-100" id="quick-add-room">
+                                            <i class="fas fa-door-closed me-2"></i>Tambah Ruangan
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-3">
+                                        <button class="btn btn-warning w-100" id="quick-view-calendar">
+                                            <i class="fas fa-calendar me-2"></i>Lihat Kalender
+                                        </button>
+                                    </div>
+                                    <div class="col-md-3 col-sm-6 mb-3">
+                                        <button class="btn btn-secondary w-100" id="quick-view-all-bookings">
+                                            <i class="fas fa-list me-2"></i>Semua Booking
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Bookings with Remarks -->
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="calendar-container">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="mb-0">Booking Terbaru</h4>
+                                    <a href="#" class="btn btn-outline-primary btn-sm" id="view-all-bookings">Lihat Semua</a>
+                                </div>
+                                
+                                <div class="data-table">
+                                    <div class="table-header table-row">
+                                        <div>Judul Meeting</div>
+                                        <div>Ruangan</div>
+                                        <div>Tanggal</div>
+                                        <div>Pemesan</div>
+                                        <div>Status</div>
+                                        <div>Aksi</div>
+                                    </div>
+                                    <div id="recent-bookings-list">
+                                        <!-- Recent bookings will be populated by JavaScript -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="calendar-container">
+                                <h4 class="mb-3">Permintaan Terbaru</h4>
+                                <div id="recent-remarks">
+                                    <!-- Recent remarks will be populated by JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- All Bookings Page -->
+                <div id="all-bookings-page" class="page-content hidden">
+                    <h2 class="page-title">Semua Booking</h2>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="search-bookings" placeholder="Cari booking...">
+                                <button class="btn btn-outline-primary" type="button">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="date" class="form-control" id="filter-booking-date" value="2023-10-12">
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select" id="filter-booking-status">
+                                <option value="all">Semua Status</option>
+                                <option value="confirmed">Aktif</option>
+                                <option value="cancelled">Dibatalkan</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="data-table">
+                        <div class="table-header table-row">
+                            <div>Judul Meeting</div>
+                            <div>Ruangan</div>
+                            <div>Tanggal</div>
+                            <div>Pemesan</div>
+                            <div>Status</div>
+                            <div>Aksi</div>
+                        </div>
+                        <div id="all-bookings-list">
+                            <!-- All bookings will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Remarks Page -->
+                <div id="remarks-page" class="page-content hidden">
+                    <h2 class="page-title">Permintaan Tambahan</h2>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>Halaman ini untuk melihat dan mengelola permintaan tambahan (additional items) dari user untuk disiapkan oleh GA/Admin.
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <div class="d-flex align-items-center">
+                                <span class="me-3">Filter:</span>
+                                <button class="btn btn-outline-primary btn-sm me-2 active" data-filter="all">Semua</button>
+                                <button class="btn btn-outline-warning btn-sm me-2" data-filter="pending">Belum Disiapkan</button>
+                                <button class="btn btn-outline-success btn-sm" data-filter="prepared">Sudah Disiapkan</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="remarks-list">
+                        <!-- Remarks will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Rooms Page -->
+                <div id="rooms-page" class="page-content hidden">
+                    <h2 class="page-title">Kelola Ruangan</h2>
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h5 class="mb-0">Daftar Ruangan Meeting</h5>
+                            <p class="text-muted mb-0">Kelola semua ruangan meeting di sistem</p>
+                        </div>
+                        <button class="btn btn-success" id="add-room-btn">
+                            <i class="fas fa-plus me-2"></i>Tambah Ruangan
+                        </button>
+                    </div>
+                    
+                    <div class="rooms-grid" id="rooms-list">
+                        <!-- Rooms will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Calendar Admin Page -->
+                <div id="calendar-admin-page" class="page-content hidden">
+                    <h2 class="page-title">Kalender Admin</h2>
+                    
+                    <!-- Filters -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label for="admin-room-filter" class="form-label">Filter Ruangan</label>
+                            <select class="form-select" id="admin-room-filter">
+                                <option value="all">Semua Ruangan</option>
+                                <option value="room-a">Meeting Room A</option>
+                                <option value="room-b">Meeting Room B</option>
+                                <option value="room-c">Meeting Room C</option>
+                                <option value="executive">Executive Room</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="admin-date-filter" class="form-label">Pilih Tanggal</label>
+                            <input type="date" class="form-control" id="admin-date-filter" value="2023-10-12">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button id="admin-apply-filter" class="btn btn-primary w-100">Terapkan Filter</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Calendar -->
+                    <div class="calendar-container">
+                        <div class="calendar-header">
+                            <h4 class="mb-0">Oktober 2023</h4>
+                            <div>
+                                <button class="btn btn-outline-secondary btn-sm me-2" id="admin-prev-month"><i class="fas fa-chevron-left"></i></button>
+                                <button class="btn btn-outline-primary btn-sm" id="admin-today">Hari Ini</button>
+                                <button class="btn btn-outline-secondary btn-sm ms-2" id="admin-next-month"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                        
+                        <div class="calendar-week">
+                            <div>Minggu</div>
+                            <div>Senin</div>
+                            <div>Selasa</div>
+                            <div>Rabu</div>
+                            <div>Kamis</div>
+                            <div>Jumat</div>
+                            <div>Sabtu</div>
+                        </div>
+                        
+                        <div class="calendar-days" id="admin-calendar-days">
+                            <!-- Calendar days will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Legend -->
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <div class="d-flex align-items-center flex-wrap">
+                                <span class="me-3">Keterangan:</span>
+                                <span class="calendar-event event-booked me-2">Booking Aktif</span>
+                                <span class="calendar-event event-cancelled me-2">Booking Dibatalkan</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Floating Action Button -->
+        <div class="fab hidden" id="fab-add-booking">
+            <i class="fas fa-plus"></i>
+        </div>
+    </div>
+    
+    <!-- Modal: Form Booking (Admin) -->
+    <div class="modal-overlay" id="booking-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="booking-modal-title">Buat Booking Baru</h3>
+                <button class="modal-close" id="close-booking-modal">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="booking-form">
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="meeting-title" class="form-label">Judul Meeting <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="meeting-title" placeholder="Contoh: Weekly Meeting Marketing" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="booker-name" class="form-label">Nama Pemesan <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="booker-name" placeholder="Nama pemesan" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="booker-department" class="form-label">Departemen <span class="text-danger">*</span></label>
+                            <select class="form-select" id="booker-department" required>
+                                <option value="">-- Pilih Departemen --</option>
+                                <option value="marketing">Marketing</option>
+                                <option value="hrd">HRD</option>
+                                <option value="it">IT</option>
+                                <option value="finance">Finance</option>
+                                <option value="operations">Operations</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="room-select" class="form-label">Pilih Ruangan <span class="text-danger">*</span></label>
+                            <select class="form-select" id="room-select" required>
+                                <option value="">-- Pilih Ruangan --</option>
+                                <option value="room-a">Meeting Room A (Kapasitas: 10)</option>
+                                <option value="room-b">Meeting Room B (Kapasitas: 6)</option>
+                                <option value="room-c">Meeting Room C (Kapasitas: 15)</option>
+                                <option value="executive">Executive Room (Kapasitas: 8)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="participants-count" class="form-label">Jumlah Peserta <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="participants-count" min="1" max="50" value="5" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="booking-date" class="form-label">Tanggal <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="booking-date" value="2023-10-12" required>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="start-time" class="form-label">Jam Mulai <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="start-time" value="10:00" required>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="end-time" class="form-label">Jam Selesai <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="end-time" value="12:00" required>
+                        </div>
+                        
+                        <div class="col-md-12 mb-3">
+                            <label for="booking-status" class="form-label">Status Booking</label>
+                            <select class="form-select" id="booking-status">
+                                <option value="confirmed">Aktif</option>
+                                <option value="cancelled">Dibatalkan</option>
+                            </select>
+                        </div>
+                        
+                        <div class="divider"></div>
+                        
+                        <!-- Participants List -->
+                        <div class="col-md-12 mb-3">
+                            <div class="participants-box">
+                                <div class="participants-title">
+                                    <i class="fas fa-users"></i> Daftar Peserta <span class="text-danger">*</span>
+                                </div>
+                                <textarea class="form-control" id="participants-list" rows="4" placeholder="Masukkan nama peserta, satu nama per baris. Contoh:
+- Budi Santoso
+- Siti Rahayu
+- Andi Wijaya" required></textarea>
+                                <div class="helper-text mt-2">
+                                    Masukkan nama peserta yang akan hadir dalam meeting. Satu nama per baris.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Additional Items -->
+                        <div class="col-md-12 mb-3">
+                            <div class="additional-section">
+                                <div class="participants-title">
+                                    <i class="fas fa-plus-circle"></i> Additional Items (Tambahan) - Opsional
+                                </div>
+                                
+                                <div id="additional-items-container">
+                                    <!-- Additional items will be added here -->
+                                    <div class="additional-item">
+                                        <div class="additional-item-header">
+                                            <div class="additional-item-title">Tambahan #1</div>
+                                            <button type="button" class="remove-additional-btn">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                        <input type="text" class="form-control additional-input" placeholder="Contoh: 5 kursi tambahan, 3 snack box, proyektor, dll.">
+                                    </div>
+                                </div>
+                                
+                                <button type="button" class="add-additional-btn mt-2" id="add-additional-item">
+                                    <i class="fas fa-plus me-2"></i>Tambah Additional Item
+                                </button>
+                                
+                                <div class="helper-text mt-2">
+                                    Tambahkan item tambahan yang diperlukan untuk meeting ini.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Remark -->
+                        <div class="col-md-12 mb-3">
+                            <div class="participants-box">
+                                <div class="participants-title">
+                                    <i class="fas fa-sticky-note"></i> Remark / Catatan Tambahan - Opsional
+                                </div>
+                                <textarea class="form-control" id="remarks" rows="3" placeholder="Tambahkan catatan atau keterangan lain yang diperlukan..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end mt-4">
+                        <button type="button" class="btn btn-secondary me-2" id="cancel-booking">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan Booking</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal: Detail Booking -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Detail Booking</h3>
+                <button class="modal-close" id="close-detail-modal">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <span class="badge badge-confirmed" id="detail-status">AKTIF</span>
+                    <span class="text-muted">ID: <span id="detail-booking-id">#BK-00123</span></span>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Judul:</strong>
+                        <p id="detail-title">Review Q1</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Oleh:</strong>
+                        <p id="detail-booker">Budi Santoso (Marketing)</p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Waktu:</strong>
+                        <p id="detail-time">12 Okt 2023, 10:00 - 12:00</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Ruangan:</strong>
+                        <p id="detail-room">Room A</p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Jumlah Peserta:</strong>
+                        <p id="detail-participants">8 orang</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Departemen:</strong>
+                        <p id="detail-department">Marketing</p>
+                    </div>
+                </div>
+                
+                <div id="detail-participants-list-container">
+                    <!-- Participants list will be shown here -->
+                </div>
+                
+                <div id="detail-additionals-container">
+                    <!-- Additional items will be shown here -->
+                </div>
+                
+                <div id="detail-remarks-container">
+                    <!-- Remarks will be shown here -->
+                </div>
+                
+                <div class="d-flex justify-content-between mt-4">
+                    <div>
+                        <button class="btn btn-outline-danger btn-sm" id="admin-cancel-booking">Batalkan Booking</button>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-secondary me-2" id="close-detail-btn">Tutup</button>
+                        <button type="button" class="btn btn-primary" id="admin-edit-booking">Edit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal: Add/Edit Room -->
+    <div class="modal-overlay" id="room-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="room-modal-title">Tambah Ruangan Baru</h3>
+                <button class="modal-close" id="close-room-modal">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="room-form">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="room-name" class="form-label">Nama Ruangan</label>
+                            <input type="text" class="form-control" id="room-name" placeholder="Contoh: Meeting Room A" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="room-capacity" class="form-label">Kapasitas</label>
+                            <input type="number" class="form-control" id="room-capacity" min="1" max="100" value="10" required>
+                        </div>
+                        
+                        <div class="col-md-12 mb-3">
+                            <label for="room-facilities" class="form-label">Fasilitas</label>
+                            <textarea class="form-control" id="room-facilities" rows="3" placeholder="Proyektor, Whiteboard, AC, Sound System, dll." required></textarea>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="room-image" class="form-label">Gambar Ruangan (URL)</label>
+                            <input type="text" class="form-control" id="room-image" placeholder="https://example.com/room-image.jpg" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="room-status" class="form-label">Status</label>
+                            <select class="form-select" id="room-status" required>
+                                <option value="available">Tersedia</option>
+                                <option value="booked">Dibooking</option>
+                                <option value="maintenance">Dalam Perawatan</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-12 mb-3">
+                            <label for="room-description" class="form-label">Deskripsi</label>
+                            <textarea class="form-control" id="room-description" rows="2" placeholder="Deskripsi ruangan meeting..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end mt-4">
+                        <button type="button" class="btn btn-secondary me-2" id="cancel-room">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan Ruangan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application State
+        const appState = {
+            currentUser: 'Admin',
+            currentPage: 'dashboard',
+            bookings: [
+                {
+                    id: 1,
+                    title: "Review Q1",
+                    room: "Meeting Room A",
+                    date: "2023-10-12",
+                    startTime: "10:00",
+                    endTime: "12:00",
+                    participantsCount: 8,
+                    participantsList: ["Budi Santoso", "Siti Rahayu", "Andi Wijaya", "Rina Melati", "Joko Prasetyo", "Dewi Susanti", "Ahmad Fauzi", "Maya Sari"],
+                    booker: "Budi Santoso",
+                    department: "Marketing",
+                    status: "confirmed",
+                    remarks: "Mohon disiapkan ruangan dengan baik dan rapi untuk presentasi klien.",
+                    additionals: ["5 kursi tambahan", "3 snack box", "Proyektor LCD"],
+                    prepared: false,
+                    userId: 1
+                },
+                {
+                    id: 2,
+                    title: "Weekly Team Meeting",
+                    room: "Meeting Room B",
+                    date: "2023-10-13",
+                    startTime: "09:00",
+                    endTime: "10:00",
+                    participantsCount: 5,
+                    participantsList: ["Siti Rahayu", "Budi Santoso", "Andi Wijaya", "Rina Melati", "Joko Prasetyo"],
+                    booker: "Siti Rahayu",
+                    department: "HRD",
+                    status: "confirmed",
+                    remarks: "",
+                    additionals: ["Whiteboard marker warna-warni"],
+                    prepared: true,
+                    userId: 1
+                },
+                {
+                    id: 3,
+                    title: "Project Planning",
+                    room: "Meeting Room C",
+                    date: "2023-10-15",
+                    startTime: "13:00",
+                    endTime: "15:00",
+                    participantsCount: 12,
+                    participantsList: ["Andi Wijaya", "Budi Santoso", "Siti Rahayu", "Rina Melati", "Joko Prasetyo", "Dewi Susanti", "Ahmad Fauzi", "Maya Sari", "Fajar Nugroho", "Lina Wijaya", "Rizky Pratama", "Sari Dewi"],
+                    booker: "Andi Wijaya",
+                    department: "IT",
+                    status: "confirmed",
+                    remarks: "Butuh proyektor dan whiteboard marker warna-warni.",
+                    additionals: ["Proyektor LCD", "Extension cord 10m"],
+                    prepared: false,
+                    userId: 2
+                },
+                {
+                    id: 4,
+                    title: "Client Presentation",
+                    room: "Executive Room",
+                    date: "2023-10-18",
+                    startTime: "14:00",
+                    endTime: "16:00",
+                    participantsCount: 6,
+                    participantsList: ["Rina Melati", "Budi Santoso", "Siti Rahayu", "Andi Wijaya", "Joko Prasetyo", "Dewi Susanti"],
+                    booker: "Rina Melati",
+                    department: "Marketing",
+                    status: "confirmed",
+                    remarks: "Butuh 2 botol air mineral, tissue, dan snack box untuk 6 orang.",
+                    additionals: ["6 snack box", "2 botol air mineral", "Tissue"],
+                    prepared: true,
+                    userId: 3
+                },
+                {
+                    id: 5,
+                    title: "Budget Review",
+                    room: "Meeting Room A",
+                    date: "2023-10-19",
+                    startTime: "11:00",
+                    endTime: "13:00",
+                    participantsCount: 7,
+                    participantsList: ["Joko Prasetyo", "Budi Santoso", "Siti Rahayu", "Andi Wijaya", "Rina Melati", "Dewi Susanti", "Ahmad Fauzi"],
+                    booker: "Joko Prasetyo",
+                    department: "Finance",
+                    status: "cancelled",
+                    remarks: "",
+                    additionals: [],
+                    prepared: false,
+                    userId: 1
+                }
+            ],
+            rooms: [
+                {
+                    id: 1,
+                    name: "Meeting Room A",
+                    capacity: 10,
+                    facilities: "Proyektor, Whiteboard, AC, Sound System",
+                    status: "available",
+                    image: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+                    description: "Ruangan meeting standar cocok untuk presentasi dan diskusi tim."
+                },
+                {
+                    id: 2,
+                    name: "Meeting Room B",
+                    capacity: 6,
+                    facilities: "TV Monitor, Whiteboard, AC",
+                    status: "available",
+                    image: "https://images.unsplash.com/photo-1497366754035-f200968a6e72?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+                    description: "Ruangan meeting kecil untuk rapat tim kecil atau diskusi privat."
+                },
+                {
+                    id: 3,
+                    name: "Meeting Room C",
+                    capacity: 15,
+                    facilities: "Proyektor, Sound System, AC, WiFi, Telekonferensi",
+                    status: "available",
+                    image: "https://images.unsplash.com/photo-1518834103328-93d45986dce1?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+                    description: "Ruangan meeting besar dengan fasilitas lengkap untuk presentasi besar."
+                },
+                {
+                    id: 4,
+                    name: "Executive Room",
+                    capacity: 8,
+                    facilities: "TV Monitor, AC, WiFi, Catering Service, Papan Tulis Interaktif",
+                    status: "available",
+                    image: "https://images.unsplash.com/photo-1524758631624-e2822e304c36?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+                    description: "Ruangan eksekutif untuk rapat penting dengan klien atau direksi."
+                },
+                {
+                    id: 5,
+                    name: "Training Room",
+                    capacity: 20,
+                    facilities: "Proyektor, Sound System, AC, WiFi, Kursi Training",
+                    status: "maintenance",
+                    image: "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+                    description: "Ruangan training untuk pelatihan dan workshop dengan kapasitas besar."
+                },
+                {
+                    id: 6,
+                    name: "Creative Room",
+                    capacity: 8,
+                    facilities: "Whiteboard, AC, WiFi, Meja Standing, Sofa",
+                    status: "available",
+                    image: "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80",
+                    description: "Ruangan kreatif dengan suasana santai untuk brainstorming dan ideation."
+                }
+            ]
+        };
+
+        // DOM Elements
+        const loginPage = document.getElementById('login-page');
+        const appContainer = document.getElementById('app-container');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const currentUserEl = document.getElementById('current-user');
+        const sidebarItems = document.querySelectorAll('.sidebar-item');
+        const pageContents = document.querySelectorAll('.page-content');
+        const fabAddBooking = document.getElementById('fab-add-booking');
+        const bookingModal = document.getElementById('booking-modal');
+        const closeBookingModal = document.getElementById('close-booking-modal');
+        const cancelBooking = document.getElementById('cancel-booking');
+        const detailModal = document.getElementById('detail-modal');
+        const closeDetailModal = document.getElementById('close-detail-modal');
+        const closeDetailBtn = document.getElementById('close-detail-btn');
+        const bookingForm = document.getElementById('booking-form');
+        const bookingModalTitle = document.getElementById('booking-modal-title');
+        const adminCalendarDays = document.getElementById('admin-calendar-days');
+        
+        // Dashboard elements
+        const totalBookingsEl = document.getElementById('total-bookings');
+        const activeBookingsEl = document.getElementById('active-bookings');
+        const pendingRemarksEl = document.getElementById('pending-remarks');
+        const totalRoomsEl = document.getElementById('total-rooms');
+        const recentBookingsList = document.getElementById('recent-bookings-list');
+        const recentRemarksEl = document.getElementById('recent-remarks');
+        const quickViewRemarksBtn = document.getElementById('quick-view-remarks');
+        const quickAddRoomBtn = document.getElementById('quick-add-room');
+        const quickViewCalendarBtn = document.getElementById('quick-view-calendar');
+        const quickViewAllBookingsBtn = document.getElementById('quick-view-all-bookings');
+        const viewAllBookingsBtn = document.getElementById('view-all-bookings');
+        
+        // All bookings page elements
+        const searchBookingsInput = document.getElementById('search-bookings');
+        const filterBookingDate = document.getElementById('filter-booking-date');
+        const filterBookingStatus = document.getElementById('filter-booking-status');
+        const allBookingsList = document.getElementById('all-bookings-list');
+        
+        // Remarks page elements
+        const remarksFilterButtons = document.querySelectorAll('[data-filter]');
+        const remarksList = document.getElementById('remarks-list');
+        
+        // Rooms page elements
+        const addRoomBtn = document.getElementById('add-room-btn');
+        const roomsList = document.getElementById('rooms-list');
+        const roomModal = document.getElementById('room-modal');
+        const closeRoomModal = document.getElementById('close-room-modal');
+        const cancelRoomBtn = document.getElementById('cancel-room');
+        const roomForm = document.getElementById('room-form');
+        const roomModalTitle = document.getElementById('room-modal-title');
+        
+        // Calendar admin elements
+        const adminRoomFilter = document.getElementById('admin-room-filter');
+        const adminDateFilter = document.getElementById('admin-date-filter');
+        const adminApplyFilter = document.getElementById('admin-apply-filter');
+        const adminPrevMonthBtn = document.getElementById('admin-prev-month');
+        const adminNextMonthBtn = document.getElementById('admin-next-month');
+        const adminTodayBtn = document.getElementById('admin-today');
+        
+        // Detail modal elements
+        const adminCancelBookingBtn = document.getElementById('admin-cancel-booking');
+        const adminEditBookingBtn = document.getElementById('admin-edit-booking');
+        
+        // Booking form elements
+        const participantsListTextarea = document.getElementById('participants-list');
+        const participantsCountInput = document.getElementById('participants-count');
+        const additionalItemsContainer = document.getElementById('additional-items-container');
+        const addAdditionalItemBtn = document.getElementById('add-additional-item');
+        const remarksTextarea = document.getElementById('remarks');
+
+        // Helper functions
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            return date.toLocaleDateString('id-ID', options);
+        }
+        
+        function getStatusBadge(status, prepared = false) {
+            switch(status) {
+                case 'confirmed': 
+                    if (prepared) {
+                        return '<span class="badge badge-prepared">Selesai</span>';
+                    } else {
+                        return '<span class="badge badge-confirmed">Aktif</span>';
+                    }
+                case 'cancelled': return '<span class="badge badge-cancelled">Dibatalkan</span>';
+                default: return '<span class="badge badge-confirmed">Aktif</span>';
+            }
+        }
+        
+        function getRoomStatusBadge(status) {
+            switch(status) {
+                case 'available': return '<span class="room-status status-available">Tersedia</span>';
+                case 'booked': return '<span class="room-status status-booked">Dibooking</span>';
+                case 'maintenance': return '<span class="room-status status-maintenance">Perawatan</span>';
+                default: return '<span class="room-status status-available">Tersedia</span>';
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type} fade-in`;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 1000;
+                min-width: 300px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            `;
+            notification.innerHTML = `
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                        ${message}
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+            
+            notification.querySelector('.btn-close').addEventListener('click', () => {
+                notification.remove();
+            });
+        }
+        
+        // Initialize Dashboard
+        function initializeDashboard() {
+            // Update stats
+            totalBookingsEl.textContent = appState.bookings.length;
+            activeBookingsEl.textContent = appState.bookings.filter(b => b.status === 'confirmed').length;
+            
+            // Count bookings with additionals that are not prepared
+            const pendingRemarksCount = appState.bookings.filter(b => 
+                b.status === 'confirmed' && 
+                b.additionals && 
+                b.additionals.length > 0 && 
+                !b.prepared
+            ).length;
+            
+            pendingRemarksEl.textContent = pendingRemarksCount;
+            totalRoomsEl.textContent = appState.rooms.filter(r => r.status === 'available').length;
+            
+            // Load recent bookings (last 5)
+            loadRecentBookings();
+            
+            // Load recent remarks
+            loadRecentRemarks();
+        }
+        
+        function loadRecentBookings() {
+            recentBookingsList.innerHTML = '';
+            
+            // Get recent bookings (sorted by date, most recent first)
+            const recentBookings = [...appState.bookings]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 5);
+            
+            if (recentBookings.length === 0) {
+                recentBookingsList.innerHTML = `
+                    <div class="table-row">
+                        <div colspan="6" class="text-center py-4 text-muted">
+                            Tidak ada booking terbaru
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            recentBookings.forEach(booking => {
+                const bookingRow = document.createElement('div');
+                bookingRow.className = 'table-row';
+                bookingRow.innerHTML = `
+                    <div>${booking.title}</div>
+                    <div>${booking.room}</div>
+                    <div>${formatDate(booking.date)}</div>
+                    <div>${booking.booker}</div>
+                    <div>${getStatusBadge(booking.status, booking.prepared)}</div>
+                    <div>
+                        <button class="btn btn-outline-primary btn-sm view-booking-btn" data-booking-id="${booking.id}">Detail</button>
+                    </div>
+                `;
+                recentBookingsList.appendChild(bookingRow);
+            });
+            
+            // Add event listeners to view buttons
+            document.querySelectorAll('.view-booking-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const bookingId = this.dataset.bookingId;
+                    showBookingDetail(bookingId);
+                });
+            });
+        }
+        
+        function loadRecentRemarks() {
+            recentRemarksEl.innerHTML = '';
+            
+            // Get bookings with additionals that are not prepared
+            const remarks = appState.bookings.filter(b => 
+                b.status === 'confirmed' && 
+                b.additionals && 
+                b.additionals.length > 0 && 
+                !b.prepared
+            ).slice(0, 3);
+            
+            if (remarks.length === 0) {
+                recentRemarksEl.innerHTML = `
+                    <div class="text-center py-4 text-muted">
+                        Tidak ada permintaan tambahan
+                    </div>
+                `;
+                return;
+            }
+            
+            remarks.forEach(booking => {
+                const remarkItem = document.createElement('div');
+                remarkItem.className = 'mb-3';
+                remarkItem.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <strong>${booking.title}</strong>
+                        <small class="text-muted">${formatDate(booking.date)}</small>
+                    </div>
+                    <div class="text-muted mb-1">${booking.booker} - ${booking.room}</div>
+                    <div class="additional-section" style="padding: 10px; margin-bottom: 10px;">
+                        <div class="participants-title" style="font-size: 0.9rem; margin-bottom: 5px;">
+                            <i class="fas fa-plus-circle"></i> Additional Items
+                        </div>
+                        <p class="mb-0" style="font-size: 0.85rem;">${booking.additionals.join(', ')}</p>
+                    </div>
+                    <button class="btn btn-outline-success btn-sm w-100 mark-prepared-btn" data-booking-id="${booking.id}">
+                        <i class="fas fa-check me-1"></i>Tandai Selesai
+                    </button>
+                `;
+                recentRemarksEl.appendChild(remarkItem);
+            });
+            
+            // Add event listeners to mark prepared buttons
+            document.querySelectorAll('.mark-prepared-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const bookingId = this.dataset.bookingId;
+                    markAsPrepared(bookingId);
+                });
+            });
+        }
+        
+        // Initialize All Bookings Page
+        function initializeAllBookingsPage() {
+            loadAllBookings();
+        }
+        
+        function loadAllBookings() {
+            allBookingsList.innerHTML = '';
+            
+            let filteredBookings = [...appState.bookings];
+            
+            // Apply search filter
+            const searchTerm = searchBookingsInput.value.toLowerCase();
+            if (searchTerm) {
+                filteredBookings = filteredBookings.filter(booking => 
+                    booking.title.toLowerCase().includes(searchTerm) || 
+                    booking.booker.toLowerCase().includes(searchTerm) ||
+                    booking.room.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            // Apply date filter
+            const dateFilter = filterBookingDate.value;
+            if (dateFilter) {
+                filteredBookings = filteredBookings.filter(booking => booking.date === dateFilter);
+            }
+            
+            // Apply status filter
+            const statusFilter = filterBookingStatus.value;
+            if (statusFilter !== 'all') {
+                filteredBookings = filteredBookings.filter(booking => booking.status === statusFilter);
+            }
+            
+            // Sort by date (most recent first)
+            filteredBookings.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            if (filteredBookings.length === 0) {
+                allBookingsList.innerHTML = `
+                    <div class="table-row">
+                        <div colspan="6" class="text-center py-4 text-muted">
+                            Tidak ada booking yang ditemukan
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            filteredBookings.forEach(booking => {
+                const bookingRow = document.createElement('div');
+                bookingRow.className = 'table-row';
+                bookingRow.innerHTML = `
+                    <div>${booking.title}</div>
+                    <div>${booking.room}</div>
+                    <div>${formatDate(booking.date)}</div>
+                    <div>${booking.booker}</div>
+                    <div>${getStatusBadge(booking.status, booking.prepared)}</div>
+                    <div>
+                        <button class="btn btn-outline-primary btn-sm view-all-booking-btn" data-booking-id="${booking.id}">Detail</button>
+                        <button class="btn btn-outline-danger btn-sm delete-booking-btn" data-booking-id="${booking.id}">Hapus</button>
+                    </div>
+                `;
+                allBookingsList.appendChild(bookingRow);
+            });
+            
+            // Add event listeners
+            document.querySelectorAll('.view-all-booking-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const bookingId = this.dataset.bookingId;
+                    showBookingDetail(bookingId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-booking-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const bookingId = this.dataset.bookingId;
+                    deleteBooking(bookingId);
+                });
+            });
+        }
+        
+        // Initialize Remarks Page
+        function initializeRemarksPage() {
+            loadRemarks('all');
+        }
+        
+        function loadRemarks(filter) {
+            remarksList.innerHTML = '';
+            
+            let filteredBookings = appState.bookings.filter(b => 
+                b.status === 'confirmed' && 
+                b.additionals && 
+                b.additionals.length > 0
+            );
+            
+            if (filter === 'pending') {
+                filteredBookings = filteredBookings.filter(b => !b.prepared);
+            } else if (filter === 'prepared') {
+                filteredBookings = filteredBookings.filter(b => b.prepared);
+            }
+            
+            if (filteredBookings.length === 0) {
+                remarksList.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>Tidak ada permintaan tambahan.
+                    </div>
+                `;
+                return;
+            }
+            
+            filteredBookings.forEach(booking => {
+                const remarkCard = document.createElement('div');
+                remarkCard.className = `remark-card ${booking.prepared ? 'prepared' : ''}`;
+                remarkCard.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="remark-title">${booking.title}</div>
+                            <div class="room-capacity mb-1"><i class="fas fa-user me-1"></i> ${booking.booker} (${booking.department})</div>
+                            <div class="room-capacity mb-1"><i class="fas fa-door-open me-1"></i> ${booking.room}</div>
+                            <div class="room-capacity mb-2"><i class="far fa-calendar me-1"></i> ${formatDate(booking.date)} | ${booking.startTime} - ${booking.endTime}</div>
+                        </div>
+                        <span class="badge ${booking.prepared ? 'badge-prepared' : 'badge-not-prepared'}">${booking.prepared ? 'SELESAI' : 'BELUM'}</span>
+                    </div>
+                    <div class="additional-section mt-2">
+                        <div class="participants-title">
+                            <i class="fas fa-plus-circle"></i> Additional Items
+                        </div>
+                        <ul class="mb-0">
+                            ${booking.additionals.map(item => `<li>${item}</li>`).join('')}
+                        </ul>
+                    </div>
+                    ${booking.remarks && booking.remarks.trim() !== '' ? `
+                        <div class="participants-box mt-2">
+                            <div class="participants-title">
+                                <i class="fas fa-sticky-note"></i> Remark
+                            </div>
+                            <p class="mb-0">${booking.remarks}</p>
+                        </div>
+                    ` : ''}
+                    <div class="d-flex justify-content-between mt-3">
+                        <small class="text-muted">ID: #BK-00${booking.id} | ${booking.participantsCount} peserta</small>
+                        ${!booking.prepared ? `
+                        <button class="btn btn-outline-success btn-sm mark-prepared-remark-btn" data-booking-id="${booking.id}">
+                            <i class="fas fa-check me-1"></i>Tandai Selesai
+                        </button>
+                        ` : ''}
+                    </div>
+                `;
+                remarksList.appendChild(remarkCard);
+            });
+            
+            // Add event listeners to mark prepared buttons
+            document.querySelectorAll('.mark-prepared-remark-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const bookingId = this.dataset.bookingId;
+                    markAsPrepared(bookingId);
+                });
+            });
+        }
+        
+        // Initialize Rooms Page
+        function initializeRoomsPage() {
+            loadRooms();
+        }
+        
+        function loadRooms() {
+            roomsList.innerHTML = '';
+            
+            appState.rooms.forEach(room => {
+                const roomCard = document.createElement('div');
+                roomCard.className = 'room-card';
+                roomCard.innerHTML = `
+                    <div class="room-image" style="background-image: url('${room.image}')">
+                        <span class="text-white bg-dark bg-opacity-50 px-3 py-1 rounded">${room.name}</span>
+                    </div>
+                    <div class="room-content">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <div class="room-name">${room.name}</div>
+                                <div class="room-capacity"><i class="fas fa-users me-1"></i> Kapasitas: ${room.capacity} orang</div>
+                            </div>
+                            ${getRoomStatusBadge(room.status)}
+                        </div>
+                        <div class="room-facilities">
+                            <strong><i class="fas fa-tools me-1"></i> Fasilitas:</strong> ${room.facilities}
+                        </div>
+                        <div class="room-facilities mb-3">
+                            <strong><i class="fas fa-info-circle me-1"></i> Deskripsi:</strong> ${room.description}
+                        </div>
+                        <div class="d-flex">
+                            <button class="btn btn-outline-primary btn-sm me-2 edit-room-btn flex-grow-1" data-room-id="${room.id}">Edit</button>
+                            <button class="btn btn-outline-danger btn-sm delete-room-btn" data-room-id="${room.id}">Hapus</button>
+                        </div>
+                    </div>
+                `;
+                roomsList.appendChild(roomCard);
+            });
+            
+            // Add event listeners
+            document.querySelectorAll('.edit-room-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const roomId = this.dataset.roomId;
+                    editRoom(roomId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-room-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const roomId = this.dataset.roomId;
+                    deleteRoom(roomId);
+                });
+            });
+        }
+        
+        // Initialize Calendar Admin
+        function initializeCalendarAdmin() {
+            const today = new Date(2023, 9, 12); // October 12, 2023
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            
+            // Calculate starting day (0 = Sunday, 1 = Monday, etc.)
+            const startDay = firstDay.getDay();
+            
+            // Clear calendar
+            adminCalendarDays.innerHTML = '';
+            
+            // Add empty days for the first week
+            for (let i = 0; i < startDay; i++) {
+                const emptyDay = document.createElement('div');
+                emptyDay.className = 'calendar-day empty';
+                adminCalendarDays.appendChild(emptyDay);
+            }
+            
+            // Add days of the month
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                
+                const dayNumber = document.createElement('div');
+                dayNumber.className = 'calendar-day-number';
+                dayNumber.textContent = day;
+                dayElement.appendChild(dayNumber);
+                
+                // Add events for specific days
+                const dateStr = `2023-10-${day.toString().padStart(2, '0')}`;
+                const dayBookings = appState.bookings.filter(b => b.date === dateStr);
+                
+                // Filter by selected room
+                const selectedRoom = adminRoomFilter.value;
+                let filteredBookings = dayBookings;
+                if (selectedRoom !== 'all') {
+                    filteredBookings = dayBookings.filter(b => {
+                        const roomName = b.room.toLowerCase().replace(/ /g, '-');
+                        return roomName.includes(selectedRoom);
+                    });
+                }
+                
+                filteredBookings.forEach(booking => {
+                    const event = document.createElement('div');
+                    event.className = `calendar-event ${booking.status === 'confirmed' ? 'event-booked' : 'event-cancelled'}`;
+                    event.textContent = `${booking.startTime}: ${booking.title}`;
+                    event.dataset.bookingId = booking.id;
+                    dayElement.appendChild(event);
+                });
+                
+                // Make the day clickable for viewing bookings
+                dayElement.addEventListener('click', function(e) {
+                    if (!e.target.classList.contains('calendar-event')) {
+                        // Show bookings for this day
+                        const bookingsForDay = appState.bookings.filter(b => b.date === dateStr);
+                        if (bookingsForDay.length > 0) {
+                            showDayBookings(dateStr, bookingsForDay);
+                        }
+                    }
+                });
+                
+                adminCalendarDays.appendChild(dayElement);
+            }
+            
+            // Add click events to calendar events
+            document.querySelectorAll('.calendar-event').forEach(event => {
+                event.addEventListener('click', function() {
+                    const bookingId = this.dataset.bookingId;
+                    if (bookingId) {
+                        showBookingDetail(bookingId);
+                    }
+                });
+            });
+        }
+        
+        // Show bookings for a specific day
+        function showDayBookings(date, bookings) {
+            let bookingsHtml = '<h5>Booking untuk ' + formatDate(date) + '</h5>';
+            bookings.forEach(booking => {
+                bookingsHtml += `
+                    <div class="mb-2 p-2 border rounded">
+                        <strong>${booking.title}</strong><br>
+                        <small>${booking.room} | ${booking.startTime} - ${booking.endTime}</small><br>
+                        <small>${booking.booker} (${booking.department})</small>
+                    </div>
+                `;
+            });
+            
+            showNotification(bookingsHtml, 'info');
+        }
+        
+        // Show booking detail in modal
+        function showBookingDetail(bookingId) {
+            const booking = appState.bookings.find(b => b.id === parseInt(bookingId));
+            
+            if (booking) {
+                // Update modal content
+                document.getElementById('detail-title').textContent = booking.title;
+                document.getElementById('detail-booker').textContent = `${booking.booker} (${booking.department})`;
+                document.getElementById('detail-time').textContent = `${formatDate(booking.date)}, ${booking.startTime} - ${booking.endTime}`;
+                document.getElementById('detail-room').textContent = booking.room;
+                document.getElementById('detail-participants').textContent = `${booking.participantsCount} orang`;
+                document.getElementById('detail-department').textContent = booking.department;
+                document.getElementById('detail-booking-id').textContent = `#BK-00${booking.id}`;
+                
+                // Update status badge
+                const statusBadge = document.getElementById('detail-status');
+                statusBadge.className = `badge ${booking.status === 'confirmed' ? (booking.prepared ? 'badge-prepared' : 'badge-confirmed') : 'badge-cancelled'}`;
+                statusBadge.textContent = booking.status === 'confirmed' ? (booking.prepared ? 'Selesai' : 'Aktif') : 'Dibatalkan';
+                
+                // Show participants list
+                const participantsContainer = document.getElementById('detail-participants-list-container');
+                participantsContainer.innerHTML = '';
+                
+                if (booking.participantsList && booking.participantsList.length > 0) {
+                    let participantsHtml = `
+                        <div class="participants-box mb-3">
+                            <div class="participants-title">
+                                <i class="fas fa-users"></i> Daftar Peserta (${booking.participantsCount} orang)
+                            </div>
+                            <div class="mb-0">
+                    `;
+                    
+                    booking.participantsList.forEach((participant, index) => {
+                        participantsHtml += `
+                            <div class="d-flex mb-1">
+                                <div style="width: 25px; color: var(--primary-color);">${index + 1}.</div>
+                                <div>${participant}</div>
+                            </div>
+                        `;
+                    });
+                    
+                    participantsHtml += `
+                            </div>
+                        </div>
+                    `;
+                    participantsContainer.innerHTML = participantsHtml;
+                }
+                
+                // Show additionals
+                const additionalsContainer = document.getElementById('detail-additionals-container');
+                additionalsContainer.innerHTML = '';
+                
+                if (booking.additionals && booking.additionals.length > 0) {
+                    let additionalsHtml = `
+                        <div class="additional-section mb-3">
+                            <div class="participants-title">
+                                <i class="fas fa-plus-circle"></i> Additional Items
+                            </div>
+                    `;
+                    
+                    booking.additionals.forEach((item, index) => {
+                        additionalsHtml += `
+                            <div class="additional-item" style="border: none; padding: 10px 0; margin-bottom: 5px;">
+                                <div class="d-flex">
+                                    <div style="width: 30px; color: var(--primary-color);">${index + 1}.</div>
+                                    <div>${item}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    additionalsHtml += `</div>`;
+                    additionalsContainer.innerHTML = additionalsHtml;
+                }
+                
+                // Show remarks
+                const remarksContainer = document.getElementById('detail-remarks-container');
+                remarksContainer.innerHTML = '';
+                
+                if (booking.remarks && booking.remarks.trim() !== '') {
+                    let remarksHtml = `
+                        <div class="participants-box mb-3">
+                            <div class="participants-title">
+                                <i class="fas fa-sticky-note"></i> Remark / Catatan Tambahan
+                            </div>
+                            <p class="mb-0">${booking.remarks}</p>
+                        </div>
+                    `;
+                    remarksContainer.innerHTML = remarksHtml;
+                }
+                
+                // Set booking ID for buttons
+                adminCancelBookingBtn.dataset.bookingId = booking.id;
+                adminEditBookingBtn.dataset.bookingId = booking.id;
+                
+                // Show/hide cancel button based on status
+                if (booking.status === 'cancelled') {
+                    adminCancelBookingBtn.style.display = 'none';
+                } else {
+                    adminCancelBookingBtn.style.display = 'inline-block';
+                }
+                
+                // Show modal
+                detailModal.classList.add('active');
+            }
+        }
+        
+        // Mark booking as prepared
+        function markAsPrepared(bookingId) {
+            const booking = appState.bookings.find(b => b.id === parseInt(bookingId));
+            if (booking) {
+                booking.prepared = true;
+                showNotification('Permintaan berhasil ditandai sebagai selesai!', 'success');
+                
+                // Update dashboard stats
+                initializeDashboard();
+                
+                // Reload current page
+                if (appState.currentPage === 'remarks') {
+                    loadRemarks('all');
+                }
+                
+                // Update recent remarks
+                if (appState.currentPage === 'dashboard') {
+                    loadRecentRemarks();
+                }
+            }
+        }
+        
+        // Delete booking
+        function deleteBooking(bookingId) {
+            if (confirm('Apakah Anda yakin ingin menghapus booking ini?')) {
+                const index = appState.bookings.findIndex(b => b.id === parseInt(bookingId));
+                if (index !== -1) {
+                    appState.bookings.splice(index, 1);
+                    
+                    // Update dashboard stats
+                    initializeDashboard();
+                    
+                    // Reload current page
+                    if (appState.currentPage === 'all-bookings') {
+                        loadAllBookings();
+                    } else if (appState.currentPage === 'dashboard') {
+                        loadRecentBookings();
+                    } else if (appState.currentPage === 'remarks') {
+                        loadRemarks('all');
+                    }
+                    
+                    showNotification('Booking berhasil dihapus!', 'success');
+                }
+            }
+        }
+        
+        // Cancel booking (change status to cancelled)
+        function cancelBookingFunc(bookingId) {
+            const booking = appState.bookings.find(b => b.id === parseInt(bookingId));
+            if (booking) {
+                booking.status = 'cancelled';
+                booking.prepared = false;
+                showNotification('Booking berhasil dibatalkan!', 'success');
+                closeDetailModalFunc();
+                
+                // Update dashboard stats
+                initializeDashboard();
+                
+                // Reload current page
+                if (appState.currentPage === 'all-bookings') {
+                    loadAllBookings();
+                } else if (appState.currentPage === 'dashboard') {
+                    loadRecentBookings();
+                } else if (appState.currentPage === 'remarks') {
+                    loadRemarks('all');
+                }
+            }
+        }
+        
+        // Edit booking
+        function editBooking(bookingId) {
+            const booking = appState.bookings.find(b => b.id === parseInt(bookingId));
+            if (booking) {
+                // Fill booking form with existing data
+                bookingModalTitle.textContent = 'Edit Booking';
+                document.getElementById('meeting-title').value = booking.title;
+                document.getElementById('booker-name').value = booking.booker;
+                document.getElementById('booker-department').value = booking.department;
+                document.getElementById('room-select').value = `room-${booking.room.charAt(booking.room.length - 1).toLowerCase()}`;
+                document.getElementById('participants-count').value = booking.participantsCount;
+                document.getElementById('booking-status').value = booking.status;
+                document.getElementById('booking-date').value = booking.date;
+                document.getElementById('start-time').value = booking.startTime;
+                document.getElementById('end-time').value = booking.endTime;
+                document.getElementById('participants-list').value = booking.participantsList.join('\n');
+                document.getElementById('remarks').value = booking.remarks || '';
+                
+                // Clear and add additionals
+                additionalItemsContainer.innerHTML = '';
+                if (booking.additionals && booking.additionals.length > 0) {
+                    booking.additionals.forEach((item, index) => {
+                        addAdditionalItem(item);
+                    });
+                } else {
+                    addAdditionalItem();
+                }
+                
+                // Set booking ID in form
+                bookingForm.dataset.editingId = bookingId;
+                
+                // Open booking modal
+                closeDetailModalFunc();
+                bookingModal.classList.add('active');
+            }
+        }
+        
+        // Open booking modal for new booking
+        function openBookingModal() {
+            bookingForm.reset();
+            bookingForm.dataset.editingId = '';
+            bookingModalTitle.textContent = 'Buat Booking Baru';
+            document.getElementById('booker-name').value = '';
+            document.getElementById('booker-department').value = '';
+            document.getElementById('booking-status').value = 'confirmed';
+            document.getElementById('participants-count').value = 5;
+            
+            // Clear and add one additional item
+            additionalItemsContainer.innerHTML = '';
+            addAdditionalItem();
+            
+            bookingModal.classList.add('active');
+        }
+        
+        // Close booking modal
+        function closeBookingModalFunc() {
+            bookingModal.classList.remove('active');
+            bookingForm.reset();
+            bookingForm.dataset.editingId = '';
+        }
+        
+        // Close detail modal
+        function closeDetailModalFunc() {
+            detailModal.classList.remove('active');
+        }
+        
+        // Open room modal for adding new room
+        function openRoomModal() {
+            roomForm.reset();
+            roomForm.dataset.editingId = '';
+            roomModalTitle.textContent = 'Tambah Ruangan Baru';
+            document.getElementById('room-status').value = 'available';
+            document.getElementById('room-image').value = 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=800&q=80';
+            roomModal.classList.add('active');
+        }
+        
+        // Edit room
+        function editRoom(roomId) {
+            const room = appState.rooms.find(r => r.id === parseInt(roomId));
+            if (room) {
+                // Fill room form with existing data
+                roomForm.dataset.editingId = room.id;
+                document.getElementById('room-name').value = room.name;
+                document.getElementById('room-capacity').value = room.capacity;
+                document.getElementById('room-facilities').value = room.facilities;
+                document.getElementById('room-status').value = room.status;
+                document.getElementById('room-image').value = room.image;
+                document.getElementById('room-description').value = room.description;
+                
+                roomModalTitle.textContent = 'Edit Ruangan';
+                roomModal.classList.add('active');
+            }
+        }
+        
+        // Delete room
+        function deleteRoom(roomId) {
+            if (confirm('Apakah Anda yakin ingin menghapus ruangan ini?')) {
+                const index = appState.rooms.findIndex(r => r.id === parseInt(roomId));
+                if (index !== -1) {
+                    appState.rooms.splice(index, 1);
+                    loadRooms();
+                    initializeDashboard();
+                    showNotification('Ruangan berhasil dihapus!', 'success');
+                }
+            }
+        }
+        
+        // Close room modal
+        function closeRoomModalFunc() {
+            roomModal.classList.remove('active');
+            roomForm.reset();
+            roomForm.dataset.editingId = '';
+        }
+        
+        // Add additional item to booking form
+        function addAdditionalItem(value = '') {
+            const itemCount = document.querySelectorAll('.additional-item').length + 1;
+            const additionalItem = document.createElement('div');
+            additionalItem.className = 'additional-item';
+            additionalItem.innerHTML = `
+                <div class="additional-item-header">
+                    <div class="additional-item-title">Tambahan #${itemCount}</div>
+                    <button type="button" class="remove-additional-btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <input type="text" class="form-control additional-input" placeholder="Contoh: 5 kursi tambahan, 3 snack box, proyektor, dll." value="${value}">
+            `;
+            additionalItemsContainer.appendChild(additionalItem);
+            
+            // Add event listener to remove button
+            additionalItem.querySelector('.remove-additional-btn').addEventListener('click', function() {
+                // Don't remove if it's the only item
+                if (document.querySelectorAll('.additional-item').length > 1) {
+                    additionalItem.remove();
+                    updateAdditionalItemTitles();
+                }
+            });
+        }
+        
+        function updateAdditionalItemTitles() {
+            const items = document.querySelectorAll('.additional-item');
+            items.forEach((item, index) => {
+                item.querySelector('.additional-item-title').textContent = `Tambahan #${index + 1}`;
+            });
+        }
+        
+        // Switch page
+        function switchPage(pageId) {
+            // Update active sidebar item
+            sidebarItems.forEach(item => {
+                if (item.dataset.page === pageId) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+            
+            // Show selected page content
+            pageContents.forEach(page => {
+                if (page.id === `${pageId}-page`) {
+                    page.classList.remove('hidden');
+                } else {
+                    page.classList.add('hidden');
+                }
+            });
+            
+            // Update current page
+            appState.currentPage = pageId;
+            
+            // Show/hide FAB
+            if (pageId === 'all-bookings' || pageId === 'rooms') {
+                fabAddBooking.classList.remove('hidden');
+            } else {
+                fabAddBooking.classList.add('hidden');
+            }
+            
+            // Initialize page content
+            if (pageId === 'dashboard') {
+                initializeDashboard();
+            } else if (pageId === 'all-bookings') {
+                initializeAllBookingsPage();
+            } else if (pageId === 'remarks') {
+                initializeRemarksPage();
+            } else if (pageId === 'rooms') {
+                initializeRoomsPage();
+            } else if (pageId === 'calendar-admin') {
+                initializeCalendarAdmin();
+            }
+        }
+        
+        // Login function
+        function login() {
+            const email = document.getElementById('email').value;
+            
+            // Admin login
+            appState.currentUser = 'Admin';
+            
+            // Update UI
+            currentUserEl.textContent = 'Admin';
+            
+            // Switch to app view
+            loginPage.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            
+            // Initialize dashboard
+            initializeDashboard();
+            
+            // Show notification
+            showNotification('Login berhasil sebagai Admin!', 'success');
+        }
+        
+        // Logout function
+        function logout() {
+            // Reset form
+            document.getElementById('email').value = 'admin@kantor.com';
+            document.getElementById('password').value = 'password';
+            
+            // Switch to login view
+            appContainer.classList.add('hidden');
+            loginPage.classList.remove('hidden');
+            
+            // Reset to dashboard page
+            switchPage('dashboard');
+            
+            // Show notification
+            showNotification('Anda telah logout dari sistem.', 'info');
+        }
+        
+        // Event Listeners
+        loginBtn.addEventListener('click', login);
+        logoutBtn.addEventListener('click', logout);
+        
+        // Allow Enter key to trigger login
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+        
+        // Sidebar navigation
+        sidebarItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const pageId = this.dataset.page;
+                switchPage(pageId);
+            });
+        });
+        
+        // Booking modal
+        closeBookingModal.addEventListener('click', closeBookingModalFunc);
+        cancelBooking.addEventListener('click', closeBookingModalFunc);
+        
+        // Detail modal
+        closeDetailModal.addEventListener('click', closeDetailModalFunc);
+        closeDetailBtn.addEventListener('click', closeDetailModalFunc);
+        
+        // Room modal
+        addRoomBtn.addEventListener('click', openRoomModal);
+        quickAddRoomBtn.addEventListener('click', openRoomModal);
+        closeRoomModal.addEventListener('click', closeRoomModalFunc);
+        cancelRoomBtn.addEventListener('click', closeRoomModalFunc);
+        
+        // FAB button
+        fabAddBooking.addEventListener('click', function() {
+            if (appState.currentPage === 'all-bookings') {
+                openBookingModal();
+            } else if (appState.currentPage === 'rooms') {
+                openRoomModal();
+            }
+        });
+        
+        // Quick action buttons
+        quickViewRemarksBtn.addEventListener('click', () => switchPage('remarks'));
+        quickViewCalendarBtn.addEventListener('click', () => switchPage('calendar-admin'));
+        quickViewAllBookingsBtn.addEventListener('click', () => switchPage('all-bookings'));
+        viewAllBookingsBtn.addEventListener('click', () => switchPage('all-bookings'));
+        
+        // Additional items
+        addAdditionalItemBtn.addEventListener('click', () => addAdditionalItem());
+        
+        // Auto-update participant count based on participant list
+        participantsListTextarea.addEventListener('input', function() {
+            const participantsText = this.value.trim();
+            if (participantsText) {
+                const participantsArray = participantsText.split('\n').filter(name => name.trim() !== '');
+                participantsCountInput.value = participantsArray.length;
+            } else {
+                participantsCountInput.value = 0;
+            }
+        });
+        
+        // Booking form submission
+        bookingForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const title = document.getElementById('meeting-title').value;
+            const booker = document.getElementById('booker-name').value;
+            const department = document.getElementById('booker-department').value;
+            const room = document.getElementById('room-select').value;
+            const roomName = document.getElementById('room-select').options[document.getElementById('room-select').selectedIndex].text;
+            const participantsCount = document.getElementById('participants-count').value;
+            const participantsListText = document.getElementById('participants-list').value;
+            const date = document.getElementById('booking-date').value;
+            const startTime = document.getElementById('start-time').value;
+            const endTime = document.getElementById('end-time').value;
+            const status = document.getElementById('booking-status').value;
+            const remarks = document.getElementById('remarks').value;
+            
+            // Get participants list as array
+            const participantsList = participantsListText
+                .split('\n')
+                .map(name => name.trim())
+                .filter(name => name !== '');
+            
+            // Get additionals
+            const additionals = [];
+            document.querySelectorAll('.additional-input').forEach(input => {
+                if (input.value.trim() !== '') {
+                    additionals.push(input.value.trim());
+                }
+            });
+            
+            // Check if editing existing booking
+            const editingId = this.dataset.editingId;
+            
+            if (editingId) {
+                // Update existing booking
+                const booking = appState.bookings.find(b => b.id === parseInt(editingId));
+                if (booking) {
+                    booking.title = title;
+                    booking.booker = booker;
+                    booking.department = department;
+                    booking.room = roomName.split(' (')[0];
+                    booking.participantsCount = parseInt(participantsCount);
+                    booking.participantsList = participantsList;
+                    booking.status = status;
+                    booking.date = date;
+                    booking.startTime = startTime;
+                    booking.endTime = endTime;
+                    booking.remarks = remarks;
+                    booking.additionals = additionals;
+                    
+                    // If status is cancelled, mark as not prepared
+                    if (status === 'cancelled') {
+                        booking.prepared = false;
+                    }
+                    
+                    showNotification('Booking berhasil diperbarui!', 'success');
+                    closeBookingModalFunc();
+                }
+            } else {
+                // Create new booking
+                const newBooking = {
+                    id: appState.bookings.length + 1,
+                    title: title,
+                    booker: booker,
+                    department: department,
+                    room: roomName.split(' (')[0],
+                    date: date,
+                    startTime: startTime,
+                    endTime: endTime,
+                    participantsCount: parseInt(participantsCount),
+                    participantsList: participantsList,
+                    status: status,
+                    remarks: remarks,
+                    additionals: additionals,
+                    prepared: false,
+                    userId: Math.floor(Math.random() * 5) + 1 // Simulate random user
+                };
+                
+                appState.bookings.push(newBooking);
+                showNotification('Booking berhasil dibuat!', 'success');
+                closeBookingModalFunc();
+            }
+            
+            // Update dashboard stats
+            initializeDashboard();
+            
+            // Reload current page
+            if (appState.currentPage === 'all-bookings') {
+                loadAllBookings();
+            } else if (appState.currentPage === 'dashboard') {
+                loadRecentBookings();
+                loadRecentRemarks();
+            } else if (appState.currentPage === 'remarks') {
+                loadRemarks('all');
+            } else if (appState.currentPage === 'calendar-admin') {
+                initializeCalendarAdmin();
+            }
+        });
+        
+        // Room form submission
+        roomForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const roomName = document.getElementById('room-name').value;
+            const roomCapacity = document.getElementById('room-capacity').value;
+            const roomFacilities = document.getElementById('room-facilities').value;
+            const roomStatus = document.getElementById('room-status').value;
+            const roomImage = document.getElementById('room-image').value;
+            const roomDescription = document.getElementById('room-description').value;
+            
+            // Check if editing existing room
+            const editingId = this.dataset.editingId;
+            
+            if (editingId) {
+                // Update existing room
+                const room = appState.rooms.find(r => r.id === parseInt(editingId));
+                if (room) {
+                    room.name = roomName;
+                    room.capacity = parseInt(roomCapacity);
+                    room.facilities = roomFacilities;
+                    room.status = roomStatus;
+                    room.image = roomImage;
+                    room.description = roomDescription;
+                    
+                    showNotification('Ruangan berhasil diperbarui!', 'success');
+                }
+            } else {
+                // Create new room
+                const newRoom = {
+                    id: appState.rooms.length + 1,
+                    name: roomName,
+                    capacity: parseInt(roomCapacity),
+                    facilities: roomFacilities,
+                    status: roomStatus,
+                    image: roomImage,
+                    description: roomDescription
+                };
+                
+                appState.rooms.push(newRoom);
+                showNotification('Ruangan berhasil ditambahkan!', 'success');
+            }
+            
+            // Close modal and reset form
+            closeRoomModalFunc();
+            
+            // Update dashboard stats
+            initializeDashboard();
+            
+            // Reload rooms list if on rooms page
+            if (appState.currentPage === 'rooms') {
+                loadRooms();
+            }
+        });
+        
+        // Filter buttons for remarks
+        remarksFilterButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Remove active class from all buttons
+                remarksFilterButtons.forEach(btn => btn.classList.remove('active'));
+                // Add active class to clicked button
+                this.classList.add('active');
+                
+                const filter = this.dataset.filter;
+                loadRemarks(filter);
+            });
+        });
+        
+        // Search and filter for all bookings
+        searchBookingsInput.addEventListener('input', function() {
+            loadAllBookings();
+        });
+        
+        filterBookingDate.addEventListener('change', function() {
+            loadAllBookings();
+        });
+        
+        filterBookingStatus.addEventListener('change', function() {
+            loadAllBookings();
+        });
+        
+        // Admin calendar filter
+        adminApplyFilter.addEventListener('click', function() {
+            initializeCalendarAdmin();
+        });
+        
+        adminPrevMonthBtn.addEventListener('click', function() {
+            showNotification('Mengambil data bulan sebelumnya...', 'info');
+        });
+        
+        adminNextMonthBtn.addEventListener('click', function() {
+            showNotification('Mengambil data bulan berikutnya...', 'info');
+        });
+        
+        adminTodayBtn.addEventListener('click', function() {
+            document.getElementById('admin-date-filter').value = '2023-10-12';
+            showNotification('Kembali ke tanggal hari ini', 'info');
+            initializeCalendarAdmin();
+        });
+        
+        // Detail modal buttons
+        adminCancelBookingBtn.addEventListener('click', function() {
+            const bookingId = this.dataset.bookingId;
+            cancelBookingFunc(bookingId);
+        });
+        
+        adminEditBookingBtn.addEventListener('click', function() {
+            const bookingId = this.dataset.bookingId;
+            editBooking(bookingId);
+        });
+        
+        // Close modals when clicking outside
+        window.addEventListener('click', function(e) {
+            if (e.target === bookingModal) {
+                closeBookingModalFunc();
+            }
+            if (e.target === detailModal) {
+                closeDetailModalFunc();
+            }
+            if (e.target === roomModal) {
+                closeRoomModalFunc();
+            }
+        });
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Demo: Show a welcome notification after a delay
+            setTimeout(() => {
+                showNotification('Selamat datang di Panel Admin Meeting Room Booking System!', 'info');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

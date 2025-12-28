@@ -1,0 +1,516 @@
+import { useState } from 'react';
+import AdminLayout from '@/Layouts/AdminLayout';
+import Modal from '@/Components/Modal';
+import ConfirmDialog from '@/Components/ConfirmDialog';
+import { PageProps, User } from '@/types';
+import { router, usePage } from '@inertiajs/react';
+import { FaPlus, FaEdit, FaTrash, FaSearch } from 'react-icons/fa';
+
+interface ManageUsersProps extends PageProps {
+    users: User[];
+}
+
+export default function ManageUsers({ users = [] }: ManageUsersProps) {
+    const { errors } = usePage<any>().props;
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+    const [userToDelete, setUserToDelete] = useState<User | null>(null);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterRole, setFilterRole] = useState<'all' | 'admin' | 'user'>('all');
+
+    const [formData, setFormData] = useState({
+        name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+        role: 'user' as 'admin' | 'user',
+    });
+
+    const filteredUsers = users.filter(user => {
+        const matchesSearch = 
+            user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            user.email.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesRole = filterRole === 'all' || user.role === filterRole;
+        
+        return matchesSearch && matchesRole;
+    });
+
+    const handleAddUser = (e: React.FormEvent) => {
+        e.preventDefault();
+        router.post('/admin/users', formData, {
+            onSuccess: () => {
+                setShowAddModal(false);
+                setFormData({
+                    name: '',
+                    email: '',
+                    password: '',
+                    password_confirmation: '',
+                    role: 'user',
+                });
+            },
+            onError: (errors) => {
+                console.error('Validation errors:', errors);
+            },
+        });
+    };
+
+    const handleEditUser = (user: User) => {
+        setSelectedUser(user);
+        setFormData({
+            name: user.name,
+            email: user.email,
+            password: '',
+            password_confirmation: '',
+            role: user.role,
+        });
+        setShowEditModal(true);
+    };
+
+    const handleUpdateUser = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!selectedUser) return;
+
+        router.put(`/admin/users/${selectedUser.id}`, formData, {
+            onSuccess: () => {
+                setShowEditModal(false);
+                setSelectedUser(null);
+                setFormData({
+                    name: '',
+                    email: '',
+                    password: '',
+                    password_confirmation: '',
+                    role: 'user',
+                });
+            },
+            onError: (errors) => {
+                console.error('Validation errors:', errors);
+            },
+        });
+    };
+
+    const handleDeleteUser = (user: User) => {
+        setUserToDelete(user);
+        setShowDeleteDialog(true);
+    };
+
+    const confirmDelete = () => {
+        if (userToDelete) {
+            router.delete(`/admin/users/${userToDelete.id}`, {
+                onFinish: () => {
+                    setShowDeleteDialog(false);
+                    setUserToDelete(null);
+                },
+            });
+        }
+    };
+
+    return (
+        <AdminLayout>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 md:mb-6 pb-3 md:pb-4 border-b-2 border-gray-200">
+                <h2 className="text-2xl md:text-3xl font-bold text-primary">
+                    Kelola User
+                </h2>
+                <button
+                    onClick={() => setShowAddModal(true)}
+                    className="flex items-center gap-2 px-4 md:px-6 py-2 md:py-3 bg-secondary text-white rounded-lg text-sm md:text-base font-semibold hover:bg-green-600 transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg w-full sm:w-auto justify-center"
+                >
+                    <FaPlus className="animate-pulse-slow" />
+                    Tambah User
+                </button>
+            </div>
+
+            {/* Filters */}
+            <div className="bg-white rounded-xl shadow-custom p-3 md:p-4 mb-4 md:mb-6 space-y-3 md:space-y-4">
+                {/* Search */}
+                <div className="relative">
+                    <FaSearch className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm md:text-base" />
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Cari nama atau email..."
+                        className="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
+                </div>
+
+                {/* Role Filter */}
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        onClick={() => setFilterRole('all')}
+                        className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
+                            filterRole === 'all'
+                                ? 'bg-primary text-white'
+                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                    >
+                        Semua
+                    </button>
+                    <button
+                        onClick={() => setFilterRole('admin')}
+                        className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
+                            filterRole === 'admin'
+                                ? 'bg-warning text-white'
+                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                    >
+                        Admin
+                    </button>
+                    <button
+                        onClick={() => setFilterRole('user')}
+                        className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
+                            filterRole === 'user'
+                                ? 'bg-primary text-white'
+                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                    >
+                        User
+                    </button>
+                </div>
+            </div>
+
+            {/* Users Table */}
+            <div className="bg-white rounded-xl shadow-custom overflow-hidden">
+                {filteredUsers.length > 0 ? (
+                    <div className="overflow-x-auto -mx-3 md:mx-0">
+                        <table className="w-full min-w-[600px]">
+                            <thead className="bg-gray-50">
+                                <tr>
+                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">ID</th>
+                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Nama</th>
+                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Email</th>
+                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Role</th>
+                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200">
+                                {filteredUsers.map((user, index) => (
+                                    <tr 
+                                        key={user.id} 
+                                        className="hover:bg-gray-50 transition-colors animate-fade-in"
+                                        style={{ animationDelay: `${index * 0.05}s` }}
+                                    >
+                                        <td className="px-3 md:px-6 py-2 md:py-4 text-xs md:text-sm font-medium text-gray-900">{user.id}</td>
+                                        <td className="px-3 md:px-6 py-2 md:py-4">
+                                            <div className="font-medium text-gray-900 text-xs md:text-sm">{user.name}</div>
+                                        </td>
+                                        <td className="px-3 md:px-6 py-2 md:py-4 text-xs md:text-sm text-gray-600">{user.email}</td>
+                                        <td className="px-3 md:px-6 py-2 md:py-4">
+                                            <span className={`inline-flex px-2 md:px-3 py-0.5 md:py-1 rounded-full text-xs font-semibold ${
+                                                user.role === 'admin'
+                                                    ? 'bg-orange-100 text-warning'
+                                                    : 'bg-blue-100 text-primary'
+                                            }`}>
+                                                {user.role === 'admin' ? 'ADMIN' : 'USER'}
+                                            </span>
+                                        </td>
+                                        <td className="px-3 md:px-6 py-2 md:py-4">
+                                            <div className="flex flex-col sm:flex-row gap-1 md:gap-2">
+                                                <button
+                                                    onClick={() => handleEditUser(user)}
+                                                    className="flex items-center justify-center gap-1 px-2 md:px-3 py-1 bg-primary text-white text-xs md:text-sm rounded-lg hover:bg-primary-dark transition-all hover:scale-105 active:scale-95 shadow-sm hover:shadow-md"
+                                                >
+                                                    <FaEdit className="text-xs" />
+                                                    <span className="sm:inline">Edit</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeleteUser(user)}
+                                                    className="flex items-center justify-center gap-1 px-2 md:px-3 py-1 bg-danger text-white text-xs md:text-sm rounded-lg hover:bg-red-600 transition-all hover:scale-105 active:scale-95"
+                                                >
+                                                    <FaTrash className="text-xs" />
+                                                    <span className="sm:inline">Hapus</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                ) : (
+                    <div className="text-center py-12">
+                        <p className="text-gray-500">Tidak ada user ditemukan</p>
+                    </div>
+                )}
+            </div>
+
+            {/* Add User Modal */}
+            <Modal
+                show={showAddModal}
+                onClose={() => {
+                    setShowAddModal(false);
+                    setFormData({
+                        name: '',
+                        email: '',
+                        password: '',
+                        password_confirmation: '',
+                        role: 'user',
+                    });
+                }}
+                title="Tambah User Baru"
+                maxWidth="xl"
+            >
+                <form onSubmit={handleAddUser} className="space-y-4">
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-2">
+                            Nama Lengkap <span className="text-danger">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            value={formData.name}
+                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                errors?.name ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                            placeholder="Contoh: John Doe"
+                            required
+                        />
+                        {errors?.name && (
+                            <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+                        )}
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-2">
+                            Email <span className="text-danger">*</span>
+                        </label>
+                        <input
+                            type="email"
+                            value={formData.email}
+                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                errors?.email ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                            placeholder="user@example.com"
+                            required
+                        />
+                        {errors?.email && (
+                            <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+                        )}
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-2">
+                            Password <span className="text-danger">*</span>
+                        </label>
+                        <input
+                            type="password"
+                            value={formData.password}
+                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                errors?.password ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                            placeholder="Minimal 8 karakter"
+                            required
+                            minLength={8}
+                        />
+                        {errors?.password && (
+                            <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+                        )}
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-2">
+                            Konfirmasi Password <span className="text-danger">*</span>
+                        </label>
+                        <input
+                            type="password"
+                            value={formData.password_confirmation}
+                            onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                            placeholder="Ulangi password"
+                            required
+                            minLength={8}
+                        />
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-2">
+                            Role <span className="text-danger">*</span>
+                        </label>
+                        <select
+                            value={formData.role}
+                            onChange={(e) => setFormData({ ...formData, role: e.target.value as 'admin' | 'user' })}
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                            required
+                        >
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <p className="text-sm text-gray-500 mt-1">
+                            Admin dapat mengelola sistem, User hanya dapat booking ruangan
+                        </p>
+                    </div>
+
+                    <div className="flex gap-2 justify-end pt-4">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setShowAddModal(false);
+                                setFormData({
+                                    name: '',
+                                    email: '',
+                                    password: '',
+                                    password_confirmation: '',
+                                    role: 'user',
+                                });
+                            }}
+                            className="px-6 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 font-semibold transition-all hover:scale-105 active:scale-95"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            className="px-6 py-2 bg-secondary text-white rounded-lg hover:bg-green-600 font-semibold transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
+                        >
+                            Simpan User
+                        </button>
+                    </div>
+                </form>
+            </Modal>
+
+            {/* Edit User Modal */}
+            {selectedUser && (
+                <Modal
+                    show={showEditModal}
+                    onClose={() => {
+                        setShowEditModal(false);
+                        setSelectedUser(null);
+                        setFormData({
+                            name: '',
+                            email: '',
+                            password: '',
+                            password_confirmation: '',
+                            role: 'user',
+                        });
+                    }}
+                    title={`Edit User: ${selectedUser.name}`}
+                    maxWidth="xl"
+                >
+                    <form onSubmit={handleUpdateUser} className="space-y-4">
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Nama Lengkap <span className="text-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.name}
+                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                required
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Email <span className="text-danger">*</span>
+                            </label>
+                            <input
+                                type="email"
+                                value={formData.email}
+                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                required
+                            />
+                        </div>
+
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <p className="text-sm text-gray-700 mb-2">
+                                <strong>Ubah Password (Opsional)</strong>
+                            </p>
+                            <p className="text-xs text-gray-600">
+                                Kosongkan jika tidak ingin mengubah password
+                            </p>
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Password Baru
+                            </label>
+                            <input
+                                type="password"
+                                value={formData.password}
+                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="Kosongkan jika tidak diubah"
+                                minLength={8}
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Konfirmasi Password Baru
+                            </label>
+                            <input
+                                type="password"
+                                value={formData.password_confirmation}
+                                onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="Kosongkan jika tidak diubah"
+                                minLength={8}
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Role <span className="text-danger">*</span>
+                            </label>
+                            <select
+                                value={formData.role}
+                                onChange={(e) => setFormData({ ...formData, role: e.target.value as 'admin' | 'user' })}
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                required
+                            >
+                                <option value="user">User</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+
+                        <div className="flex gap-2 justify-end pt-4">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowEditModal(false);
+                                    setSelectedUser(null);
+                                    setFormData({
+                                        name: '',
+                                        email: '',
+                                        password: '',
+                                        password_confirmation: '',
+                                        role: 'user',
+                                    });
+                                }}
+                                className="px-6 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 font-semibold transition-all hover:scale-105 active:scale-95"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark font-semibold transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
+                            >
+                                Simpan Perubahan
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
+            )}
+
+            {/* Delete Confirmation Dialog */}
+            <ConfirmDialog
+                show={showDeleteDialog}
+                title="Hapus User?"
+                message={`Apakah Anda yakin ingin menghapus user "${userToDelete?.name}"? Tindakan ini tidak dapat dibatalkan.`}
+                confirmText="Ya, Hapus"
+                cancelText="Batal"
+                type="danger"
+                onConfirm={confirmDelete}
+                onCancel={() => {
+                    setShowDeleteDialog(false);
+                    setUserToDelete(null);
+                }}
+            />
+        </AdminLayout>
+    );
+}
+

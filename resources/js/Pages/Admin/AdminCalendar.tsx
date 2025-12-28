@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import AdminLayout from '@/Layouts/AdminLayout';
+import Calendar from '@/Components/Calendar';
+import Modal from '@/Components/Modal';
+import { PageProps, Booking, Room } from '@/types';
+
+interface AdminCalendarProps extends PageProps {
+    bookings: Booking[];
+    rooms: Room[];
+}
+
+export default function AdminCalendar({ bookings = [], rooms = [] }: AdminCalendarProps) {
+    const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+    const [filterRoomId, setFilterRoomId] = useState<number | 'all'>('all');
+
+    const filteredBookings = bookings.filter(booking => {
+        if (filterRoomId === 'all') return true;
+        return booking.room_id === filterRoomId;
+    });
+
+    const handleEventClick = (booking: Booking) => {
+        setSelectedBooking(booking);
+    };
+
+    return (
+        <AdminLayout>
+            <h2 className="text-3xl font-bold text-primary mb-6 pb-4 border-b-2 border-gray-200">
+                Kalender Admin
+            </h2>
+
+            {/* Filter by Room */}
+            <div className="bg-white rounded-xl shadow-custom p-4 mb-6">
+                <label className="block font-semibold text-gray-700 mb-2">Filter berdasarkan Ruangan:</label>
+                <select
+                    value={filterRoomId}
+                    onChange={(e) => setFilterRoomId(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
+                    className="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                >
+                    <option value="all">Semua Ruangan</option>
+                    {rooms.map((room) => (
+                        <option key={room.id} value={room.id}>
+                            {room.name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+
+            {/* Calendar */}
+            <Calendar
+                bookings={filteredBookings}
+                onEventClick={handleEventClick}
+            />
+
+            {/* Legend */}
+            <div className="bg-white rounded-xl shadow-custom p-6 mt-6">
+                <h4 className="font-semibold text-gray-700 mb-3">Keterangan:</h4>
+                <div className="flex flex-wrap gap-4">
+                    <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-secondary rounded"></div>
+                        <span className="text-sm text-gray-600">Dikonfirmasi / Menunggu</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-danger rounded"></div>
+                        <span className="text-sm text-gray-600">Dibatalkan</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-primary rounded"></div>
+                        <span className="text-sm text-gray-600">Selesai</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Booking Detail Modal */}
+            {selectedBooking && (
+                <Modal
+                    show={!!selectedBooking}
+                    onClose={() => setSelectedBooking(null)}
+                    title="Detail Booking"
+                    maxWidth="xl"
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <label className="font-semibold text-gray-700">User:</label>
+                            <p className="text-gray-600">{selectedBooking.user?.name} ({selectedBooking.user?.email})</p>
+                        </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Ruangan:</label>
+                            <p className="text-gray-600">{selectedBooking.room?.name}</p>
+                        </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Judul:</label>
+                            <p className="text-gray-600">{selectedBooking.title}</p>
+                        </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Deskripsi:</label>
+                            <p className="text-gray-600">{selectedBooking.description || '-'}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="font-semibold text-gray-700">Tanggal:</label>
+                                <p className="text-gray-600">{selectedBooking.date}</p>
+                            </div>
+                            <div>
+                                <label className="font-semibold text-gray-700">Waktu:</label>
+                                <p className="text-gray-600">{selectedBooking.start_time} - {selectedBooking.end_time}</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Status:</label>
+                            <p>
+                                <span className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold ${
+                                    selectedBooking.status === 'confirmed' ? 'bg-green-100 text-secondary' :
+                                    selectedBooking.status === 'pending' ? 'bg-yellow-100 text-warning' :
+                                    selectedBooking.status === 'cancelled' ? 'bg-red-100 text-danger' :
+                                    'bg-gray-100 text-gray-700'
+                                }`}>
+                                    {selectedBooking.status === 'confirmed' ? 'Dikonfirmasi' :
+                                     selectedBooking.status === 'pending' ? 'Menunggu' :
+                                     selectedBooking.status === 'cancelled' ? 'Dibatalkan' :
+                                     'Selesai'}
+                                </span>
+                            </p>
+                        </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Peserta:</label>
+                            <p className="text-gray-600">{selectedBooking.participants || '-'}</p>
+                        </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Tujuan:</label>
+                            <p className="text-gray-600">{selectedBooking.purpose || '-'}</p>
+                        </div>
+                        {selectedBooking.additional_items && selectedBooking.additional_items.length > 0 && (
+                            <div>
+                                <label className="font-semibold text-gray-700 block mb-2">Item Tambahan:</label>
+                                <ul className="list-disc list-inside space-y-1">
+                                    {selectedBooking.additional_items.map((item) => (
+                                        <li key={item.id} className="text-gray-600">
+                                            {item.item_name} ({item.quantity}x) - {item.is_prepared ? '✓ Sudah disiapkan' : '⏳ Belum disiapkan'}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+                </Modal>
+            )}
+        </AdminLayout>
+    );
+}
+
