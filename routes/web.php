@@ -183,26 +183,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
         ]);
     })->name('admin.remarks');
 
-    Route::get('/rooms', function () {
-        return Inertia::render('Admin/ManageRooms', [
-            'rooms' => [
-                [
-                    'id' => 1,
-                    'name' => 'Ruang Meeting A',
-                    'capacity' => 10,
-                    'facilities' => 'Projector, Whiteboard, AC, WiFi',
-                    'status' => 'available',
-                ],
-                [
-                    'id' => 2,
-                    'name' => 'Ruang Meeting B',
-                    'capacity' => 8,
-                    'facilities' => 'TV Display, Whiteboard, AC, WiFi',
-                    'status' => 'maintenance',
-                ],
-            ],
-        ]);
-    })->name('admin.rooms');
+    // Room Management Routes
+    Route::get('/rooms', [\App\Http\Controllers\Admin\RoomController::class, 'index'])->name('admin.rooms');
+    Route::post('/rooms', [\App\Http\Controllers\Admin\RoomController::class, 'store'])->name('admin.rooms.store');
+    Route::put('/rooms/{room}', [\App\Http\Controllers\Admin\RoomController::class, 'update'])->name('admin.rooms.update');
+    Route::delete('/rooms/{room}', [\App\Http\Controllers\Admin\RoomController::class, 'destroy'])->name('admin.rooms.destroy');
+    Route::post('/rooms/{room}/status', [\App\Http\Controllers\Admin\RoomController::class, 'updateStatus'])->name('admin.rooms.status');
 
     Route::get('/calendar', function () {
         return Inertia::render('Admin/AdminCalendar', [
@@ -245,14 +231,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     Route::post('/additional-items/{id}/mark-prepared', function ($id) {
         return back()->with('success', 'Item marked as prepared');
-    });
-
-    Route::post('/rooms/{id}/status', function ($id) {
-        return back()->with('success', 'Room status updated');
-    });
-
-    Route::delete('/rooms/{id}', function ($id) {
-        return back()->with('success', 'Room deleted');
     });
 });
 
