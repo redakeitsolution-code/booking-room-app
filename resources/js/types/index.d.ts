@@ -12,6 +12,7 @@ export interface Room {
     facilities: string;
     status: 'available' | 'booked' | 'maintenance';
     image?: string;
+    description?: string;
 }
 
 export interface Booking {

@@ -26,7 +26,19 @@ export default function RoomCard({ room, onAction, actionLabel = 'Booking', show
             <div className="h-44 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-gray-500 font-semibold relative overflow-hidden group">
                 <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 {room.image ? (
-                    <img src={room.image} alt={room.name} className="w-full h-full object-cover" />
+                    <img 
+                        src={room.image.startsWith('http') ? room.image : `/storage/${room.image}`} 
+                        alt={room.name} 
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                            const parent = target.parentElement;
+                            if (parent) {
+                                parent.innerHTML = '<span>Gambar tidak ditemukan</span>';
+                            }
+                        }}
+                    />
                 ) : (
                     <span>Gambar Ruangan</span>
                 )}
