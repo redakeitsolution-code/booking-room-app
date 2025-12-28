@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
+import ConfirmDialog from '@/Components/ConfirmDialog';
 import { PageProps, Booking } from '@/types';
 import { router } from '@inertiajs/react';
 import { FaFilter } from 'react-icons/fa';
@@ -13,6 +14,8 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
     const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
     const [filterStatus, setFilterStatus] = useState<string>('all');
     const [searchTerm, setSearchTerm] = useState('');
+    const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+    const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
 
     const filteredBookings = bookings.filter(booking => {
         const matchesStatus = filterStatus === 'all' || booking.status === filterStatus;
@@ -24,16 +27,19 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
         return matchesStatus && matchesSearch;
     });
 
-    const handleApproveBooking = (bookingId: number) => {
-        if (confirm('Apakah Anda yakin ingin mengkonfirmasi booking ini?')) {
-            router.post(`/admin/bookings/${bookingId}/approve`);
-        }
+    const handleCancelBooking = (booking: Booking) => {
+        setBookingToCancel(booking);
+        setShowCancelConfirm(true);
     };
 
-    const handleCancelBooking = (bookingId: number) => {
-        if (confirm('Apakah Anda yakin ingin membatalkan booking ini?')) {
-            router.post(`/admin/bookings/${bookingId}/cancel`);
+    const confirmCancelBooking = () => {
+        if (bookingToCancel) {
+            router.post(`/admin/bookings/${bookingToCancel.id}/cancel`, {}, {
+                preserveScroll: true,
+            });
         }
+        setShowCancelConfirm(false);
+        setBookingToCancel(null);
     };
 
     return (
@@ -69,16 +75,6 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
                         }`}
                     >
                         Semua
-                    </button>
-                    <button
-                        onClick={() => setFilterStatus('pending')}
-                        className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
-                            filterStatus === 'pending'
-                                ? 'bg-warning text-white'
-                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                        }`}
-                    >
-                        Menunggu
                     </button>
                     <button
                         onClick={() => setFilterStatus('confirmed')}
@@ -140,12 +136,10 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                                                 booking.status === 'confirmed' ? 'bg-green-100 text-secondary' :
-                                                booking.status === 'pending' ? 'bg-yellow-100 text-warning' :
                                                 booking.status === 'cancelled' ? 'bg-red-100 text-danger' :
                                                 'bg-gray-100 text-gray-700'
                                             }`}>
-                                                {booking.status === 'confirmed' ? 'Dikonfirmasi' :
-                                                 booking.status === 'pending' ? 'Menunggu' :
+                                                {booking.status === 'confirmed' ? 'Aktif' :
                                                  booking.status === 'cancelled' ? 'Dibatalkan' :
                                                  'Selesai'}
                                             </span>
@@ -154,22 +148,14 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
                                             <div className="flex gap-2">
                                                 <button
                                                     onClick={() => setSelectedBooking(booking)}
-                                                    className="px-3 py-1 bg-primary text-white text-sm rounded-lg hover:bg-primary-dark"
+                                                    className="px-3 py-1 bg-primary text-white text-sm rounded-lg hover:bg-primary-dark transition-all hover:scale-105 active:scale-95"
                                                 >
                                                     Detail
                                                 </button>
-                                                {booking.status === 'pending' && (
-                                                    <button
-                                                        onClick={() => handleApproveBooking(booking.id)}
-                                                        className="px-3 py-1 bg-secondary text-white text-sm rounded-lg hover:bg-green-600"
-                                                    >
-                                                        Setujui
-                                                    </button>
-                                                )}
                                                 {booking.status !== 'cancelled' && booking.status !== 'completed' && (
                                                     <button
-                                                        onClick={() => handleCancelBooking(booking.id)}
-                                                        className="px-3 py-1 bg-danger text-white text-sm rounded-lg hover:bg-red-600"
+                                                        onClick={() => handleCancelBooking(booking)}
+                                                        className="px-3 py-1 bg-danger text-white text-sm rounded-lg hover:bg-red-600 transition-all hover:scale-105 active:scale-95"
                                                     >
                                                         Batal
                                                     </button>
@@ -245,6 +231,20 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
                     </div>
                 </Modal>
             )}
+
+            <ConfirmDialog
+                show={showCancelConfirm}
+                title="Batalkan Booking"
+                message={bookingToCancel ? `Apakah Anda yakin ingin membatalkan booking ini?\n\nDetail Booking:\n• Ruangan: ${bookingToCancel.room?.name}\n• Tanggal: ${bookingToCancel.date}\n• Waktu: ${bookingToCancel.start_time} - ${bookingToCancel.end_time}\n• Oleh: ${bookingToCancel.user?.name}\n\nSetelah dibatalkan, booking tidak dapat dikembalikan.` : ''}
+                confirmText="Ya, Batalkan"
+                cancelText="Tidak"
+                onConfirm={confirmCancelBooking}
+                onCancel={() => {
+                    setShowCancelConfirm(false);
+                    setBookingToCancel(null);
+                }}
+                type="warning"
+            />
         </AdminLayout>
     );
 }

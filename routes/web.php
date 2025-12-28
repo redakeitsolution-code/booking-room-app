@@ -43,46 +43,14 @@ Route::middleware(['auth'])->group(function () {
         ]);
     })->name('user.dashboard');
 
-    Route::get('/my-bookings', function () {
-        return Inertia::render('User/MyBookings', [
-            'bookings' => [
-                [
-                    'id' => 1,
-                    'title' => 'Meeting Tim Marketing',
-                    'description' => 'Diskusi strategi marketing Q1',
-                    'date' => '2024-01-15',
-                    'start_time' => '09:00',
-                    'end_time' => '11:00',
-                    'status' => 'confirmed',
-                    'participants' => 'John Doe, Jane Smith, Bob Wilson',
-                    'purpose' => 'Perencanaan Strategi',
-                    'room' => ['name' => 'Ruang Meeting A'],
-                    'additional_items' => [],
-                ],
-            ],
-        ]);
-    })->name('user.bookings');
+    // User Bookings
+    Route::get('/my-bookings', [\App\Http\Controllers\User\BookingController::class, 'index'])->name('user.my-bookings');
+    Route::post('/bookings/check-availability', [\App\Http\Controllers\User\BookingAvailabilityController::class, 'check'])->name('user.bookings.check');
+    Route::post('/bookings', [\App\Http\Controllers\User\BookingController::class, 'store'])->name('user.bookings.store');
+    Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\User\BookingController::class, 'cancel'])->name('user.bookings.cancel');
 
-    Route::get('/rooms', function () {
-        return Inertia::render('User/Rooms', [
-            'rooms' => [
-                [
-                    'id' => 1,
-                    'name' => 'Ruang Meeting A',
-                    'capacity' => 10,
-                    'facilities' => 'Projector, Whiteboard, AC, WiFi',
-                    'status' => 'available',
-                ],
-                [
-                    'id' => 2,
-                    'name' => 'Ruang Meeting B',
-                    'capacity' => 8,
-                    'facilities' => 'TV Display, Whiteboard, AC, WiFi',
-                    'status' => 'available',
-                ],
-            ],
-        ]);
-    })->name('user.rooms');
+    // User Rooms
+    Route::get('/rooms', [\App\Http\Controllers\User\RoomController::class, 'index'])->name('user.rooms');
 
     Route::get('/calendar', function () {
         return Inertia::render('User/Calendar', [
@@ -128,26 +96,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
         ]);
     })->name('admin.dashboard');
 
-    Route::get('/bookings', function () {
-        return Inertia::render('Admin/AllBookings', [
-            'bookings' => [
-                [
-                    'id' => 1,
-                    'title' => 'Meeting Tim Marketing',
-                    'description' => 'Diskusi strategi marketing Q1',
-                    'date' => '2024-01-15',
-                    'start_time' => '09:00',
-                    'end_time' => '11:00',
-                    'status' => 'pending',
-                    'participants' => 'John Doe, Jane Smith',
-                    'purpose' => 'Perencanaan Strategi',
-                    'room' => ['name' => 'Ruang Meeting A'],
-                    'user' => ['name' => 'John Doe', 'email' => 'john@example.com'],
-                    'additional_items' => [],
-                ],
-            ],
-        ]);
-    })->name('admin.bookings');
+    Route::get('/bookings', [\App\Http\Controllers\Admin\AllBookingsController::class, 'index'])->name('admin.bookings');
 
     Route::get('/remarks', function () {
         return Inertia::render('Admin/Remarks', [
@@ -220,14 +169,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'update'])->name('admin.users.update');
     Route::delete('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('admin.users.destroy');
 
-    // Action routes (to be implemented)
-    Route::post('/bookings/{id}/approve', function ($id) {
-        return back()->with('success', 'Booking approved');
-    });
-
-    Route::post('/bookings/{id}/cancel', function ($id) {
-        return back()->with('success', 'Booking cancelled');
-    });
+    // Booking Management Routes
+    Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\Admin\BookingController::class, 'cancel'])->name('admin.bookings.cancel');
 
     Route::post('/additional-items/{id}/mark-prepared', function ($id) {
         return back()->with('success', 'Item marked as prepared');

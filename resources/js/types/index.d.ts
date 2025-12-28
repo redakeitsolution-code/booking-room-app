@@ -18,7 +18,10 @@ export interface Room {
 export interface Booking {
     id: number;
     user_id: number;
+    booker_name?: string;
+    department?: string;
     room_id: number;
+    participants_count?: number;
     title: string;
     description?: string;
     date: string;
@@ -26,7 +29,9 @@ export interface Booking {
     end_time: string;
     status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
     participants?: string;
+    participants_list?: string;
     purpose?: string;
+    remarks?: string;
     user?: User;
     room?: Room;
     additional_items?: AdditionalItem[];

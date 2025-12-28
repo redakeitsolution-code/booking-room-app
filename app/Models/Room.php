@@ -21,10 +21,9 @@ class Room extends Model
 
     /**
      * Get the bookings for the room.
-     * TODO: Uncomment when Booking model is implemented
      */
-    // public function bookings()
-    // {
-    //     return $this->hasMany(\App\Models\Booking::class);
-    // }
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class);
+    }
 }
