@@ -1,0 +1,340 @@
+{
+  "_AdminLayout-JOIhrnUO.js": {
+    "file": "assets/AdminLayout-JOIhrnUO.js",
+    "name": "AdminLayout",
+    "imports": [
+      "resources/js/app.tsx",
+      "_Toast-BzEo_-5B.js"
+    ]
+  },
+  "_AuthLayout-D7rfQeNf.js": {
+    "file": "assets/AuthLayout-D7rfQeNf.js",
+    "name": "AuthLayout",
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  },
+  "_Calendar-BnHe1XNj.js": {
+    "file": "assets/Calendar-BnHe1XNj.js",
+    "name": "Calendar",
+    "imports": [
+      "resources/js/app.tsx",
+      "_index-BY0-A88Z.js"
+    ]
+  },
+  "_ConfirmDialog-DRD3lW3s.js": {
+    "file": "assets/ConfirmDialog-DRD3lW3s.js",
+    "name": "ConfirmDialog",
+    "imports": [
+      "resources/js/app.tsx",
+      "_index-BY0-A88Z.js"
+    ]
+  },
+  "_Modal-s_Nm_OAZ.js": {
+    "file": "assets/Modal-s_Nm_OAZ.js",
+    "name": "Modal",
+    "imports": [
+      "resources/js/app.tsx",
+      "_index-BY0-A88Z.js"
+    ]
+  },
+  "_RoomCard-pCHFz7nH.js": {
+    "file": "assets/RoomCard-pCHFz7nH.js",
+    "name": "RoomCard",
+    "imports": [
+      "resources/js/app.tsx",
+      "_index-BY0-A88Z.js"
+    ]
+  },
+  "_StatsCard-DblH_ODq.js": {
+    "file": "assets/StatsCard-DblH_ODq.js",
+    "name": "StatsCard",
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  },
+  "_Toast-BzEo_-5B.js": {
+    "file": "assets/Toast-BzEo_-5B.js",
+    "name": "Toast",
+    "imports": [
+      "resources/js/app.tsx",
+      "_index-BY0-A88Z.js"
+    ]
+  },
+  "_UserLayout-B-55jMKj.js": {
+    "file": "assets/UserLayout-B-55jMKj.js",
+    "name": "UserLayout",
+    "imports": [
+      "resources/js/app.tsx",
+      "_Toast-BzEo_-5B.js"
+    ]
+  },
+  "_index-BY0-A88Z.js": {
+    "file": "assets/index-BY0-A88Z.js",
+    "name": "index",
+    "imports": [
+      "resources/js/app.tsx"
+    ]
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-AvEUGRPA.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/Pages/Admin/AdminCalendar.tsx": {
+    "file": "assets/AdminCalendar-BpWo-D4a.js",
+    "name": "AdminCalendar",
+    "src": "resources/js/Pages/Admin/AdminCalendar.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AdminLayout-JOIhrnUO.js",
+      "_Calendar-BnHe1XNj.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_Toast-BzEo_-5B.js",
+      "_index-BY0-A88Z.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Admin/AllBookings.tsx": {
+    "file": "assets/AllBookings-CgGdGcDp.js",
+    "name": "AllBookings",
+    "src": "resources/js/Pages/Admin/AllBookings.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AdminLayout-JOIhrnUO.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_ConfirmDialog-DRD3lW3s.js",
+      "_index-BY0-A88Z.js",
+      "_Toast-BzEo_-5B.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Admin/Dashboard.tsx": {
+    "file": "assets/Dashboard-9J0CRCUL.js",
+    "name": "Dashboard",
+    "src": "resources/js/Pages/Admin/Dashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AdminLayout-JOIhrnUO.js",
+      "_StatsCard-DblH_ODq.js",
+      "_Toast-BzEo_-5B.js",
+      "_index-BY0-A88Z.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Admin/ManageRooms.tsx": {
+    "file": "assets/ManageRooms-Czzakium.js",
+    "name": "ManageRooms",
+    "src": "resources/js/Pages/Admin/ManageRooms.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AdminLayout-JOIhrnUO.js",
+      "_RoomCard-pCHFz7nH.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_ConfirmDialog-DRD3lW3s.js",
+      "_index-BY0-A88Z.js",
+      "_Toast-BzEo_-5B.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Admin/ManageUsers.tsx": {
+    "file": "assets/ManageUsers-HkLkHM3Q.js",
+    "name": "ManageUsers",
+    "src": "resources/js/Pages/Admin/ManageUsers.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AdminLayout-JOIhrnUO.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_ConfirmDialog-DRD3lW3s.js",
+      "_index-BY0-A88Z.js",
+      "_Toast-BzEo_-5B.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Admin/Remarks.tsx": {
+    "file": "assets/Remarks-Ab5kq1Lf.js",
+    "name": "Remarks",
+    "src": "resources/js/Pages/Admin/Remarks.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AdminLayout-JOIhrnUO.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_Toast-BzEo_-5B.js",
+      "_index-BY0-A88Z.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Admin/Report.tsx": {
+    "file": "assets/Report-PTeStpsW.js",
+    "name": "Report",
+    "src": "resources/js/Pages/Admin/Report.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AdminLayout-JOIhrnUO.js",
+      "_index-BY0-A88Z.js",
+      "_Toast-BzEo_-5B.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Auth/Login.tsx": {
+    "file": "assets/Login-BOTwFIbV.js",
+    "name": "Login",
+    "src": "resources/js/Pages/Auth/Login.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_AuthLayout-D7rfQeNf.js",
+      "_index-BY0-A88Z.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/Errors/403.tsx": {
+    "file": "assets/403-8GpiiIpc.js",
+    "name": "403",
+    "src": "resources/js/Pages/Errors/403.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_index-BY0-A88Z.js",
+      "_AuthLayout-D7rfQeNf.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/User/Calendar.tsx": {
+    "file": "assets/Calendar-9O63NSIH.js",
+    "name": "Calendar",
+    "src": "resources/js/Pages/User/Calendar.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_UserLayout-B-55jMKj.js",
+      "_Calendar-BnHe1XNj.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_Toast-BzEo_-5B.js",
+      "_index-BY0-A88Z.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/User/Dashboard.tsx": {
+    "file": "assets/Dashboard-luvxGPZF.js",
+    "name": "Dashboard",
+    "src": "resources/js/Pages/User/Dashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_UserLayout-B-55jMKj.js",
+      "_StatsCard-DblH_ODq.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_index-BY0-A88Z.js",
+      "_Toast-BzEo_-5B.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/User/MyBookings.tsx": {
+    "file": "assets/MyBookings-h6zH5uNi.js",
+    "name": "MyBookings",
+    "src": "resources/js/Pages/User/MyBookings.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_UserLayout-B-55jMKj.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_ConfirmDialog-DRD3lW3s.js",
+      "_Toast-BzEo_-5B.js",
+      "_index-BY0-A88Z.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/User/Report.tsx": {
+    "file": "assets/Report-Wlwbh8eS.js",
+    "name": "Report",
+    "src": "resources/js/Pages/User/Report.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_UserLayout-B-55jMKj.js",
+      "_index-BY0-A88Z.js",
+      "_Toast-BzEo_-5B.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/Pages/User/Rooms.tsx": {
+    "file": "assets/Rooms-7Z3rTidl.js",
+    "name": "Rooms",
+    "src": "resources/js/Pages/User/Rooms.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.tsx",
+      "_UserLayout-B-55jMKj.js",
+      "_RoomCard-pCHFz7nH.js",
+      "_Modal-s_Nm_OAZ.js",
+      "_index-BY0-A88Z.js",
+      "_Toast-BzEo_-5B.js"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  },
+  "resources/js/app.tsx": {
+    "file": "assets/app-OT4UhLCd.js",
+    "name": "app",
+    "src": "resources/js/app.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/Pages/Admin/AdminCalendar.tsx",
+      "resources/js/Pages/Admin/AllBookings.tsx",
+      "resources/js/Pages/Admin/Dashboard.tsx",
+      "resources/js/Pages/Admin/ManageRooms.tsx",
+      "resources/js/Pages/Admin/ManageUsers.tsx",
+      "resources/js/Pages/Admin/Remarks.tsx",
+      "resources/js/Pages/Admin/Report.tsx",
+      "resources/js/Pages/Auth/Login.tsx",
+      "resources/js/Pages/Errors/403.tsx",
+      "resources/js/Pages/User/Calendar.tsx",
+      "resources/js/Pages/User/Dashboard.tsx",
+      "resources/js/Pages/User/MyBookings.tsx",
+      "resources/js/Pages/User/Report.tsx",
+      "resources/js/Pages/User/Rooms.tsx"
+    ],
+    "css": [
+      "assets/app-AvEUGRPA.css"
+    ]
+  }
+}

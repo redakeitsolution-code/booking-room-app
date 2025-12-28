@@ -2,7 +2,6 @@ import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import { PageProps, Booking } from '@/types';
-import { router } from '@inertiajs/react';
 
 interface RemarksProps extends PageProps {
     bookingsWithRemarks: Booking[];
@@ -23,26 +22,22 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
         return true;
     });
 
-    const handleMarkAsPrepared = (itemId: number) => {
-        router.post(`/admin/additional-items/${itemId}/mark-prepared`);
-    };
-
     const getPendingItemsCount = (booking: Booking) => {
         return booking.additional_items?.filter(item => !item.is_prepared).length || 0;
     };
 
     return (
         <AdminLayout>
-            <h2 className="text-3xl font-bold text-primary mb-6 pb-4 border-b-2 border-gray-200">
+            <h2 className="text-2xl md:text-3xl font-bold text-primary mb-4 md:mb-6 pb-3 md:pb-4 border-b-2 border-gray-200">
                 Permintaan Tambahan
             </h2>
 
             {/* Filter */}
-            <div className="bg-white rounded-xl shadow-custom p-4 mb-6">
+            <div className="bg-white rounded-xl shadow-custom p-3 md:p-4 mb-4 md:mb-6">
                 <div className="flex flex-wrap gap-2">
                     <button
                         onClick={() => setFilter('all')}
-                        className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                        className={`px-3 md:px-4 py-2 rounded-lg font-semibold text-sm md:text-base transition-colors ${
                             filter === 'all'
                                 ? 'bg-primary text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
@@ -52,7 +47,7 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                     </button>
                     <button
                         onClick={() => setFilter('pending')}
-                        className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                        className={`px-3 md:px-4 py-2 rounded-lg font-semibold text-sm md:text-base transition-colors ${
                             filter === 'pending'
                                 ? 'bg-warning text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
@@ -62,7 +57,7 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                     </button>
                     <button
                         onClick={() => setFilter('prepared')}
-                        className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                        className={`px-3 md:px-4 py-2 rounded-lg font-semibold text-sm md:text-base transition-colors ${
                             filter === 'prepared'
                                 ? 'bg-secondary text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
@@ -74,7 +69,7 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
             </div>
 
             {/* Remarks Cards */}
-            <div className="space-y-4">
+            <div className="space-y-3 md:space-y-4">
                 {filteredBookings.length > 0 ? (
                     filteredBookings.map((booking) => {
                         const pendingCount = getPendingItemsCount(booking);
@@ -83,24 +78,24 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                         return (
                             <div
                                 key={booking.id}
-                                className={`bg-white rounded-xl shadow-custom p-6 border-l-4 ${
+                                className={`bg-white rounded-xl shadow-custom p-4 md:p-6 border-l-4 ${
                                     allPrepared ? 'border-secondary' : 'border-warning'
                                 }`}
                             >
-                                <div className="flex items-start justify-between mb-4">
-                                    <div>
-                                        <h3 className="text-xl font-bold text-primary mb-2">
+                                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+                                    <div className="flex-1">
+                                        <h3 className="text-lg md:text-xl font-bold text-primary mb-2">
                                             {booking.title}
                                         </h3>
-                                        <div className="text-sm text-gray-600 space-y-1">
+                                        <div className="text-xs md:text-sm text-gray-600 space-y-1">
                                             <p>Ruangan: <span className="font-semibold">{booking.room?.name}</span></p>
                                             <p>User: <span className="font-semibold">{booking.user?.name}</span></p>
-                                            <p>Tanggal: <span className="font-semibold">{booking.date}</span> | 
-                                               Waktu: <span className="font-semibold">{booking.start_time} - {booking.end_time}</span></p>
+                                            <p>Tanggal: <span className="font-semibold">{booking.date}</span></p>
+                                            <p>Waktu: <span className="font-semibold">{booking.start_time} - {booking.end_time}</span></p>
                                         </div>
                                     </div>
-                                    <div className="text-right">
-                                        <span className={`inline-block px-4 py-2 rounded-full text-sm font-semibold ${
+                                    <div className="text-left sm:text-right">
+                                        <span className={`inline-block px-3 md:px-4 py-2 rounded-full text-xs md:text-sm font-semibold ${
                                             allPrepared
                                                 ? 'bg-green-100 text-secondary'
                                                 : 'bg-orange-100 text-warning'
@@ -111,33 +106,30 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                                 </div>
 
                                 {/* Additional Items List */}
-                                <div className="bg-yellow-50 rounded-lg p-4">
-                                    <h4 className="font-semibold text-gray-700 mb-3">Item yang Diminta:</h4>
+                                <div className="bg-yellow-50 rounded-lg p-3 md:p-4">
+                                    <h4 className="font-semibold text-gray-700 mb-2 md:mb-3 text-sm md:text-base">Item yang Diminta:</h4>
                                     <div className="space-y-2">
                                         {booking.additional_items?.map((item) => (
                                             <div
                                                 key={item.id}
-                                                className="flex items-center justify-between bg-white p-3 rounded-lg"
+                                                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 bg-white p-3 rounded-lg"
                                             >
                                                 <div className="flex-1">
-                                                    <p className="font-semibold text-gray-800">
+                                                    <p className="font-semibold text-gray-800 text-sm md:text-base">
                                                         {item.item_name} <span className="text-gray-500">({item.quantity}x)</span>
                                                     </p>
                                                     {item.notes && (
-                                                        <p className="text-sm text-gray-600 mt-1">{item.notes}</p>
+                                                        <p className="text-xs md:text-sm text-gray-600 mt-1">Catatan: {item.notes}</p>
                                                     )}
                                                 </div>
-                                                <div className="flex items-center gap-3">
-                                                    {item.is_prepared ? (
-                                                        <span className="text-secondary font-semibold">✓ Disiapkan</span>
-                                                    ) : (
-                                                        <button
-                                                            onClick={() => handleMarkAsPrepared(item.id)}
-                                                            className="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-green-600 font-semibold text-sm"
-                                                        >
-                                                            Tandai Disiapkan
-                                                        </button>
-                                                    )}
+                                                <div className="flex items-center">
+                                                    <span className={`px-3 py-1.5 rounded-full text-xs md:text-sm font-semibold ${
+                                                        item.is_prepared 
+                                                            ? 'bg-green-100 text-secondary' 
+                                                            : 'bg-orange-100 text-warning'
+                                                    }`}>
+                                                        {item.is_prepared ? '✓ Sudah Disiapkan' : '⏳ Belum Disiapkan'}
+                                                    </span>
                                                 </div>
                                             </div>
                                         ))}
@@ -146,7 +138,7 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
 
                                 <button
                                     onClick={() => setSelectedBooking(booking)}
-                                    className="mt-4 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark text-sm font-semibold"
+                                    className="mt-3 md:mt-4 px-3 md:px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark text-xs md:text-sm font-semibold"
                                 >
                                     Lihat Detail Booking
                                 </button>
@@ -154,8 +146,8 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                         );
                     })
                 ) : (
-                    <div className="bg-white rounded-xl shadow-custom p-12 text-center">
-                        <p className="text-gray-500">Tidak ada permintaan item tambahan</p>
+                    <div className="bg-white rounded-xl shadow-custom p-8 md:p-12 text-center">
+                        <p className="text-gray-500 text-sm md:text-base">Tidak ada permintaan item tambahan</p>
                     </div>
                 )}
             </div>

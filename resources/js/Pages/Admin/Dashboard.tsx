@@ -32,7 +32,7 @@ export default function Dashboard({ stats, recentBookings = [] }: AdminDashboard
                     variant="warning"
                 />
                 <StatsCard
-                    number={stats?.total_rooms || 0}
+                    number={stats?.available_rooms ?? stats?.total_rooms ?? 0}
                     label="Ruangan Tersedia"
                     variant="danger"
                 />
@@ -53,7 +53,7 @@ export default function Dashboard({ stats, recentBookings = [] }: AdminDashboard
                     <div className="p-4 bg-orange-50 rounded-lg">
                         <h5 className="font-semibold text-warning mb-2">Menunggu Konfirmasi</h5>
                         <p className="text-2xl font-bold text-warning">
-                            {((stats?.total_bookings || 0) - (stats?.confirmed_bookings || 0))}
+                            {stats?.pending_bookings || 0}
                         </p>
                     </div>
                 </div>
@@ -65,7 +65,7 @@ export default function Dashboard({ stats, recentBookings = [] }: AdminDashboard
                 
                 {recentBookings.length > 0 ? (
                     <div className="overflow-x-auto">
-                        <table className="w-full">
+                        <table className="w-full min-w-[900px]">
                             <thead className="bg-gray-50">
                                 <tr>
                                     <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">User</th>

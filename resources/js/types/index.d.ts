@@ -49,8 +49,10 @@ export interface AdditionalItem {
 export interface Stats {
     total_bookings?: number;
     active_bookings?: number;
+    pending_bookings?: number;
     pending_remarks?: number;
     total_rooms?: number;
+    available_rooms?: number;
     my_bookings?: number;
     confirmed_bookings?: number;
     today_bookings?: number;

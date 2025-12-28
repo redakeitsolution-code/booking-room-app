@@ -21,27 +21,7 @@ Route::middleware('auth')->group(function () {
 
 // User Routes - Protected by auth middleware
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('User/Dashboard', [
-            'stats' => [
-                'my_bookings' => 5,
-                'confirmed_bookings' => 3,
-                'today_bookings' => 1,
-                'total_rooms' => 8,
-            ],
-            'upcomingBookings' => [
-                [
-                    'id' => 1,
-                    'title' => 'Meeting Tim Marketing',
-                    'date' => '2024-01-15',
-                    'start_time' => '09:00',
-                    'end_time' => '11:00',
-                    'status' => 'confirmed',
-                    'room' => ['name' => 'Ruang Meeting A'],
-                ],
-            ],
-        ]);
-    })->name('user.dashboard');
+    Route::get('/dashboard', [\App\Http\Controllers\User\DashboardController::class, 'index'])->name('user.dashboard');
 
     // User Bookings
     Route::get('/my-bookings', [\App\Http\Controllers\User\BookingController::class, 'index'])->name('user.my-bookings');
@@ -52,85 +32,18 @@ Route::middleware(['auth'])->group(function () {
     // User Rooms
     Route::get('/rooms', [\App\Http\Controllers\User\RoomController::class, 'index'])->name('user.rooms');
 
-    Route::get('/calendar', function () {
-        return Inertia::render('User/Calendar', [
-            'bookings' => [
-                [
-                    'id' => 1,
-                    'title' => 'Meeting Tim Marketing',
-                    'date' => '2024-01-15',
-                    'start_time' => '09:00',
-                    'end_time' => '11:00',
-                    'status' => 'confirmed',
-                    'room' => ['name' => 'Ruang Meeting A'],
-                ],
-            ],
-        ]);
-    })->name('user.calendar');
+    Route::get('/calendar', [\App\Http\Controllers\User\CalendarController::class, 'index'])->name('user.calendar');
+
+    Route::get('/report', [\App\Http\Controllers\User\ReportController::class, 'index'])->name('user.report');
 });
 
 // Admin Routes - Protected by auth and admin middleware
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('Admin/Dashboard', [
-            'stats' => [
-                'total_bookings' => 25,
-                'active_bookings' => 10,
-                'pending_remarks' => 3,
-                'total_rooms' => 8,
-                'today_bookings' => 5,
-                'confirmed_bookings' => 15,
-            ],
-            'recentBookings' => [
-                [
-                    'id' => 1,
-                    'title' => 'Meeting Tim Marketing',
-                    'date' => '2024-01-15',
-                    'start_time' => '09:00',
-                    'end_time' => '11:00',
-                    'status' => 'confirmed',
-                    'room' => ['name' => 'Ruang Meeting A'],
-                    'user' => ['name' => 'John Doe', 'email' => 'john@example.com'],
-                ],
-            ],
-        ]);
-    })->name('admin.dashboard');
+    Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('admin.dashboard');
 
     Route::get('/bookings', [\App\Http\Controllers\Admin\AllBookingsController::class, 'index'])->name('admin.bookings');
 
-    Route::get('/remarks', function () {
-        return Inertia::render('Admin/Remarks', [
-            'bookingsWithRemarks' => [
-                [
-                    'id' => 1,
-                    'title' => 'Meeting Presentasi Client',
-                    'date' => '2024-01-15',
-                    'start_time' => '14:00',
-                    'end_time' => '16:00',
-                    'room' => ['name' => 'Ruang Meeting A'],
-                    'user' => ['name' => 'John Doe', 'email' => 'john@example.com'],
-                    'additional_items' => [
-                        [
-                            'id' => 1,
-                            'booking_id' => 1,
-                            'item_name' => 'Projector HDMI',
-                            'quantity' => 1,
-                            'notes' => 'Untuk presentasi',
-                            'is_prepared' => false,
-                        ],
-                        [
-                            'id' => 2,
-                            'booking_id' => 1,
-                            'item_name' => 'Snack & Coffee',
-                            'quantity' => 10,
-                            'notes' => null,
-                            'is_prepared' => false,
-                        ],
-                    ],
-                ],
-            ],
-        ]);
-    })->name('admin.remarks');
+    Route::get('/remarks', [\App\Http\Controllers\Admin\RemarksController::class, 'index'])->name('admin.remarks');
 
     // Room Management Routes
     Route::get('/rooms', [\App\Http\Controllers\Admin\RoomController::class, 'index'])->name('admin.rooms');
@@ -139,29 +52,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::delete('/rooms/{room}', [\App\Http\Controllers\Admin\RoomController::class, 'destroy'])->name('admin.rooms.destroy');
     Route::post('/rooms/{room}/status', [\App\Http\Controllers\Admin\RoomController::class, 'updateStatus'])->name('admin.rooms.status');
 
-    Route::get('/calendar', function () {
-        return Inertia::render('Admin/AdminCalendar', [
-            'bookings' => [
-                [
-                    'id' => 1,
-                    'title' => 'Meeting Tim Marketing',
-                    'description' => 'Diskusi strategi marketing',
-                    'date' => '2024-01-15',
-                    'start_time' => '09:00',
-                    'end_time' => '11:00',
-                    'status' => 'confirmed',
-                    'room' => ['name' => 'Ruang Meeting A', 'id' => 1],
-                    'room_id' => 1,
-                    'user' => ['name' => 'John Doe', 'email' => 'john@example.com'],
-                    'additional_items' => [],
-                ],
-            ],
-            'rooms' => [
-                ['id' => 1, 'name' => 'Ruang Meeting A', 'capacity' => 10, 'facilities' => 'Projector, Whiteboard', 'status' => 'available'],
-                ['id' => 2, 'name' => 'Ruang Meeting B', 'capacity' => 8, 'facilities' => 'TV Display', 'status' => 'available'],
-            ],
-        ]);
-    })->name('admin.calendar');
+    Route::get('/calendar', [\App\Http\Controllers\Admin\CalendarController::class, 'index'])->name('admin.calendar');
+
+    Route::get('/report', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('admin.report');
 
     // User Management Routes
     Route::get('/users', [\App\Http\Controllers\Admin\UserController::class, 'index'])->name('admin.users');
@@ -171,10 +64,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     // Booking Management Routes
     Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\Admin\BookingController::class, 'cancel'])->name('admin.bookings.cancel');
-
-    Route::post('/additional-items/{id}/mark-prepared', function ($id) {
-        return back()->with('success', 'Item marked as prepared');
-    });
 });
 
 // Booking actions for users - Protected by auth middleware

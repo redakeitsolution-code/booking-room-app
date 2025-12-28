@@ -51,4 +51,12 @@ class Booking extends Model
     {
         return $this->hasMany(AdditionalItem::class);
     }
+
+    /**
+     * Alias to support snake_case relation usage.
+     */
+    public function additional_items()
+    {
+        return $this->additionalItems();
+    }
 }
