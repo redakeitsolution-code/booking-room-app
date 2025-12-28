@@ -1,0 +1,169 @@
+@import 'tailwindcss';
+
+@source '../../resources/**/*.{blade.php,tsx,ts,jsx,js}';
+
+@theme {
+    --color-primary: #2c5aa0;
+    --color-primary-dark: #234580;
+    --color-secondary: #4caf50;
+    --color-danger: #f44336;
+    --color-warning: #ff9800;
+    --color-light-bg: #f5f7fa;
+    
+    --font-sans: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    
+    --shadow-custom: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+    /* Custom Animations */
+    --animate-bounce-gentle: bounce-gentle 2s ease-in-out infinite;
+    --animate-fade-in: fade-in 0.3s ease-out;
+    --animate-fade-out: fade-out 0.3s ease-out;
+    --animate-slide-in-right: slide-in-right 0.3s ease-out;
+    --animate-slide-out-right: slide-out-right 0.3s ease-out;
+    --animate-scale-in: scale-in 0.2s ease-out;
+    --animate-progress: progress linear forwards;
+    --animate-pulse-slow: pulse-slow 2s ease-in-out infinite;
+}
+
+@layer base {
+    body {
+        background-color: var(--color-light-bg);
+        color: #333;
+        font-family: var(--font-sans);
+    }
+}
+
+@layer utilities {
+    /* Custom Animations */
+    @keyframes bounce-gentle {
+        0%, 100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes fade-out {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes slide-in-right {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slide-out-right {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+
+    @keyframes scale-in {
+        from {
+            transform: scale(0.9);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    @keyframes progress {
+        from {
+            width: 100%;
+        }
+        to {
+            width: 0%;
+        }
+    }
+
+    @keyframes pulse-slow {
+        0%, 100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    .animate-bounce-gentle {
+        animation: bounce-gentle 2s ease-in-out infinite;
+    }
+
+    .animate-fade-in {
+        animation: fade-in 0.3s ease-out;
+    }
+
+    .animate-fade-out {
+        animation: fade-out 0.3s ease-out;
+    }
+
+    .animate-slide-in-right {
+        animation: slide-in-right 0.3s ease-out;
+    }
+
+    .animate-slide-out-right {
+        animation: slide-out-right 0.3s ease-out;
+    }
+
+    .animate-scale-in {
+        animation: scale-in 0.2s ease-out;
+    }
+
+    .animate-progress {
+        animation: progress linear forwards;
+    }
+
+    .animate-pulse-slow {
+        animation: pulse-slow 2s ease-in-out infinite;
+    }
+
+    /* Hover Effects */
+    .hover-lift {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Glassmorphism */
+    .glass {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Smooth Transitions */
+    .transition-smooth {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
