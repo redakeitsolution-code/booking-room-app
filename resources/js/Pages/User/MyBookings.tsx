@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import Modal from '@/Components/Modal';
+import ConfirmDialog from '@/Components/ConfirmDialog';
 import { PageProps, Booking } from '@/types';
 import { router } from '@inertiajs/react';
 
@@ -11,6 +12,8 @@ interface MyBookingsProps extends PageProps {
 export default function MyBookings({ bookings = [] }: MyBookingsProps) {
     const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
     const [filterStatus, setFilterStatus] = useState<string>('all');
+    const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+    const [bookingToCancel, setBookingToCancel] = useState<number | null>(null);
 
     const filteredBookings = bookings.filter(booking => {
         if (filterStatus === 'all') return true;
@@ -18,9 +21,18 @@ export default function MyBookings({ bookings = [] }: MyBookingsProps) {
     });
 
     const handleCancelBooking = (bookingId: number) => {
-        if (confirm('Apakah Anda yakin ingin membatalkan booking ini?')) {
-            router.post(`/bookings/${bookingId}/cancel`);
+        setBookingToCancel(bookingId);
+        setShowCancelConfirm(true);
+    };
+
+    const confirmCancelBooking = () => {
+        if (bookingToCancel) {
+            router.post(`/bookings/${bookingToCancel}/cancel`, {}, {
+                preserveScroll: true,
+            });
         }
+        setShowCancelConfirm(false);
+        setBookingToCancel(null);
     };
 
     return (
@@ -100,12 +112,10 @@ export default function MyBookings({ bookings = [] }: MyBookingsProps) {
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                                                 booking.status === 'confirmed' ? 'bg-green-100 text-secondary' :
-                                                booking.status === 'pending' ? 'bg-yellow-100 text-warning' :
                                                 booking.status === 'cancelled' ? 'bg-red-100 text-danger' :
                                                 'bg-gray-100 text-gray-700'
                                             }`}>
-                                                {booking.status === 'confirmed' ? 'Dikonfirmasi' :
-                                                 booking.status === 'pending' ? 'Menunggu' :
+                                                {booking.status === 'confirmed' ? 'Aktif' :
                                                  booking.status === 'cancelled' ? 'Dibatalkan' :
                                                  'Selesai'}
                                             </span>
@@ -192,6 +202,20 @@ export default function MyBookings({ bookings = [] }: MyBookingsProps) {
                     </div>
                 </Modal>
             )}
+
+            <ConfirmDialog
+                show={showCancelConfirm}
+                title="Batalkan Booking"
+                message="Apakah Anda yakin ingin membatalkan booking ini?\n\nSetelah dibatalkan, booking tidak dapat dikembalikan."
+                confirmText="Ya, Batalkan"
+                cancelText="Tidak"
+                onConfirm={confirmCancelBooking}
+                onCancel={() => {
+                    setShowCancelConfirm(false);
+                    setBookingToCancel(null);
+                }}
+                type="warning"
+            />
         </UserLayout>
     );
 }

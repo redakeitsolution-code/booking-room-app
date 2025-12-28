@@ -76,7 +76,7 @@ export default function Toast({ message, type = 'success', duration = 5000, onCl
                     <Icon className="text-2xl" />
                 </div>
                 
-                <p className="text-white font-medium flex-1 pr-2">
+                <p className="text-white font-medium flex-1 pr-2 whitespace-pre-line">
                     {message}
                 </p>
                 
