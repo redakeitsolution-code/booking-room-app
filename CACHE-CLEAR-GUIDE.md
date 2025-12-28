@@ -186,3 +186,5 @@ php artisan route:clear
 - ✅ http://127.0.0.1:8000/calendar
 - ✅ **http://127.0.0.1:8000/report** (BARU!)
 
+
+

@@ -35,7 +35,15 @@ class DashboardController extends Controller
             ->orderBy('date', 'asc')
             ->orderBy('start_time', 'asc')
             ->limit(5)
-            ->get();
+            ->get()
+            ->map(function ($booking) {
+                // Format date for display
+                $booking->date = $booking->date->format('Y-m-d');
+                // Ensure time is in H:i format
+                $booking->start_time = date('H:i', strtotime($booking->start_time));
+                $booking->end_time = date('H:i', strtotime($booking->end_time));
+                return $booking;
+            });
 
         return Inertia::render('User/Dashboard', [
             'stats' => $stats,
@@ -43,4 +51,6 @@ class DashboardController extends Controller
         ]);
     }
 }
+
+
 

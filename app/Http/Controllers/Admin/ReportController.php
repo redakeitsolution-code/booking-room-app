@@ -15,10 +15,18 @@ class ReportController extends Controller
      */
     public function index()
     {
-        $bookings = Booking::with(['room', 'user'])
+        $bookings = Booking::with(['room', 'user', 'additionalItems'])
             ->orderBy('date', 'desc')
             ->orderBy('start_time', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($booking) {
+                // Format date for display
+                $booking->date = $booking->date->format('Y-m-d');
+                // Ensure time is in H:i format
+                $booking->start_time = date('H:i', strtotime($booking->start_time));
+                $booking->end_time = date('H:i', strtotime($booking->end_time));
+                return $booking;
+            });
 
         $stats = [
             'total_bookings' => Booking::count(),
@@ -35,4 +43,6 @@ class ReportController extends Controller
         ]);
     }
 }
+
+
 

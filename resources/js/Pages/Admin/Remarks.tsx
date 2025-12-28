@@ -2,7 +2,6 @@ import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import { PageProps, Booking } from '@/types';
-import { router } from '@inertiajs/react';
 
 interface RemarksProps extends PageProps {
     bookingsWithRemarks: Booking[];
@@ -22,18 +21,6 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
         }
         return true;
     });
-
-    const handleMarkAsPrepared = (itemId: number) => {
-        router.post(`/admin/additional-items/${itemId}/mark-prepared`, {}, {
-            preserveScroll: true,
-        });
-    };
-
-    const handleUnmarkPrepared = (itemId: number) => {
-        router.post(`/admin/additional-items/${itemId}/unmark-prepared`, {}, {
-            preserveScroll: true,
-        });
-    };
 
     const getPendingItemsCount = (booking: Booking) => {
         return booking.additional_items?.filter(item => !item.is_prepared).length || 0;
@@ -132,28 +119,17 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                                                         {item.item_name} <span className="text-gray-500">({item.quantity}x)</span>
                                                     </p>
                                                     {item.notes && (
-                                                        <p className="text-xs md:text-sm text-gray-600 mt-1">{item.notes}</p>
+                                                        <p className="text-xs md:text-sm text-gray-600 mt-1">Catatan: {item.notes}</p>
                                                     )}
                                                 </div>
-                                                <div className="flex items-center gap-2">
-                                                    {item.is_prepared ? (
-                                                        <>
-                                                            <span className="text-secondary font-semibold text-sm md:text-base">✓ Disiapkan</span>
-                                                            <button
-                                                                onClick={() => handleUnmarkPrepared(item.id)}
-                                                                className="px-3 py-1.5 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 font-semibold text-xs md:text-sm"
-                                                            >
-                                                                Batal
-                                                            </button>
-                                                        </>
-                                                    ) : (
-                                                        <button
-                                                            onClick={() => handleMarkAsPrepared(item.id)}
-                                                            className="px-3 md:px-4 py-1.5 md:py-2 bg-secondary text-white rounded-lg hover:bg-green-600 font-semibold text-xs md:text-sm whitespace-nowrap"
-                                                        >
-                                                            Tandai Disiapkan
-                                                        </button>
-                                                    )}
+                                                <div className="flex items-center">
+                                                    <span className={`px-3 py-1.5 rounded-full text-xs md:text-sm font-semibold ${
+                                                        item.is_prepared 
+                                                            ? 'bg-green-100 text-secondary' 
+                                                            : 'bg-orange-100 text-warning'
+                                                    }`}>
+                                                        {item.is_prepared ? '✓ Sudah Disiapkan' : '⏳ Belum Disiapkan'}
+                                                    </span>
                                                 </div>
                                             </div>
                                         ))}

@@ -64,9 +64,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     // Booking Management Routes
     Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\Admin\BookingController::class, 'cancel'])->name('admin.bookings.cancel');
-
-    Route::post('/additional-items/{id}/mark-prepared', [\App\Http\Controllers\Admin\AdditionalItemController::class, 'markPrepared'])->name('admin.additional-items.mark-prepared');
-    Route::post('/additional-items/{id}/unmark-prepared', [\App\Http\Controllers\Admin\AdditionalItemController::class, 'unmarkPrepared'])->name('admin.additional-items.unmark-prepared');
 });
 
 // Booking actions for users - Protected by auth middleware

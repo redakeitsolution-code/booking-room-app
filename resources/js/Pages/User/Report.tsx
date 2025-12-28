@@ -29,20 +29,29 @@ export default function Report({ bookings = [], stats }: ReportProps) {
     });
 
     const handleExport = () => {
-        // Simple CSV export
+        // Comprehensive CSV export
         const csvContent = [
-            ['Tanggal', 'Ruangan', 'Judul', 'Waktu Mulai', 'Waktu Selesai', 'Status'].join(','),
+            ['Tanggal', 'Waktu Mulai', 'Waktu Selesai', 'Ruangan', 'Judul', 'Pemesan', 'Departemen', 'Deskripsi', 'Jumlah Peserta', 'Daftar Peserta', 'Item Tambahan', 'Catatan', 'Status'].join(','),
             ...filteredBookings.map(b => [
                 b.date,
-                b.room?.name || '',
-                b.title,
                 b.start_time,
                 b.end_time,
-                b.status
+                b.room?.name || '',
+                `"${b.title}"`,
+                b.booker_name || '',
+                b.department || '',
+                `"${b.description || ''}"`,
+                b.participants_count || '',
+                `"${(b.participants_list || '').replace(/\n/g, ' | ')}"`,
+                `"${b.additional_items?.map(item => `${item.item_name} (${item.quantity}x)`).join(' | ') || ''}"`,
+                `"${b.remarks || ''}"`,
+                b.status === 'confirmed' ? 'Dikonfirmasi' :
+                b.status === 'pending' ? 'Menunggu' :
+                b.status === 'cancelled' ? 'Dibatalkan' : 'Selesai'
             ].join(','))
         ].join('\n');
         
-        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -160,27 +169,71 @@ export default function Report({ bookings = [], stats }: ReportProps) {
                 
                 {filteredBookings.length > 0 ? (
                     <div className="overflow-x-auto -mx-4 md:mx-0">
-                        <table className="w-full min-w-[700px]">
+                        <table className="w-full min-w-[1200px]">
                             <thead className="bg-gray-50">
                                 <tr>
                                     <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Tanggal</th>
-                                    <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Ruangan</th>
-                                    <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Judul</th>
                                     <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Waktu</th>
+                                    <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Ruangan</th>
+                                    <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Judul & Detail</th>
+                                    <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Peserta</th>
+                                    <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Item Tambahan</th>
                                     <th className="px-3 md:px-4 py-2 md:py-3 text-left text-xs md:text-sm font-semibold text-gray-700">Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200">
                                 {filteredBookings.map((booking) => (
                                     <tr key={booking.id} className="hover:bg-gray-50">
-                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">{booking.date}</td>
-                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">{booking.room?.name}</td>
-                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">{booking.title}</td>
+                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm whitespace-nowrap">
+                                            {booking.date}
+                                        </td>
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm whitespace-nowrap">
                                             {booking.start_time} - {booking.end_time}
                                         </td>
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">
-                                            <span className={`px-2 md:px-3 py-1 rounded-full text-xs font-semibold ${
+                                            {booking.room?.name}
+                                        </td>
+                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">
+                                            <div className="font-semibold mb-1">{booking.title}</div>
+                                            {booking.booker_name && (
+                                                <div className="text-gray-600">Pemesan: {booking.booker_name}</div>
+                                            )}
+                                            {booking.department && (
+                                                <div className="text-gray-600">Dept: {booking.department}</div>
+                                            )}
+                                            {booking.description && (
+                                                <div className="text-gray-600 mt-1 italic">{booking.description}</div>
+                                            )}
+                                            {booking.remarks && (
+                                                <div className="text-gray-500 mt-1 text-xs">Catatan: {booking.remarks}</div>
+                                            )}
+                                        </td>
+                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">
+                                            {booking.participants_count && (
+                                                <div className="font-semibold mb-1">{booking.participants_count} orang</div>
+                                            )}
+                                            {booking.participants_list && (
+                                                <div className="text-gray-600 whitespace-pre-line max-w-xs">
+                                                    {booking.participants_list}
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">
+                                            {booking.additional_items && booking.additional_items.length > 0 ? (
+                                                <ul className="space-y-1">
+                                                    {booking.additional_items.map((item, idx) => (
+                                                        <li key={idx} className="text-gray-600">
+                                                            • {item.item_name} ({item.quantity}x)
+                                                            {item.notes && <div className="text-xs text-gray-500 ml-3">→ {item.notes}</div>}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                <span className="text-gray-400">-</span>
+                                            )}
+                                        </td>
+                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">
+                                            <span className={`px-2 md:px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
                                                 booking.status === 'confirmed' ? 'bg-green-100 text-secondary' :
                                                 booking.status === 'pending' ? 'bg-yellow-100 text-warning' :
                                                 booking.status === 'cancelled' ? 'bg-red-100 text-danger' :
@@ -206,4 +259,6 @@ export default function Report({ bookings = [], stats }: ReportProps) {
         </UserLayout>
     );
 }
+
+
 

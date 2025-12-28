@@ -19,7 +19,7 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
 
     return (
         <nav className="bg-white shadow-custom sticky top-0 z-50 py-3 md:py-4">
-            <div className="container mx-auto px-4">
+            <div className="w-full px-4 md:px-6 lg:px-8 xl:px-12">
                 <div className="flex items-center justify-between">
                     {/* Left Side - Mobile Menu + Logo */}
                     <div className="flex items-center gap-2">

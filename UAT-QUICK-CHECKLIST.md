@@ -1,0 +1,195 @@
+# ✅ UAT QUICK CHECKLIST
+
+## 🚀 Pre-Testing Setup
+
+- [ ] Server running: `php artisan serve`
+- [ ] Database seeded with test data
+- [ ] Browser cache cleared
+- [ ] Test accounts ready (admin + user)
+
+---
+
+## 🔑 Login Credentials
+
+**Admin:** admin@kantor.com / Secret123  
+**User:** (cek di database)
+
+---
+
+## ✅ QUICK TEST CHECKLIST
+
+### 🔐 **AUTHENTICATION** (5 min)
+- [ ] Login admin - SUCCESS
+- [ ] Login user - SUCCESS
+- [ ] Login dengan password salah - ERROR SHOWN
+- [ ] Logout - REDIRECT TO LOGIN
+- [ ] User tidak bisa akses `/admin/*` - BLOCKED
+
+---
+
+### 👤 **USER FEATURES** (20 min)
+
+#### Dashboard
+- [ ] Stats cards tampil angka yang benar
+- [ ] Upcoming bookings tampil (jika ada)
+
+#### Rooms
+- [ ] Daftar ruangan tampil (hanya available)
+- [ ] Search ruangan berfungsi
+- [ ] Klik "Booking" buka modal
+
+#### Create Booking
+- [ ] Form lengkap bisa diisi
+- [ ] Validation bekerja (peserta > kapasitas = ERROR)
+- [ ] Create booking SUCCESS
+- [ ] Booking muncul di "My Bookings"
+
+#### My Bookings
+- [ ] Daftar booking user tampil
+- [ ] Filter status berfungsi
+- [ ] Detail booking bisa dibuka
+- [ ] Cancel booking berfungsi
+
+#### Calendar
+- [ ] Booking muncul di tanggal yang sesuai
+- [ ] Previous/Next month berfungsi
+- [ ] Klik event buka detail
+
+#### Report
+- [ ] Tabel tampil dengan data lengkap (7 kolom)
+- [ ] Multi-line data (peserta, item) dalam 1 cell
+- [ ] Filter tanggal & status berfungsi
+- [ ] Export CSV berhasil download
+- [ ] CSV berisi 13 kolom data lengkap
+
+---
+
+### 👨‍💼 **ADMIN FEATURES** (30 min)
+
+#### Admin Dashboard
+- [ ] Stats cards: Total, Aktif, Belum Disiapkan, Tersedia
+- [ ] Recent bookings (10 items)
+- [ ] Info boxes: Hari Ini, Dikonfirmasi, Menunggu
+
+#### Kelola User
+- [ ] Daftar all users tampil
+- [ ] Search & filter by role berfungsi
+- [ ] Tambah user baru - SUCCESS
+- [ ] Edit user - SUCCESS
+- [ ] Hapus user - SUCCESS
+- [ ] Tidak bisa hapus diri sendiri - ERROR
+
+#### Kelola Ruangan
+- [ ] Daftar all rooms tampil (available + maintenance)
+- [ ] Tambah ruangan + upload image - SUCCESS
+- [ ] Edit ruangan - SUCCESS
+- [ ] Upload image > 2MB - ERROR
+- [ ] Hapus ruangan - SUCCESS
+- [ ] Toggle status (available ↔ maintenance) - SUCCESS
+
+#### Semua Booking
+- [ ] Tampil all bookings dari all users
+- [ ] Search & filter berfungsi
+- [ ] Detail booking lengkap
+- [ ] Admin bisa cancel booking - SUCCESS
+
+#### Permintaan Tambahan
+- [ ] Tampil bookings dengan additional items
+- [ ] Filter: Semua / Belum / Sudah Disiapkan
+- [ ] **TIDAK ADA tombol action** (read-only)
+- [ ] Status badge tampil dengan benar
+
+#### Admin Calendar
+- [ ] Tampil all bookings dari all users
+- [ ] Filter by room berfungsi
+- [ ] Previous/Next month
+- [ ] Detail booking dengan user info
+
+#### Admin Report
+- [ ] Tabel 8 kolom (+ User & Email)
+- [ ] Filter: tanggal, status, room
+- [ ] Export CSV - 16 kolom data lengkap
+
+---
+
+### 📱 **RESPONSIVE** (10 min)
+
+#### Mobile (375px)
+- [ ] Navbar: hamburger menu muncul
+- [ ] Sidebar: collapsible/overlay
+- [ ] Stats cards: 1-2 columns
+- [ ] Tables: horizontal scroll
+- [ ] Forms: full width inputs
+- [ ] Buttons: touch-friendly
+
+#### Tablet (768px)
+- [ ] Stats cards: 2 columns
+- [ ] Room cards: 2 columns
+- [ ] Tables: scrollable atau fit
+
+#### Desktop (1920px)
+- [ ] Navbar: logo kiri, user kanan (full width)
+- [ ] Sidebar: always visible
+- [ ] Stats cards: 4 columns
+- [ ] Tables: full width
+
+---
+
+### 🎨 **UI/UX** (5 min)
+- [ ] Loading states saat submit form
+- [ ] Success message (hijau) tampil
+- [ ] Error message (merah) tampil, jelas
+- [ ] Hover effects pada buttons
+- [ ] Modal fade-in/out smooth
+- [ ] No broken images
+- [ ] No console errors
+
+---
+
+### 🌐 **BROWSERS** (10 min)
+- [ ] Chrome - WORKS
+- [ ] Firefox - WORKS
+- [ ] Safari - WORKS
+- [ ] Edge - WORKS
+
+---
+
+## 🐛 CRITICAL ISSUES TO CHECK
+
+- [ ] Data tidak muncul di dashboard → Check date format
+- [ ] Kalender kosong → Check date format & data
+- [ ] Form submit error → Check validation
+- [ ] Image tidak tampil → Check storage link
+- [ ] Role access tidak bekerja → Check middleware
+
+---
+
+## 📊 QUICK STATS
+
+- **Total Test Scenarios:** 51
+- **Estimated Time:** ~1.5 - 2 hours
+- **Critical Tests:** 15
+- **High Priority Tests:** 20
+- **Medium/Low Priority:** 16
+
+---
+
+## ✅ SIGN-OFF
+
+**Tested By:** ___________________  
+**Date:** ___________________  
+**Overall Status:** ☐ PASS ☐ FAIL  
+**Ready for Production:** ☐ YES ☐ NO  
+
+**Notes:**
+_________________________________________
+_________________________________________
+_________________________________________
+
+---
+
+**Quick Access:**
+- Full UAT Doc: `UAT-TESTING-GUIDE.md`
+- Implementation: `README-IMPLEMENTATION.md`
+- Troubleshooting: `TROUBLESHOOTING-LOGIN.md`
+

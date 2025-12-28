@@ -16,11 +16,19 @@ class ReportController extends Controller
     {
         $userId = Auth::id();
 
-        $bookings = Booking::with(['room'])
+        $bookings = Booking::with(['room', 'additionalItems'])
             ->where('user_id', $userId)
             ->orderBy('date', 'desc')
             ->orderBy('start_time', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($booking) {
+                // Format date for display
+                $booking->date = $booking->date->format('Y-m-d');
+                // Ensure time is in H:i format
+                $booking->start_time = date('H:i', strtotime($booking->start_time));
+                $booking->end_time = date('H:i', strtotime($booking->end_time));
+                return $booking;
+            });
 
         $stats = [
             'total_bookings' => Booking::where('user_id', $userId)->count(),
@@ -41,4 +49,6 @@ class ReportController extends Controller
         ]);
     }
 }
+
+
 

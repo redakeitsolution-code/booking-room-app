@@ -17,7 +17,15 @@ class CalendarController extends Controller
         $bookings = Booking::with(['room', 'user', 'additional_items'])
             ->orderBy('date', 'asc')
             ->orderBy('start_time', 'asc')
-            ->get();
+            ->get()
+            ->map(function ($booking) {
+                // Format date for display
+                $booking->date = $booking->date->format('Y-m-d');
+                // Ensure time is in H:i format
+                $booking->start_time = date('H:i', strtotime($booking->start_time));
+                $booking->end_time = date('H:i', strtotime($booking->end_time));
+                return $booking;
+            });
 
         $rooms = Room::select('id', 'name', 'capacity', 'facilities', 'status')
             ->orderBy('name', 'asc')
@@ -29,4 +37,6 @@ class CalendarController extends Controller
         ]);
     }
 }
+
+
 
