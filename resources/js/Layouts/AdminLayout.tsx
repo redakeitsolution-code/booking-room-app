@@ -21,6 +21,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { icon: 'door-open', text: 'Kelola Ruangan', page: 'rooms', href: '/admin/rooms' },
         { icon: 'users', text: 'Kelola User', page: 'users', href: '/admin/users' },
         { icon: 'calendar', text: 'Kalender Admin', page: 'calendar-admin', href: '/admin/calendar' },
+        { icon: 'file-alt', text: 'Laporan', page: 'report', href: '/admin/report' },
     ];
 
     return (
