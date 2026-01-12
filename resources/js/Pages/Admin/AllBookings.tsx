@@ -5,6 +5,7 @@ import ConfirmDialog from '@/Components/ConfirmDialog';
 import { PageProps, Booking } from '@/types';
 import { router } from '@inertiajs/react';
 import { FaFilter } from 'react-icons/fa';
+import { formatDateIndonesian } from '@/utils/dateFormatter';
 
 interface AllBookingsProps extends PageProps {
     bookings: Booking[];
@@ -130,7 +131,7 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
                                     <tr key={booking.id} className="hover:bg-gray-50">
                                         <td className="px-6 py-4">{booking.user?.name}</td>
                                         <td className="px-6 py-4">{booking.room?.name}</td>
-                                        <td className="px-6 py-4">{booking.date}</td>
+                                        <td className="px-6 py-4">{formatDateIndonesian(booking.date)}</td>
                                         <td className="px-6 py-4">{booking.start_time} - {booking.end_time}</td>
                                         <td className="px-6 py-4">{booking.title}</td>
                                         <td className="px-6 py-4">
@@ -200,7 +201,7 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="font-semibold text-gray-700">Tanggal:</label>
-                                <p className="text-gray-600">{selectedBooking.date}</p>
+                                <p className="text-gray-600">{formatDateIndonesian(selectedBooking.date)}</p>
                             </div>
                             <div>
                                 <label className="font-semibold text-gray-700">Waktu:</label>
@@ -235,7 +236,7 @@ export default function AllBookings({ bookings = [] }: AllBookingsProps) {
             <ConfirmDialog
                 show={showCancelConfirm}
                 title="Batalkan Booking"
-                message={bookingToCancel ? `Apakah Anda yakin ingin membatalkan booking ini?\n\nDetail Booking:\n• Ruangan: ${bookingToCancel.room?.name}\n• Tanggal: ${bookingToCancel.date}\n• Waktu: ${bookingToCancel.start_time} - ${bookingToCancel.end_time}\n• Oleh: ${bookingToCancel.user?.name}\n\nSetelah dibatalkan, booking tidak dapat dikembalikan.` : ''}
+                message={bookingToCancel ? `Apakah Anda yakin ingin membatalkan booking ini?\n\nDetail Booking:\n• Ruangan: ${bookingToCancel.room?.name}\n• Tanggal: ${formatDateIndonesian(bookingToCancel.date)}\n• Waktu: ${bookingToCancel.start_time} - ${bookingToCancel.end_time}\n• Oleh: ${bookingToCancel.user?.name}\n\nSetelah dibatalkan, booking tidak dapat dikembalikan.` : ''}
                 confirmText="Ya, Batalkan"
                 cancelText="Tidak"
                 onConfirm={confirmCancelBooking}

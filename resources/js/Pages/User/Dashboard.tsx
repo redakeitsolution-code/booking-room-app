@@ -5,6 +5,7 @@ import Modal from '@/Components/Modal';
 import { PageProps, Stats, Booking } from '@/types';
 import { FaPlus, FaDoorOpen, FaCalendar } from 'react-icons/fa';
 import { Link } from '@inertiajs/react';
+import { formatDateIndonesian } from '@/utils/dateFormatter';
 
 interface DashboardProps extends PageProps {
     stats: Stats;
@@ -95,7 +96,7 @@ export default function Dashboard({ stats, upcomingBookings = [] }: DashboardPro
                                 {upcomingBookings.map((booking) => (
                                     <tr key={booking.id} className="hover:bg-gray-50">
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">{booking.room?.name}</td>
-                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">{booking.date}</td>
+                                        <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">{formatDateIndonesian(booking.date)}</td>
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm whitespace-nowrap">{booking.start_time} - {booking.end_time}</td>
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">{booking.title}</td>
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm">

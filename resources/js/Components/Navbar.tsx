@@ -18,7 +18,7 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
     };
 
     return (
-        <nav className="bg-white shadow-custom sticky top-0 z-50 py-3 md:py-4">
+        <nav className="bg-white shadow-custom sticky top-0 z-[60] py-3 md:py-4">
             <div className="w-full px-4 md:px-6 lg:px-8 xl:px-12">
                 <div className="flex items-center justify-between">
                     {/* Left Side - Mobile Menu + Logo */}
@@ -34,8 +34,7 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
                         {/* Logo */}
                         <Link href="/" className="flex items-center text-primary font-bold text-lg md:text-2xl">
                             <FaCalendarCheck className="mr-2 text-xl md:text-2xl" />
-                            <span className="hidden sm:inline">MeetingRoom Booking</span>
-                            <span className="sm:hidden">MRB</span>
+                            <span>RFG Group</span>
                         </Link>
                     </div>
                     
