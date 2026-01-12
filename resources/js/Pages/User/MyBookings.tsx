@@ -4,6 +4,7 @@ import Modal from '@/Components/Modal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
 import { PageProps, Booking } from '@/types';
 import { router } from '@inertiajs/react';
+import { formatDateIndonesian } from '@/utils/dateFormatter';
 
 interface MyBookingsProps extends PageProps {
     bookings: Booking[];
@@ -106,7 +107,7 @@ export default function MyBookings({ bookings = [] }: MyBookingsProps) {
                                 {filteredBookings.map((booking) => (
                                     <tr key={booking.id} className="hover:bg-gray-50">
                                         <td className="px-6 py-4">{booking.room?.name}</td>
-                                        <td className="px-6 py-4">{booking.date}</td>
+                                        <td className="px-6 py-4">{formatDateIndonesian(booking.date)}</td>
                                         <td className="px-6 py-4">{booking.start_time} - {booking.end_time}</td>
                                         <td className="px-6 py-4">{booking.title}</td>
                                         <td className="px-6 py-4">
@@ -172,7 +173,7 @@ export default function MyBookings({ bookings = [] }: MyBookingsProps) {
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="font-semibold text-gray-700">Tanggal:</label>
-                                <p className="text-gray-600">{selectedBooking.date}</p>
+                                <p className="text-gray-600">{formatDateIndonesian(selectedBooking.date)}</p>
                             </div>
                             <div>
                                 <label className="font-semibold text-gray-700">Waktu:</label>

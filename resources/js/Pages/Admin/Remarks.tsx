@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import { PageProps, Booking } from '@/types';
+import { formatDateIndonesian } from '@/utils/dateFormatter';
 
 interface RemarksProps extends PageProps {
     bookingsWithRemarks: Booking[];
@@ -90,7 +91,7 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                                         <div className="text-xs md:text-sm text-gray-600 space-y-1">
                                             <p>Ruangan: <span className="font-semibold">{booking.room?.name}</span></p>
                                             <p>User: <span className="font-semibold">{booking.user?.name}</span></p>
-                                            <p>Tanggal: <span className="font-semibold">{booking.date}</span></p>
+                                            <p>Tanggal: <span className="font-semibold">{formatDateIndonesian(booking.date)}</span></p>
                                             <p>Waktu: <span className="font-semibold">{booking.start_time} - {booking.end_time}</span></p>
                                         </div>
                                     </div>
@@ -180,7 +181,7 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="font-semibold text-gray-700">Tanggal:</label>
-                                <p className="text-gray-600">{selectedBooking.date}</p>
+                                <p className="text-gray-600">{formatDateIndonesian(selectedBooking.date)}</p>
                             </div>
                             <div>
                                 <label className="font-semibold text-gray-700">Waktu:</label>

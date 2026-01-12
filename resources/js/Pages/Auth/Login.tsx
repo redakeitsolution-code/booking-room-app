@@ -37,12 +37,12 @@ export default function Login() {
     return (
         <AuthLayout>
             <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-10 animate-scale-in hover-lift">
-                <div className="text-center mb-8">
-                    <div className="flex items-center justify-center text-primary text-4xl font-bold mb-2">
-                        <FaCalendarCheck className="mr-3 animate-bounce-gentle" />
-                        <span>MeetingRoom Booking</span>
+                    <div className="text-center mb-8">
+                        <div className="flex items-center justify-center text-primary text-4xl font-bold mb-2">
+                            <FaCalendarCheck className="mr-3 animate-bounce-gentle" />
+                            <span>RFG Group</span>
+                        </div>
                     </div>
-                </div>
 
                 <form onSubmit={handleSubmit}>
                     {/* Error Message */}
@@ -110,12 +110,9 @@ export default function Login() {
                         )}
                     </button>
 
-                    <div className="text-center mt-4 space-y-2">
+                    <div className="text-center mt-4">
                         <small className="text-gray-500 block">
                             Login untuk mengakses sistem booking ruangan meeting
-                        </small>
-                        <small className="text-gray-400 block text-xs">
-                            Admin: admin@kantor.com / Secret123
                         </small>
                     </div>
                 </form>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import { PageProps, Booking } from '@/types';
 import { FaFileExport, FaCalendarAlt } from 'react-icons/fa';
+import { formatDateIndonesian } from '@/utils/dateFormatter';
 
 interface ReportProps extends PageProps {
     bookings?: Booking[];
@@ -185,7 +186,7 @@ export default function Report({ bookings = [], stats }: ReportProps) {
                                 {filteredBookings.map((booking) => (
                                     <tr key={booking.id} className="hover:bg-gray-50">
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm whitespace-nowrap">
-                                            {booking.date}
+                                            {formatDateIndonesian(booking.date)}
                                         </td>
                                         <td className="px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm whitespace-nowrap">
                                             {booking.start_time} - {booking.end_time}
