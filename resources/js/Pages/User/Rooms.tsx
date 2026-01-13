@@ -146,31 +146,38 @@ export default function Rooms({ rooms = [] }: RoomsProps) {
 
         // Check availability before submitting
         try {
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            const availabilityResponse = await fetch('/bookings/check-availability', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify({
-                    room_id: formData.room_id,
-                    date: formData.date,
-                    start_time: formData.start_time,
-                    end_time: formData.end_time,
-                }),
+            // Use axios for better CSRF handling
+            const availabilityResponse = await window.axios.post('/bookings/check-availability', {
+                room_id: formData.room_id,
+                date: formData.date,
+                start_time: formData.start_time,
+                end_time: formData.end_time,
             });
 
-            const availabilityData = await availabilityResponse.json();
+            const availabilityData = availabilityResponse.data;
 
             if (!availabilityData.available) {
                 setValidationError(availabilityData.message);
                 setProcessing(false);
                 return;
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error checking availability:', error);
+            
+            // Handle CSRF token mismatch
+            if (error.response?.status === 419 || error.response?.data?.message?.includes('CSRF')) {
+                setValidationError('Session expired. Silakan refresh halaman dan coba lagi.');
+                setProcessing(false);
+                return;
+            }
+            
+            // Handle other errors
+            if (error.response?.data?.message) {
+                setValidationError(error.response.data.message);
+                setProcessing(false);
+                return;
+            }
+            
             // Continue with submission if check fails (server will validate anyway)
         }
 

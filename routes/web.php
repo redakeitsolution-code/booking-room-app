@@ -14,9 +14,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [\App\Http\Controllers\Auth\LoginController::class, 'login']);
 });
 
-// Logout - Only accessible when authenticated
+// Logout and Panel Switch - Only accessible when authenticated
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [\App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
+    
+    // Panel Switch (only for admin)
+    Route::post('/switch-to-admin', [\App\Http\Controllers\PanelSwitchController::class, 'switchToAdmin'])->name('switch.to.admin');
+    Route::post('/switch-to-user', [\App\Http\Controllers\PanelSwitchController::class, 'switchToUser'])->name('switch.to.user');
 });
 
 // User Routes - Protected by auth middleware

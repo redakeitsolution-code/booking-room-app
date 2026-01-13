@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { FaCalendarCheck, FaBars, FaTimes } from 'react-icons/fa';
+import { FaCalendarCheck, FaBars, FaTimes, FaUserShield, FaUser } from 'react-icons/fa';
 import { usePage } from '@inertiajs/react';
 import { PageProps } from '@/types';
 import { useState } from 'react';
@@ -10,12 +10,30 @@ interface NavbarProps {
 }
 
 export default function Navbar({ role, onMenuToggle }: NavbarProps) {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, panelMode } = usePage<PageProps & { panelMode?: string }>().props;
     const [showMobileMenu, setShowMobileMenu] = useState(false);
+    const [showPanelSwitch, setShowPanelSwitch] = useState(false);
 
     const handleLogout = () => {
         router.post('/logout');
     };
+
+    const handleSwitchToAdmin = () => {
+        router.post('/switch-to-admin', {}, {
+            preserveScroll: true,
+        });
+        setShowPanelSwitch(false);
+    };
+
+    const handleSwitchToUser = () => {
+        router.post('/switch-to-user', {}, {
+            preserveScroll: true,
+        });
+        setShowPanelSwitch(false);
+    };
+
+    const isAdmin = auth?.user?.role === 'admin';
+    const currentPanelMode = panelMode || (role === 'admin' ? 'admin' : 'user');
 
     return (
         <nav className="bg-white shadow-custom sticky top-0 z-[60] py-3 md:py-4">
@@ -50,6 +68,69 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
                             }`}>
                                 {role === 'admin' ? 'ADMIN' : 'USER'}
                             </span>
+                            
+                            {/* Panel Switch (Only for Admin) */}
+                            {isAdmin && (
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setShowPanelSwitch(!showPanelSwitch)}
+                                        className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 ${
+                                            currentPanelMode === 'admin'
+                                                ? 'bg-warning text-white hover:bg-orange-600'
+                                                : 'bg-primary text-white hover:bg-primary-dark'
+                                        }`}
+                                    >
+                                        {currentPanelMode === 'admin' ? (
+                                            <>
+                                                <FaUserShield />
+                                                <span>Panel Admin</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <FaUser />
+                                                <span>Panel User</span>
+                                            </>
+                                        )}
+                                    </button>
+                                    
+                                    {/* Dropdown Menu */}
+                                    {showPanelSwitch && (
+                                        <>
+                                            <div 
+                                                className="fixed inset-0 z-10" 
+                                                onClick={() => setShowPanelSwitch(false)}
+                                            />
+                                            <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20 py-2">
+                                                <button
+                                                    onClick={handleSwitchToAdmin}
+                                                    className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 transition-colors ${
+                                                        currentPanelMode === 'admin'
+                                                            ? 'bg-warning/10 text-warning font-semibold'
+                                                            : 'text-gray-700 hover:bg-gray-100'
+                                                    }`}
+                                                >
+                                                    <FaUserShield />
+                                                    <span>Panel Admin</span>
+                                                    {currentPanelMode === 'admin' && <span className="ml-auto">✓</span>}
+                                                </button>
+                                                <button
+                                                    onClick={handleSwitchToUser}
+                                                    className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 transition-colors ${
+                                                        currentPanelMode === 'user'
+                                                            ? 'bg-primary/10 text-primary font-semibold'
+                                                            : 'text-gray-700 hover:bg-gray-100'
+                                                    }`}
+                                                >
+                                                    <FaUser />
+                                                    <span>Panel User</span>
+                                                    {currentPanelMode === 'user' && <span className="ml-auto">✓</span>}
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                            
                             <button 
                                 onClick={handleLogout}
                                 className="px-4 py-2 text-sm font-semibold text-primary border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"
@@ -81,6 +162,37 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
                                 {role === 'admin' ? 'ADMIN' : 'USER'}
                             </span>
                         </div>
+                        
+                        {/* Panel Switch (Only for Admin) - Mobile */}
+                        {isAdmin && (
+                            <div className="space-y-2">
+                                <button
+                                    onClick={handleSwitchToAdmin}
+                                    className={`w-full px-4 py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                                        currentPanelMode === 'admin'
+                                            ? 'bg-warning text-white'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    <FaUserShield />
+                                    <span>Panel Admin</span>
+                                    {currentPanelMode === 'admin' && <span>✓</span>}
+                                </button>
+                                <button
+                                    onClick={handleSwitchToUser}
+                                    className={`w-full px-4 py-2 text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 ${
+                                        currentPanelMode === 'user'
+                                            ? 'bg-primary text-white'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    <FaUser />
+                                    <span>Panel User</span>
+                                    {currentPanelMode === 'user' && <span>✓</span>}
+                                </button>
+                            </div>
+                        )}
+                        
                         <button 
                             onClick={handleLogout}
                             className="w-full px-4 py-2 text-sm font-semibold text-primary border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"

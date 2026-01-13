@@ -44,6 +44,17 @@ class LoginController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
+            // Get fresh user instance from database
+            $user = Auth::user();
+            $user->refresh(); // Ensure we have latest data from database
+
+            // Set panel mode based on role (admin defaults to admin panel, user to user panel)
+            if ($user->role === 'admin') {
+                $request->session()->put('panel_mode', 'admin');
+            } else {
+                $request->session()->put('panel_mode', 'user');
+            }
+
             return $this->redirectBasedOnRole();
         }
 
@@ -89,10 +100,32 @@ class LoginController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'admin') {
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        // Refresh user from database to ensure we have latest role
+        $user->refresh();
+
+        // Get role and normalize it (trim, lowercase)
+        $role = strtolower(trim($user->role ?? 'user'));
+
+        // Debug: Log role for troubleshooting (only in debug mode)
+        if (config('app.debug')) {
+            \Log::info('User login redirect', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'role' => $role,
+                'role_from_db' => $user->role,
+            ]);
+        }
+
+        // Check if user is admin
+        if ($role === 'admin') {
             return redirect()->route('admin.dashboard');
         }
 
+        // Default to user dashboard
         return redirect()->route('user.dashboard');
     }
 }

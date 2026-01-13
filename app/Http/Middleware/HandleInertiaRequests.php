@@ -35,16 +35,40 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $panelMode = $request->session()->get('panel_mode');
+        
+        // If user is admin and no panel mode set, default to admin
+        if ($user && $user->role === 'admin' && !$panelMode) {
+            $panelMode = 'admin';
+            $request->session()->put('panel_mode', 'admin');
+        }
+        
+        // If user is not admin, always use user panel
+        if ($user && $user->role !== 'admin') {
+            $panelMode = 'user';
+        }
+
+        // Get fresh CSRF token
+        $csrfToken = $request->session()->token();
+        
+        // Update meta tag CSRF token in response header for client-side update
+        if ($request->header('X-Inertia')) {
+            // Inertia will handle this automatically, but we share it in props too
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user() ? [
-                    'id' => $request->user()->id,
-                    'name' => $request->user()->name,
-                    'email' => $request->user()->email,
-                    'role' => $request->user()->role ?? 'user',
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role ?? 'user',
                 ] : null,
             ],
+            'panelMode' => $panelMode ?? 'user',
+            'csrfToken' => $csrfToken,
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
