@@ -10,9 +10,12 @@ interface UserLayoutProps {
 
 export default function UserLayout({ children }: UserLayoutProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const { flash } = usePage<any>().props;
+    const { flash, panelMode } = usePage<any>().props;
     const [showSuccessToast, setShowSuccessToast] = useState(!!flash?.success);
     const [showErrorToast, setShowErrorToast] = useState(!!flash?.error);
+    
+    // Determine actual role based on panel mode
+    const actualRole = panelMode === 'admin' ? 'admin' : 'user';
 
     const menuItems = [
         { icon: 'tachometer-alt', text: 'Dashboard', page: 'dashboard', href: '/dashboard' },
@@ -24,7 +27,7 @@ export default function UserLayout({ children }: UserLayoutProps) {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar role="user" onMenuToggle={() => setSidebarOpen(!sidebarOpen)} />
+            <Navbar role={actualRole} onMenuToggle={() => setSidebarOpen(!sidebarOpen)} />
             <div className="flex min-h-[calc(100vh-64px)] md:min-h-[calc(100vh-80px)]">
                 <Sidebar items={menuItems} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
                 <div className="flex-1 p-3 md:p-6 bg-light-bg overflow-y-auto w-full animate-fade-in">

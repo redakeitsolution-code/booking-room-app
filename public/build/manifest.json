@@ -1,83 +1,87 @@
 {
-  "_AdminLayout-JOIhrnUO.js": {
-    "file": "assets/AdminLayout-JOIhrnUO.js",
+  "_AdminLayout-C85z8IEj.js": {
+    "file": "assets/AdminLayout-C85z8IEj.js",
     "name": "AdminLayout",
     "imports": [
       "resources/js/app.tsx",
-      "_Toast-BzEo_-5B.js"
+      "_Toast-mMaVQLlh.js"
     ]
   },
-  "_AuthLayout-D7rfQeNf.js": {
-    "file": "assets/AuthLayout-D7rfQeNf.js",
+  "_AuthLayout-D5Q9He4n.js": {
+    "file": "assets/AuthLayout-D5Q9He4n.js",
     "name": "AuthLayout",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_Calendar-BnHe1XNj.js": {
-    "file": "assets/Calendar-BnHe1XNj.js",
+  "_Calendar-DV8fFBj1.js": {
+    "file": "assets/Calendar-DV8fFBj1.js",
     "name": "Calendar",
     "imports": [
       "resources/js/app.tsx",
-      "_index-BY0-A88Z.js"
+      "_index-_4vrf76P.js"
     ]
   },
-  "_ConfirmDialog-DRD3lW3s.js": {
-    "file": "assets/ConfirmDialog-DRD3lW3s.js",
+  "_ConfirmDialog-Dli-56KZ.js": {
+    "file": "assets/ConfirmDialog-Dli-56KZ.js",
     "name": "ConfirmDialog",
     "imports": [
       "resources/js/app.tsx",
-      "_index-BY0-A88Z.js"
+      "_index-_4vrf76P.js"
     ]
   },
-  "_Modal-s_Nm_OAZ.js": {
-    "file": "assets/Modal-s_Nm_OAZ.js",
+  "_Modal-Bm_VcYcG.js": {
+    "file": "assets/Modal-Bm_VcYcG.js",
     "name": "Modal",
     "imports": [
       "resources/js/app.tsx",
-      "_index-BY0-A88Z.js"
+      "_index-_4vrf76P.js"
     ]
   },
-  "_RoomCard-pCHFz7nH.js": {
-    "file": "assets/RoomCard-pCHFz7nH.js",
+  "_RoomCard-DylwP5pm.js": {
+    "file": "assets/RoomCard-DylwP5pm.js",
     "name": "RoomCard",
     "imports": [
       "resources/js/app.tsx",
-      "_index-BY0-A88Z.js"
+      "_index-_4vrf76P.js"
     ]
   },
-  "_StatsCard-DblH_ODq.js": {
-    "file": "assets/StatsCard-DblH_ODq.js",
+  "_StatsCard-B78aDJoq.js": {
+    "file": "assets/StatsCard-B78aDJoq.js",
     "name": "StatsCard",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
-  "_Toast-BzEo_-5B.js": {
-    "file": "assets/Toast-BzEo_-5B.js",
+  "_Toast-mMaVQLlh.js": {
+    "file": "assets/Toast-mMaVQLlh.js",
     "name": "Toast",
     "imports": [
       "resources/js/app.tsx",
-      "_index-BY0-A88Z.js"
+      "_index-_4vrf76P.js"
     ]
   },
-  "_UserLayout-B-55jMKj.js": {
-    "file": "assets/UserLayout-B-55jMKj.js",
+  "_UserLayout-DeZIqGwt.js": {
+    "file": "assets/UserLayout-DeZIqGwt.js",
     "name": "UserLayout",
     "imports": [
       "resources/js/app.tsx",
-      "_Toast-BzEo_-5B.js"
+      "_Toast-mMaVQLlh.js"
     ]
   },
-  "_index-BY0-A88Z.js": {
-    "file": "assets/index-BY0-A88Z.js",
+  "_dateFormatter-CX5ucGY1.js": {
+    "file": "assets/dateFormatter-CX5ucGY1.js",
+    "name": "dateFormatter"
+  },
+  "_index-_4vrf76P.js": {
+    "file": "assets/index-_4vrf76P.js",
     "name": "index",
     "imports": [
       "resources/js/app.tsx"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-AvEUGRPA.css",
+    "file": "assets/app--iSBxunI.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -86,234 +90,243 @@
     ]
   },
   "resources/js/Pages/Admin/AdminCalendar.tsx": {
-    "file": "assets/AdminCalendar-BpWo-D4a.js",
+    "file": "assets/AdminCalendar-B9AioRlk.js",
     "name": "AdminCalendar",
     "src": "resources/js/Pages/Admin/AdminCalendar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AdminLayout-JOIhrnUO.js",
-      "_Calendar-BnHe1XNj.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_Toast-BzEo_-5B.js",
-      "_index-BY0-A88Z.js"
+      "_AdminLayout-C85z8IEj.js",
+      "_Calendar-DV8fFBj1.js",
+      "_Modal-Bm_VcYcG.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js",
+      "_index-_4vrf76P.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Admin/AllBookings.tsx": {
-    "file": "assets/AllBookings-CgGdGcDp.js",
+    "file": "assets/AllBookings-B_mLkCwq.js",
     "name": "AllBookings",
     "src": "resources/js/Pages/Admin/AllBookings.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AdminLayout-JOIhrnUO.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_ConfirmDialog-DRD3lW3s.js",
-      "_index-BY0-A88Z.js",
-      "_Toast-BzEo_-5B.js"
+      "_AdminLayout-C85z8IEj.js",
+      "_Modal-Bm_VcYcG.js",
+      "_ConfirmDialog-Dli-56KZ.js",
+      "_index-_4vrf76P.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Admin/Dashboard.tsx": {
-    "file": "assets/Dashboard-9J0CRCUL.js",
+    "file": "assets/Dashboard-wJomzXb2.js",
     "name": "Dashboard",
     "src": "resources/js/Pages/Admin/Dashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AdminLayout-JOIhrnUO.js",
-      "_StatsCard-DblH_ODq.js",
-      "_Toast-BzEo_-5B.js",
-      "_index-BY0-A88Z.js"
+      "_AdminLayout-C85z8IEj.js",
+      "_StatsCard-B78aDJoq.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js",
+      "_index-_4vrf76P.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Admin/ManageRooms.tsx": {
-    "file": "assets/ManageRooms-Czzakium.js",
+    "file": "assets/ManageRooms-CvdsHSPA.js",
     "name": "ManageRooms",
     "src": "resources/js/Pages/Admin/ManageRooms.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AdminLayout-JOIhrnUO.js",
-      "_RoomCard-pCHFz7nH.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_ConfirmDialog-DRD3lW3s.js",
-      "_index-BY0-A88Z.js",
-      "_Toast-BzEo_-5B.js"
+      "_AdminLayout-C85z8IEj.js",
+      "_RoomCard-DylwP5pm.js",
+      "_Modal-Bm_VcYcG.js",
+      "_ConfirmDialog-Dli-56KZ.js",
+      "_index-_4vrf76P.js",
+      "_Toast-mMaVQLlh.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Admin/ManageUsers.tsx": {
-    "file": "assets/ManageUsers-HkLkHM3Q.js",
+    "file": "assets/ManageUsers-DjvJFr7Q.js",
     "name": "ManageUsers",
     "src": "resources/js/Pages/Admin/ManageUsers.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AdminLayout-JOIhrnUO.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_ConfirmDialog-DRD3lW3s.js",
-      "_index-BY0-A88Z.js",
-      "_Toast-BzEo_-5B.js"
+      "_AdminLayout-C85z8IEj.js",
+      "_Modal-Bm_VcYcG.js",
+      "_ConfirmDialog-Dli-56KZ.js",
+      "_index-_4vrf76P.js",
+      "_Toast-mMaVQLlh.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Admin/Remarks.tsx": {
-    "file": "assets/Remarks-Ab5kq1Lf.js",
+    "file": "assets/Remarks-BRRlZ9Cy.js",
     "name": "Remarks",
     "src": "resources/js/Pages/Admin/Remarks.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AdminLayout-JOIhrnUO.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_Toast-BzEo_-5B.js",
-      "_index-BY0-A88Z.js"
+      "_AdminLayout-C85z8IEj.js",
+      "_Modal-Bm_VcYcG.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js",
+      "_index-_4vrf76P.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Admin/Report.tsx": {
-    "file": "assets/Report-PTeStpsW.js",
+    "file": "assets/Report-DaRCa4DH.js",
     "name": "Report",
     "src": "resources/js/Pages/Admin/Report.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AdminLayout-JOIhrnUO.js",
-      "_index-BY0-A88Z.js",
-      "_Toast-BzEo_-5B.js"
+      "_AdminLayout-C85z8IEj.js",
+      "_index-_4vrf76P.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Auth/Login.tsx": {
-    "file": "assets/Login-BOTwFIbV.js",
+    "file": "assets/Login-D_OU6Sqb.js",
     "name": "Login",
     "src": "resources/js/Pages/Auth/Login.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_AuthLayout-D7rfQeNf.js",
-      "_index-BY0-A88Z.js"
+      "_AuthLayout-D5Q9He4n.js",
+      "_index-_4vrf76P.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/Errors/403.tsx": {
-    "file": "assets/403-8GpiiIpc.js",
+    "file": "assets/403-CKlYzjBP.js",
     "name": "403",
     "src": "resources/js/Pages/Errors/403.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_index-BY0-A88Z.js",
-      "_AuthLayout-D7rfQeNf.js"
+      "_index-_4vrf76P.js",
+      "_AuthLayout-D5Q9He4n.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/User/Calendar.tsx": {
-    "file": "assets/Calendar-9O63NSIH.js",
+    "file": "assets/Calendar-DAYktWNR.js",
     "name": "Calendar",
     "src": "resources/js/Pages/User/Calendar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_UserLayout-B-55jMKj.js",
-      "_Calendar-BnHe1XNj.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_Toast-BzEo_-5B.js",
-      "_index-BY0-A88Z.js"
+      "_UserLayout-DeZIqGwt.js",
+      "_Calendar-DV8fFBj1.js",
+      "_Modal-Bm_VcYcG.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js",
+      "_index-_4vrf76P.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/User/Dashboard.tsx": {
-    "file": "assets/Dashboard-luvxGPZF.js",
+    "file": "assets/Dashboard-DA5Dp5xh.js",
     "name": "Dashboard",
     "src": "resources/js/Pages/User/Dashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_UserLayout-B-55jMKj.js",
-      "_StatsCard-DblH_ODq.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_index-BY0-A88Z.js",
-      "_Toast-BzEo_-5B.js"
+      "_UserLayout-DeZIqGwt.js",
+      "_StatsCard-B78aDJoq.js",
+      "_Modal-Bm_VcYcG.js",
+      "_index-_4vrf76P.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/User/MyBookings.tsx": {
-    "file": "assets/MyBookings-h6zH5uNi.js",
+    "file": "assets/MyBookings-B6R2WtEa.js",
     "name": "MyBookings",
     "src": "resources/js/Pages/User/MyBookings.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_UserLayout-B-55jMKj.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_ConfirmDialog-DRD3lW3s.js",
-      "_Toast-BzEo_-5B.js",
-      "_index-BY0-A88Z.js"
+      "_UserLayout-DeZIqGwt.js",
+      "_Modal-Bm_VcYcG.js",
+      "_ConfirmDialog-Dli-56KZ.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js",
+      "_index-_4vrf76P.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/User/Report.tsx": {
-    "file": "assets/Report-Wlwbh8eS.js",
+    "file": "assets/Report-CLmclnht.js",
     "name": "Report",
     "src": "resources/js/Pages/User/Report.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_UserLayout-B-55jMKj.js",
-      "_index-BY0-A88Z.js",
-      "_Toast-BzEo_-5B.js"
+      "_UserLayout-DeZIqGwt.js",
+      "_index-_4vrf76P.js",
+      "_dateFormatter-CX5ucGY1.js",
+      "_Toast-mMaVQLlh.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/Pages/User/Rooms.tsx": {
-    "file": "assets/Rooms-7Z3rTidl.js",
+    "file": "assets/Rooms-BbLDICp1.js",
     "name": "Rooms",
     "src": "resources/js/Pages/User/Rooms.tsx",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.tsx",
-      "_UserLayout-B-55jMKj.js",
-      "_RoomCard-pCHFz7nH.js",
-      "_Modal-s_Nm_OAZ.js",
-      "_index-BY0-A88Z.js",
-      "_Toast-BzEo_-5B.js"
+      "_UserLayout-DeZIqGwt.js",
+      "_RoomCard-DylwP5pm.js",
+      "_Modal-Bm_VcYcG.js",
+      "_index-_4vrf76P.js",
+      "_Toast-mMaVQLlh.js"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-OT4UhLCd.js",
+    "file": "assets/app-DnLkjoLW.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -334,7 +347,7 @@
       "resources/js/Pages/User/Rooms.tsx"
     ],
     "css": [
-      "assets/app-AvEUGRPA.css"
+      "assets/app--iSBxunI.css"
     ]
   }
 }
