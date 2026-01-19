@@ -3,6 +3,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import { PageProps, Booking } from '@/types';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
+import { router } from '@inertiajs/react';
 
 interface RemarksProps extends PageProps {
     bookingsWithRemarks: Booking[];
@@ -123,14 +124,21 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                                                         <p className="text-xs md:text-sm text-gray-600 mt-1">Catatan: {item.notes}</p>
                                                     )}
                                                 </div>
-                                                <div className="flex items-center">
-                                                    <span className={`px-3 py-1.5 rounded-full text-xs md:text-sm font-semibold ${
-                                                        item.is_prepared 
-                                                            ? 'bg-green-100 text-secondary' 
-                                                            : 'bg-orange-100 text-warning'
-                                                    }`}>
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        onClick={() => {
+                                                            router.post(`/admin/additional-items/${item.id}/toggle-prepared`, {}, {
+                                                                preserveScroll: true,
+                                                            });
+                                                        }}
+                                                        className={`px-3 py-1.5 rounded-full text-xs md:text-sm font-semibold transition-all hover:scale-105 active:scale-95 ${
+                                                            item.is_prepared 
+                                                                ? 'bg-green-100 text-secondary hover:bg-green-200' 
+                                                                : 'bg-orange-100 text-warning hover:bg-orange-200'
+                                                        }`}
+                                                    >
                                                         {item.is_prepared ? '✓ Sudah Disiapkan' : '⏳ Belum Disiapkan'}
-                                                    </span>
+                                                    </button>
                                                 </div>
                                             </div>
                                         ))}

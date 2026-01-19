@@ -23,6 +23,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
     const [formData, setFormData] = useState({
         name: '',
         email: '',
+        personal_number: '',
         password: '',
         password_confirmation: '',
         role: 'user' as 'admin' | 'user',
@@ -31,7 +32,8 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
     const filteredUsers = users.filter(user => {
         const matchesSearch = 
             user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            user.email.toLowerCase().includes(searchTerm.toLowerCase());
+            (user.email && user.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+            (user.personal_number && user.personal_number.includes(searchTerm));
         const matchesRole = filterRole === 'all' || user.role === filterRole;
         
         return matchesSearch && matchesRole;
@@ -45,6 +47,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                 setFormData({
                     name: '',
                     email: '',
+                    personal_number: '',
                     password: '',
                     password_confirmation: '',
                     role: 'user',
@@ -60,7 +63,8 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
         setSelectedUser(user);
         setFormData({
             name: user.name,
-            email: user.email,
+            email: user.email || '',
+            personal_number: user.personal_number || '',
             password: '',
             password_confirmation: '',
             role: user.role,
@@ -79,6 +83,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                 setFormData({
                     name: '',
                     email: '',
+                    personal_number: '',
                     password: '',
                     password_confirmation: '',
                     role: 'user',
@@ -130,7 +135,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Cari nama atau email..."
+                        placeholder="Cari nama, email, atau personal number..."
                         className="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                 </div>
@@ -179,7 +184,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                                 <tr>
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">ID</th>
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Nama</th>
-                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Email</th>
+                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Email / Personal Number</th>
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Role</th>
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Aksi</th>
                                 </tr>
@@ -195,7 +200,9 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                                         <td className="px-3 md:px-6 py-2 md:py-4">
                                             <div className="font-medium text-gray-900 text-xs md:text-sm">{user.name}</div>
                                         </td>
-                                        <td className="px-3 md:px-6 py-2 md:py-4 text-xs md:text-sm text-gray-600">{user.email}</td>
+                                        <td className="px-3 md:px-6 py-2 md:py-4 text-xs md:text-sm text-gray-600">
+                                            {user.role === 'admin' ? user.email : (user.personal_number || user.email || '-')}
+                                        </td>
                                         <td className="px-3 md:px-6 py-2 md:py-4">
                                             <span className={`inline-flex px-2 md:px-3 py-0.5 md:py-1 rounded-full text-xs font-semibold ${
                                                 user.role === 'admin'
@@ -271,24 +278,50 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                         )}
                     </div>
 
-                    <div>
-                        <label className="block font-semibold text-gray-700 mb-2">
-                            Email <span className="text-danger">*</span>
-                        </label>
-                        <input
-                            type="email"
-                            value={formData.email}
-                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
-                                errors?.email ? 'border-red-500' : 'border-gray-300'
-                            }`}
-                            placeholder="user@example.com"
-                            required
-                        />
-                        {errors?.email && (
-                            <p className="text-red-500 text-sm mt-1">{errors.email}</p>
-                        )}
-                    </div>
+                    {formData.role === 'admin' ? (
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Email <span className="text-danger">*</span>
+                            </label>
+                            <input
+                                type="email"
+                                value={formData.email}
+                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                    errors?.email ? 'border-red-500' : 'border-gray-300'
+                                }`}
+                                placeholder="admin@example.com"
+                                required
+                            />
+                            {errors?.email && (
+                                <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+                            )}
+                        </div>
+                    ) : (
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Personal Number <span className="text-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.personal_number}
+                                onChange={(e) => {
+                                    const value = e.target.value.replace(/\D/g, '').slice(0, 8);
+                                    setFormData({ ...formData, personal_number: value });
+                                }}
+                                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                    errors?.personal_number ? 'border-red-500' : 'border-gray-300'
+                                }`}
+                                placeholder="12345678 (max 8 digit)"
+                                required
+                                maxLength={8}
+                            />
+                            {errors?.personal_number && (
+                                <p className="text-red-500 text-sm mt-1">{errors.personal_number}</p>
+                            )}
+                            <p className="text-xs text-gray-500 mt-1">Personal Number maksimal 8 digit angka</p>
+                        </div>
+                    )}
 
                     <div>
                         <label className="block font-semibold text-gray-700 mb-2">
@@ -380,6 +413,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                         setFormData({
                             name: '',
                             email: '',
+                            personal_number: '',
                             password: '',
                             password_confirmation: '',
                             role: 'user',
@@ -402,18 +436,49 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                             />
                         </div>
 
-                        <div>
-                            <label className="block font-semibold text-gray-700 mb-2">
-                                Email <span className="text-danger">*</span>
-                            </label>
-                            <input
-                                type="email"
-                                value={formData.email}
-                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                                required
-                            />
-                        </div>
+                        {formData.role === 'admin' ? (
+                            <div>
+                                <label className="block font-semibold text-gray-700 mb-2">
+                                    Email <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                    className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                        errors?.email ? 'border-red-500' : 'border-gray-300'
+                                    }`}
+                                    required
+                                />
+                                {errors?.email && (
+                                    <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+                                )}
+                            </div>
+                        ) : (
+                            <div>
+                                <label className="block font-semibold text-gray-700 mb-2">
+                                    Personal Number <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.personal_number}
+                                    onChange={(e) => {
+                                        const value = e.target.value.replace(/\D/g, '').slice(0, 8);
+                                        setFormData({ ...formData, personal_number: value });
+                                    }}
+                                    className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                        errors?.personal_number ? 'border-red-500' : 'border-gray-300'
+                                    }`}
+                                    placeholder="12345678 (max 8 digit)"
+                                    required
+                                    maxLength={8}
+                                />
+                                {errors?.personal_number && (
+                                    <p className="text-red-500 text-sm mt-1">{errors.personal_number}</p>
+                                )}
+                                <p className="text-xs text-gray-500 mt-1">Personal Number maksimal 8 digit angka</p>
+                            </div>
+                        )}
 
                         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                             <p className="text-sm text-gray-700 mb-2">

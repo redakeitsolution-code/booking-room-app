@@ -243,11 +243,11 @@ export default function Rooms({ rooms = [] }: RoomsProps) {
 
     const departments = [
         { value: '', label: '-- Pilih Departemen --' },
-        { value: 'marketing', label: 'Marketing' },
-        { value: 'hrd', label: 'HRD' },
-        { value: 'it', label: 'IT' },
-        { value: 'finance', label: 'Finance' },
-        { value: 'operations', label: 'Operations' },
+        { value: 'SED', label: 'Strategic Funding Ecosystem Department (SED)' },
+        { value: 'FPD', label: 'Retail Funding Product Development Department (FPD)' },
+        { value: 'PPC', label: 'Partnership, Program, & Campaign Department (PPC)' },
+        { value: 'FGP', label: 'Funding Strategy & Performance Department (FGP)' },
+        { value: 'BCS', label: 'Business Cluster & Sales Development Department (BCS)' },
     ];
 
     return (
@@ -570,11 +570,11 @@ export default function Rooms({ rooms = [] }: RoomsProps) {
                             className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
                                 errors?.participants_list ? 'border-red-500' : 'border-gray-300'
                             }`}
-                            placeholder="Masukkan nama peserta, satu nama per baris. Contoh:&#10;- Budi Santoso&#10;- Siti Rahayu&#10;- Andi Wijaya"
+                            placeholder="Diisi nama instansi maupun group peserta meeting"
                             required
                         ></textarea>
                         <p className="text-xs text-gray-500 mt-2">
-                            Masukkan nama peserta yang akan hadir dalam meeting. Satu nama per baris.
+                            Diisi nama instansi maupun group peserta meeting.
                         </p>
                         {errors?.participants_list && (
                             <p className="text-red-500 text-sm mt-1 flex items-center gap-1">

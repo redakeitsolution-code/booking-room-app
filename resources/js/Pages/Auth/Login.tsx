@@ -55,19 +55,27 @@ export default function Login() {
 
                     <div className="mb-4">
                         <label htmlFor="email" className="block font-semibold text-gray-700 mb-2">
-                            Email
+                            Email / Personal Number
                         </label>
                         <input
-                            type="email"
+                            type="text"
                             id="email"
                             value={formData.email}
-                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                            onChange={(e) => {
+                                const value = e.target.value;
+                                // Limit to 8 digits if it's numeric (personal number)
+                                if (/^\d+$/.test(value) && value.length > 8) {
+                                    return;
+                                }
+                                setFormData({ ...formData, email: value });
+                            }}
                             className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                                 errors?.email ? 'border-red-500' : 'border-gray-300'
                             }`}
-                            placeholder="contoh@kantor.com"
+                            placeholder="Email atau Personal Number (max 8 digit)"
                             required
-                            autoComplete="email"
+                            autoComplete="username"
+                            maxLength={50}
                         />
                         {errors?.email && (
                             <p className="text-red-500 text-sm mt-1">{errors.email}</p>

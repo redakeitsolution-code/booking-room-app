@@ -17,7 +17,7 @@ class UserController extends Controller
      */
     public function index(): Response
     {
-        $users = User::select('id', 'name', 'email', 'role', 'created_at')
+        $users = User::select('id', 'name', 'email', 'personal_number', 'role', 'created_at')
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -32,12 +32,20 @@ class UserController extends Controller
     public function store(StoreUserRequest $request): RedirectResponse
     {
         try {
-            User::create([
+            $data = [
                 'name' => $request->name,
-                'email' => $request->email,
                 'password' => bcrypt($request->password),
                 'role' => $request->role,
-            ]);
+            ];
+
+            if ($request->role === 'user') {
+                $data['personal_number'] = $request->personal_number;
+                $data['email'] = $request->email; // Optional for user
+            } else {
+                $data['email'] = $request->email; // Required for admin
+            }
+
+            User::create($data);
 
             return redirect()
                 ->route('admin.users')
@@ -58,9 +66,15 @@ class UserController extends Controller
         try {
             $data = [
                 'name' => $request->name,
-                'email' => $request->email,
                 'role' => $request->role,
             ];
+
+            if ($request->role === 'user') {
+                $data['personal_number'] = $request->personal_number;
+                $data['email'] = $request->email; // Optional for user
+            } else {
+                $data['email'] = $request->email; // Required for admin
+            }
 
             // Only update password if provided
             if ($request->filled('password')) {

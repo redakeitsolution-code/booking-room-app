@@ -38,3 +38,4 @@ export function initializeCsrfToken(csrfToken?: string): void {
     }
 }
 
+

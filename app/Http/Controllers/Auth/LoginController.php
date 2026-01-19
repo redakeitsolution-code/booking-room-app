@@ -28,19 +28,43 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $request->validate([
+            'email' => ['required'],
             'password' => ['required'],
         ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
+            'email.required' => 'Email atau Personal Number wajib diisi.',
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        // Normalize email (trim and lowercase)
-        $credentials['email'] = strtolower(trim($credentials['email']));
+        $loginField = trim($request->email);
+        $password = $request->password;
 
-        // Attempt to authenticate
+        // Determine if login field is email or personal_number
+        $isEmail = filter_var($loginField, FILTER_VALIDATE_EMAIL);
+        
+        // Find user by email or personal_number
+        $user = null;
+        if ($isEmail) {
+            $user = \App\Models\User::where('email', strtolower($loginField))->first();
+        } else {
+            // Check if it's a personal_number (max 8 digits)
+            if (strlen($loginField) <= 8 && ctype_digit($loginField)) {
+                $user = \App\Models\User::where('personal_number', $loginField)->first();
+            }
+        }
+
+        if (!$user) {
+            return back()->withErrors([
+                'email' => $isEmail ? 'Email tidak terdaftar dalam sistem.' : 'Personal Number tidak terdaftar dalam sistem.',
+            ])->onlyInput('email');
+        }
+
+        // Attempt to authenticate with found user
+        $credentials = [
+            ($isEmail ? 'email' : 'personal_number') => $loginField,
+            'password' => $password,
+        ];
+
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
@@ -58,25 +82,9 @@ class LoginController extends Controller
             return $this->redirectBasedOnRole();
         }
 
-        // If authentication fails, check if user exists
-        $user = \App\Models\User::where('email', $credentials['email'])->first();
-        
-        if (!$user) {
-            return back()->withErrors([
-                'email' => 'Email tidak terdaftar dalam sistem.',
-            ])->onlyInput('email');
-        }
-
-        // Verify password manually for better error message
-        if (!\Illuminate\Support\Facades\Hash::check($credentials['password'], $user->password)) {
-            return back()->withErrors([
-                'email' => 'Password yang Anda masukkan salah.',
-            ])->onlyInput('email');
-        }
-
-        // User exists but password is wrong (fallback)
+        // Password is wrong
         return back()->withErrors([
-            'email' => 'Email atau password tidak sesuai. Pastikan email dan password benar.',
+            'email' => 'Password yang Anda masukkan salah.',
         ])->onlyInput('email');
     }
 

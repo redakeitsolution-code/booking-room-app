@@ -23,12 +23,20 @@ class StoreUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
             'role' => ['required', 'in:admin,user'],
         ];
+
+        // If role is user, require personal_number instead of email
+        if ($this->role === 'user') {
+            $rules['personal_number'] = ['required', 'string', 'max:8', 'regex:/^\d+$/', 'unique:users,personal_number'];
+            $rules['email'] = ['nullable', 'string', 'email', 'max:255'];
+        }
+
+        return $rules;
     }
 
     /**
@@ -42,6 +50,10 @@ class StoreUserRequest extends FormRequest
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
+            'personal_number.required' => 'Personal Number wajib diisi untuk user.',
+            'personal_number.max' => 'Personal Number maksimal 8 digit.',
+            'personal_number.regex' => 'Personal Number harus berupa angka.',
+            'personal_number.unique' => 'Personal Number sudah terdaftar.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',

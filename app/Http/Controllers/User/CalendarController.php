@@ -14,10 +14,8 @@ class CalendarController extends Controller
      */
     public function index()
     {
-        $userId = Auth::id();
-
-        $bookings = Booking::with(['room'])
-            ->where('user_id', $userId)
+        // Show all bookings (consolidated calendar like admin)
+        $bookings = Booking::with(['room', 'user'])
             ->orderBy('date', 'asc')
             ->orderBy('start_time', 'asc')
             ->get()
