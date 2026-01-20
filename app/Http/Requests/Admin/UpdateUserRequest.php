@@ -26,10 +26,10 @@ class UpdateUserRequest extends FormRequest
     {
         $userId = $this->route('user');
 
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
-                'required', 
+                'nullable', 
                 'string', 
                 'email', 
                 'max:255', 
@@ -38,6 +38,28 @@ class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'confirmed', Password::min(8)],
             'role' => ['required', 'in:admin,user'],
         ];
+
+        // If role is user, require personal_number
+        if ($this->role === 'user') {
+            $rules['personal_number'] = [
+                'required', 
+                'string', 
+                'max:8', 
+                'regex:/^\d+$/', 
+                Rule::unique('users', 'personal_number')->ignore($userId)
+            ];
+        } else {
+            // Admin requires email
+            $rules['email'] = [
+                'required', 
+                'string', 
+                'email', 
+                'max:255', 
+                Rule::unique('users', 'email')->ignore($userId)
+            ];
+        }
+
+        return $rules;
     }
 
     /**
@@ -48,9 +70,13 @@ class UpdateUserRequest extends FormRequest
         return [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.max' => 'Nama tidak boleh lebih dari 255 karakter.',
-            'email.required' => 'Email wajib diisi.',
+            'email.required' => 'Email wajib diisi untuk admin.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan oleh user lain.',
+            'personal_number.required' => 'Personal Number wajib diisi untuk user.',
+            'personal_number.max' => 'Personal Number maksimal 8 digit.',
+            'personal_number.regex' => 'Personal Number harus berupa angka.',
+            'personal_number.unique' => 'Personal Number sudah digunakan oleh user lain.',
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'role.required' => 'Role wajib dipilih.',

@@ -2,25 +2,25 @@ import { useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import Calendar from '@/Components/Calendar';
 import Modal from '@/Components/Modal';
-import { PageProps, Booking } from '@/types';
+import { PageProps, Booking, Room } from '@/types';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
 
 interface CalendarPageProps extends PageProps {
     bookings: Booking[];
+    rooms: Room[];
 }
 
-export default function CalendarPage({ bookings = [] }: CalendarPageProps) {
+export default function CalendarPage({ bookings = [], rooms = [] }: CalendarPageProps) {
     const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-    const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-    const [showBookingModal, setShowBookingModal] = useState(false);
+    const [filterRoomId, setFilterRoomId] = useState<number | 'all'>('all');
+
+    const filteredBookings = bookings.filter(booking => {
+        if (filterRoomId === 'all') return true;
+        return booking.room_id === filterRoomId;
+    });
 
     const handleEventClick = (booking: Booking) => {
         setSelectedBooking(booking);
-    };
-
-    const handleDateClick = (date: Date) => {
-        setSelectedDate(date);
-        setShowBookingModal(true);
     };
 
     return (
@@ -29,11 +29,47 @@ export default function CalendarPage({ bookings = [] }: CalendarPageProps) {
                 Kalender Booking
             </h2>
 
+            {/* Filter by Room */}
+            <div className="bg-white rounded-xl shadow-custom p-4 mb-6">
+                <label className="block font-semibold text-gray-700 mb-2">Filter berdasarkan Ruangan:</label>
+                <select
+                    value={filterRoomId}
+                    onChange={(e) => setFilterRoomId(e.target.value === 'all' ? 'all' : parseInt(e.target.value))}
+                    className="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                >
+                    <option value="all">Semua Ruangan</option>
+                    {rooms.map((room) => (
+                        <option key={room.id} value={room.id}>
+                            {room.name}
+                        </option>
+                    ))}
+                </select>
+            </div>
+
+            {/* Calendar */}
             <Calendar
-                bookings={bookings}
+                bookings={filteredBookings}
                 onEventClick={handleEventClick}
-                onDateClick={handleDateClick}
             />
+
+            {/* Legend */}
+            <div className="bg-white rounded-xl shadow-custom p-6 mt-6">
+                <h4 className="font-semibold text-gray-700 mb-3">Keterangan:</h4>
+                <div className="flex flex-wrap gap-4">
+                    <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-secondary rounded"></div>
+                        <span className="text-sm text-gray-600">Dikonfirmasi / Menunggu</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-danger rounded"></div>
+                        <span className="text-sm text-gray-600">Dibatalkan</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-primary rounded"></div>
+                        <span className="text-sm text-gray-600">Selesai</span>
+                    </div>
+                </div>
+            </div>
 
             {/* Booking Detail Modal */}
             {selectedBooking && (
@@ -44,6 +80,10 @@ export default function CalendarPage({ bookings = [] }: CalendarPageProps) {
                     maxWidth="xl"
                 >
                     <div className="space-y-4">
+                        <div>
+                            <label className="font-semibold text-gray-700">User:</label>
+                            <p className="text-gray-600">{selectedBooking.user?.name} {selectedBooking.user?.email ? `(${selectedBooking.user.email})` : selectedBooking.user?.personal_number ? `(${selectedBooking.user.personal_number})` : ''}</p>
+                        </div>
                         <div>
                             <label className="font-semibold text-gray-700">Ruangan:</label>
                             <p className="text-gray-600">{selectedBooking.room?.name}</p>
@@ -82,30 +122,29 @@ export default function CalendarPage({ bookings = [] }: CalendarPageProps) {
                                 </span>
                             </p>
                         </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Peserta:</label>
+                            <p className="text-gray-600">{selectedBooking.participants || '-'}</p>
+                        </div>
+                        <div>
+                            <label className="font-semibold text-gray-700">Tujuan:</label>
+                            <p className="text-gray-600">{selectedBooking.purpose || '-'}</p>
+                        </div>
+                        {selectedBooking.additional_items && selectedBooking.additional_items.length > 0 && (
+                            <div>
+                                <label className="font-semibold text-gray-700 block mb-2">Item Tambahan:</label>
+                                <ul className="list-disc list-inside space-y-1">
+                                    {selectedBooking.additional_items.map((item) => (
+                                        <li key={item.id} className="text-gray-600">
+                                            {item.item_name} ({item.quantity}x) - {item.is_prepared ? '✓ Sudah disiapkan' : '⏳ Belum disiapkan'}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                     </div>
                 </Modal>
             )}
-
-            {/* New Booking Modal */}
-            <Modal
-                show={showBookingModal}
-                onClose={() => {
-                    setShowBookingModal(false);
-                    setSelectedDate(null);
-                }}
-                title={`Buat Booking - ${selectedDate?.toLocaleDateString('id-ID')}`}
-            >
-                <p className="text-gray-600 mb-4">Form booking untuk tanggal ini akan ditambahkan di sini</p>
-                <button
-                    onClick={() => {
-                        setShowBookingModal(false);
-                        setSelectedDate(null);
-                    }}
-                    className="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400"
-                >
-                    Tutup
-                </button>
-            </Modal>
         </UserLayout>
     );
 }

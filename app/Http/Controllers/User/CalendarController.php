@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Room;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,10 +15,8 @@ class CalendarController extends Controller
      */
     public function index()
     {
-        $userId = Auth::id();
-
-        $bookings = Booking::with(['room'])
-            ->where('user_id', $userId)
+        // Show all bookings (consolidated calendar like admin)
+        $bookings = Booking::with(['room', 'user', 'additional_items'])
             ->orderBy('date', 'asc')
             ->orderBy('start_time', 'asc')
             ->get()
@@ -30,8 +29,13 @@ class CalendarController extends Controller
                 return $booking;
             });
 
+        $rooms = Room::select('id', 'name', 'capacity', 'facilities', 'status')
+            ->orderBy('name', 'asc')
+            ->get();
+
         return Inertia::render('User/Calendar', [
             'bookings' => $bookings,
+            'rooms' => $rooms,
         ]);
     }
 }

@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import StatsCard from '@/Components/StatsCard';
-import Modal from '@/Components/Modal';
 import { PageProps, Stats, Booking } from '@/types';
 import { FaPlus, FaDoorOpen, FaCalendar } from 'react-icons/fa';
 import { Link } from '@inertiajs/react';
@@ -13,7 +11,6 @@ interface DashboardProps extends PageProps {
 }
 
 export default function Dashboard({ stats, upcomingBookings = [] }: DashboardProps) {
-    const [showBookingModal, setShowBookingModal] = useState(false);
 
     return (
         <UserLayout>
@@ -49,14 +46,14 @@ export default function Dashboard({ stats, upcomingBookings = [] }: DashboardPro
             <div className="bg-white rounded-xl shadow-custom p-4 md:p-6 mb-6 md:mb-8">
                 <h4 className="text-lg md:text-xl font-bold text-primary mb-3 md:mb-4">Aksi Cepat</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-                    <button
-                        onClick={() => setShowBookingModal(true)}
+                    <Link
+                        href="/rooms"
                         className="flex items-center justify-center gap-2 bg-primary text-white py-2.5 md:py-3 rounded-lg text-sm md:text-base font-semibold hover:bg-primary-dark transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
                     >
                         <FaPlus className="text-sm md:text-base" />
                         <span className="hidden sm:inline">Booking Baru</span>
                         <span className="sm:hidden">Booking</span>
-                    </button>
+                    </Link>
                     <Link
                         href="/rooms"
                         className="flex items-center justify-center gap-2 bg-secondary text-white py-2.5 md:py-3 rounded-lg text-sm md:text-base font-semibold hover:bg-green-600 transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
@@ -122,20 +119,6 @@ export default function Dashboard({ stats, upcomingBookings = [] }: DashboardPro
                 )}
             </div>
 
-            {/* Booking Modal - Placeholder */}
-            <Modal
-                show={showBookingModal}
-                onClose={() => setShowBookingModal(false)}
-                title="Buat Booking Baru"
-            >
-                <p className="text-gray-600 mb-4">Form booking akan ditambahkan di sini</p>
-                <button
-                    onClick={() => setShowBookingModal(false)}
-                    className="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400"
-                >
-                    Tutup
-                </button>
-            </Modal>
         </UserLayout>
     );
 }

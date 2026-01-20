@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import { PageProps, Booking } from '@/types';
-import { FaFileExport, FaCalendarAlt } from 'react-icons/fa';
+import { FaCalendarAlt } from 'react-icons/fa';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
 
 interface ReportProps extends PageProps {
@@ -28,37 +28,6 @@ export default function Report({ bookings = [], stats }: ReportProps) {
         
         return match;
     });
-
-    const handleExport = () => {
-        // Comprehensive CSV export
-        const csvContent = [
-            ['Tanggal', 'Waktu Mulai', 'Waktu Selesai', 'Ruangan', 'Judul', 'Pemesan', 'Departemen', 'Deskripsi', 'Jumlah Peserta', 'Daftar Peserta', 'Item Tambahan', 'Catatan', 'Status'].join(','),
-            ...filteredBookings.map(b => [
-                b.date,
-                b.start_time,
-                b.end_time,
-                b.room?.name || '',
-                `"${b.title}"`,
-                b.booker_name || '',
-                b.department || '',
-                `"${b.description || ''}"`,
-                b.participants_count || '',
-                `"${(b.participants_list || '').replace(/\n/g, ' | ')}"`,
-                `"${b.additional_items?.map(item => `${item.item_name} (${item.quantity}x)`).join(' | ') || ''}"`,
-                `"${b.remarks || ''}"`,
-                b.status === 'confirmed' ? 'Dikonfirmasi' :
-                b.status === 'pending' ? 'Menunggu' :
-                b.status === 'cancelled' ? 'Dibatalkan' : 'Selesai'
-            ].join(','))
-        ].join('\n');
-        
-        const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `laporan-booking-saya-${new Date().toISOString().split('T')[0]}.csv`;
-        a.click();
-    };
 
     return (
         <UserLayout>
@@ -150,15 +119,6 @@ export default function Report({ bookings = [], stats }: ReportProps) {
                             <option value="completed">Selesai</option>
                         </select>
                     </div>
-                </div>
-                <div className="mt-4 flex justify-end">
-                    <button
-                        onClick={handleExport}
-                        className="flex items-center gap-2 bg-secondary text-white px-4 md:px-6 py-2 md:py-3 rounded-lg text-sm md:text-base font-semibold hover:bg-green-600 transition-all hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
-                    >
-                        <FaFileExport />
-                        <span>Export ke CSV</span>
-                    </button>
                 </div>
             </div>
 

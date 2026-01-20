@@ -48,6 +48,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/bookings', [\App\Http\Controllers\Admin\AllBookingsController::class, 'index'])->name('admin.bookings');
 
     Route::get('/remarks', [\App\Http\Controllers\Admin\RemarksController::class, 'index'])->name('admin.remarks');
+    Route::post('/additional-items/{item}/toggle-prepared', [\App\Http\Controllers\Admin\RemarksController::class, 'togglePrepared'])->name('admin.additional-items.toggle-prepared');
 
     // Room Management Routes
     Route::get('/rooms', [\App\Http\Controllers\Admin\RoomController::class, 'index'])->name('admin.rooms');

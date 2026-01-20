@@ -31,6 +31,26 @@ class RemarksController extends Controller
             'bookingsWithRemarks' => $bookingsWithRemarks,
         ]);
     }
+
+    /**
+     * Toggle is_prepared status of additional item
+     */
+    public function togglePrepared(\App\Models\AdditionalItem $item)
+    {
+        try {
+            $item->update([
+                'is_prepared' => !$item->is_prepared
+            ]);
+
+            return redirect()
+                ->route('admin.remarks')
+                ->with('success', 'Status item berhasil diupdate!');
+        } catch (\Exception $e) {
+            return redirect()
+                ->back()
+                ->with('error', 'Gagal mengupdate status item: ' . $e->getMessage());
+        }
+    }
 }
 
 
