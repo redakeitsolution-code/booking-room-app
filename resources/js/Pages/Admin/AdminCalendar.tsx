@@ -82,7 +82,7 @@ export default function AdminCalendar({ bookings = [], rooms = [] }: AdminCalend
                     <div className="space-y-4">
                         <div>
                             <label className="font-semibold text-gray-700">User:</label>
-                            <p className="text-gray-600">{selectedBooking.user?.name} ({selectedBooking.user?.email})</p>
+                            <p className="text-gray-600">{selectedBooking.user?.name} {selectedBooking.user?.email ? `(${selectedBooking.user.email})` : selectedBooking.user?.personal_number ? `(${selectedBooking.user.personal_number})` : ''}</p>
                         </div>
                         <div>
                             <label className="font-semibold text-gray-700">Ruangan:</label>
