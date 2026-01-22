@@ -1,1 +1,0 @@
-import{j as e}from"./app-DpRuiBtY.js";function s({children:t}){return e.jsx("div",{className:"min-h-screen flex items-center justify-center bg-gradient-to-br from-[#f5f7fa] to-[#c3cfe2]",children:t})}export{s as A};
