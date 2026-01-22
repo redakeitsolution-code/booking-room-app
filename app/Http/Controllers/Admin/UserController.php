@@ -40,7 +40,7 @@ class UserController extends Controller
 
             if ($request->role === 'user') {
                 $data['personal_number'] = $request->personal_number;
-                $data['email'] = $request->email; // Optional for user
+                $data['email'] = $request->email ?: null; // Optional for user
             } else {
                 $data['email'] = $request->email; // Required for admin
             }
@@ -49,7 +49,7 @@ class UserController extends Controller
 
             return redirect()
                 ->route('admin.users')
-                ->with('success', 'User berhasil ditambahkan!');
+                ->with('success', 'User berhasil ditambahkan! Akun siap digunakan.');
         } catch (\Exception $e) {
             return redirect()
                 ->back()
@@ -71,7 +71,7 @@ class UserController extends Controller
 
             if ($request->role === 'user') {
                 $data['personal_number'] = $request->personal_number;
-                $data['email'] = $request->email; // Optional for user
+                $data['email'] = $request->email ?: null; // Optional for user
             } else {
                 $data['email'] = $request->email; // Required for admin
             }

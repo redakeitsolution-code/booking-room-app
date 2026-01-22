@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
@@ -19,6 +19,12 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterRole, setFilterRole] = useState<'all' | 'admin' | 'user'>('all');
+    const { flash } = usePage<any>().props;
+    const [showSuccessNotice, setShowSuccessNotice] = useState(!!flash?.success);
+
+    useEffect(() => {
+        setShowSuccessNotice(!!flash?.success);
+    }, [flash?.success]);
 
     const [formData, setFormData] = useState({
         name: '',
@@ -113,6 +119,21 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
 
     return (
         <AdminLayout>
+            {showSuccessNotice && flash?.success && (
+                <div className="mb-4 md:mb-6 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-green-800 shadow-sm flex items-start justify-between gap-3">
+                    <div>
+                        <p className="font-semibold">Berhasil!</p>
+                        <p className="text-sm">{flash.success}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setShowSuccessNotice(false)}
+                        className="text-green-700 hover:text-green-900 text-sm font-semibold"
+                    >
+                        Tutup
+                    </button>
+                </div>
+            )}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 md:mb-6 pb-3 md:pb-4 border-b-2 border-gray-200">
                 <h2 className="text-2xl md:text-3xl font-bold text-primary">
                     Kelola User
