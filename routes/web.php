@@ -38,6 +38,12 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/calendar', [\App\Http\Controllers\User\CalendarController::class, 'index'])->name('user.calendar');
 
+    Route::get('/events', [\App\Http\Controllers\User\EventController::class, 'index'])->name('user.events.index');
+    Route::get('/events/history', [\App\Http\Controllers\User\EventController::class, 'history'])->name('user.events.history');
+    Route::get('/events/{event}', [\App\Http\Controllers\User\EventController::class, 'show'])->name('user.events.show');
+    Route::post('/event-batches/{batch}/enroll', [\App\Http\Controllers\User\EventEnrollmentController::class, 'enroll'])->name('user.event-batches.enroll');
+    Route::post('/event-batches/{batch}/cancel-enrollment', [\App\Http\Controllers\User\EventEnrollmentController::class, 'cancel'])->name('user.event-batches.cancel-enrollment');
+
     Route::get('/report', [\App\Http\Controllers\User\ReportController::class, 'index'])->name('user.report');
 });
 
@@ -69,6 +75,19 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     // Booking Management Routes
     Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\Admin\BookingController::class, 'cancel'])->name('admin.bookings.cancel');
+
+    // Events (program + batch + peserta)
+    Route::get('/events', [\App\Http\Controllers\Admin\EventController::class, 'index'])->name('admin.events.index');
+    Route::get('/events/create', [\App\Http\Controllers\Admin\EventController::class, 'create'])->name('admin.events.create');
+    Route::post('/events', [\App\Http\Controllers\Admin\EventController::class, 'store'])->name('admin.events.store');
+    Route::get('/events/{event}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('admin.events.edit');
+    Route::put('/events/{event}', [\App\Http\Controllers\Admin\EventController::class, 'update'])->name('admin.events.update');
+    Route::delete('/events/{event}', [\App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('admin.events.destroy');
+    Route::get('/events/{event}/participants', [\App\Http\Controllers\Admin\EventController::class, 'participants'])->name('admin.events.participants');
+    Route::post('/events/{event}/batches', [\App\Http\Controllers\Admin\EventBatchController::class, 'store'])->name('admin.events.batches.store');
+    Route::put('/event-batches/{batch}', [\App\Http\Controllers\Admin\EventBatchController::class, 'update'])->name('admin.event-batches.update');
+    Route::delete('/event-batches/{batch}', [\App\Http\Controllers\Admin\EventBatchController::class, 'destroy'])->name('admin.event-batches.destroy');
+    Route::post('/event-enrollments/{event_enrollment}/cancel', [\App\Http\Controllers\Admin\EventEnrollmentAdminController::class, 'cancel'])->name('admin.event-enrollments.cancel');
 });
 
 // Booking actions for users - Protected by auth middleware

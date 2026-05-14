@@ -7,7 +7,8 @@ import {
     FaCalendar,
     FaUsers,
     FaTimes,
-    FaFileAlt
+    FaFileAlt,
+    FaClipboardList
 } from 'react-icons/fa';
 import { useEffect } from 'react';
 
@@ -32,6 +33,7 @@ const iconMap: Record<string, any> = {
     'calendar': FaCalendar,
     'users': FaUsers,
     'file-alt': FaFileAlt,
+    'clipboard-list': FaClipboardList,
 };
 
 export default function Sidebar({ items, isOpen = false, onClose }: SidebarProps) {

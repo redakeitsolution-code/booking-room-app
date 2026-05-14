@@ -23,7 +23,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         { icon: 'sticky-note', text: 'Permintaan Tambahan', page: 'remarks', href: '/admin/remarks' },
         { icon: 'door-open', text: 'Kelola Ruangan', page: 'rooms', href: '/admin/rooms' },
         { icon: 'users', text: 'Kelola User', page: 'users', href: '/admin/users' },
-        { icon: 'calendar', text: 'Kalender Admin', page: 'calendar-admin', href: '/admin/calendar' },
+        { icon: 'clipboard-list', text: 'Kelola Events', page: 'admin-events', href: '/admin/events' },
         { icon: 'file-alt', text: 'Laporan', page: 'report', href: '/admin/report' },
     ];
 

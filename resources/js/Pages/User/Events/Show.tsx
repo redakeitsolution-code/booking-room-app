@@ -1,0 +1,186 @@
+import { useState } from 'react';
+import UserLayout from '@/Layouts/UserLayout';
+import ConfirmDialog from '@/Components/ConfirmDialog';
+import { PageProps } from '@/types';
+import { Link, router } from '@inertiajs/react';
+import { formatDateIndonesian } from '@/utils/dateFormatter';
+
+interface BatchRow {
+    id: number;
+    name: string;
+    specialty: string | null;
+    session_date: string;
+    start_time: string;
+    end_time: string;
+    sessions_count: number;
+    material: string | null;
+    max_participants: number | null;
+    allow_cross_batch_duplicate: boolean;
+    confirmed_count: number;
+    remaining_slots: number | null;
+    is_unlimited: boolean;
+    my_enrollment_status?: string | null;
+}
+
+interface ShowProps extends PageProps {
+    event: {
+        id: number;
+        title: string;
+        description: string | null;
+        status: string;
+    };
+    batches: BatchRow[];
+}
+
+export default function UserEventsShow({ event, batches = [] }: ShowProps) {
+    const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
+    const [batchToEnroll, setBatchToEnroll] = useState<{ id: number; name: string } | null>(null);
+    const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+    const [batchToCancel, setBatchToCancel] = useState<{ id: number; name: string } | null>(null);
+
+    const openEnrollConfirm = (batch: BatchRow) => {
+        setBatchToEnroll({ id: batch.id, name: batch.name });
+        setShowEnrollConfirm(true);
+    };
+
+    const confirmEnroll = () => {
+        if (batchToEnroll) {
+            router.post(`/event-batches/${batchToEnroll.id}/enroll`, {}, { preserveScroll: true });
+        }
+        setShowEnrollConfirm(false);
+        setBatchToEnroll(null);
+    };
+
+    const openCancelConfirm = (batch: BatchRow) => {
+        setBatchToCancel({ id: batch.id, name: batch.name });
+        setShowCancelConfirm(true);
+    };
+
+    const confirmCancelEnrollment = () => {
+        if (batchToCancel) {
+            router.post(`/event-batches/${batchToCancel.id}/cancel-enrollment`, {}, { preserveScroll: true });
+        }
+        setShowCancelConfirm(false);
+        setBatchToCancel(null);
+    };
+
+    const active = (s?: string | null) => s === 'confirmed' || s === 'waitlisted';
+
+    return (
+        <UserLayout>
+            <div className="mb-6 pb-4 border-b-2 border-gray-200">
+                <Link href="/events" className="text-sm text-primary font-semibold hover:underline mb-2 inline-block">
+                    ← Semua events
+                </Link>
+                <h2 className="text-3xl font-bold text-primary">{event.title}</h2>
+                {event.description && <p className="text-gray-600 mt-3 max-w-3xl">{event.description}</p>}
+                <p className="text-sm text-gray-600 mt-4 max-w-3xl">
+                    Setiap kartu di bawah adalah satu kelas (batch). Tekan <strong>Daftar</strong> pada kelas yang Anda pilih. Anda hanya dapat aktif di satu batch per event, kecuali batch tersebut mengizinkan pendaftar yang sudah ikut batch lain.
+                </p>
+            </div>
+
+            <div className="space-y-4">
+                {batches.map((b) => (
+                    <div key={b.id} className="bg-white rounded-xl shadow-custom p-5 border border-gray-100">
+                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                            <div className="flex-1">
+                                <h3 className="text-xl font-bold text-gray-900">{b.name}</h3>
+                                {b.specialty && <p className="text-secondary font-medium mt-1">{b.specialty}</p>}
+                                <p className="text-gray-700 mt-3">
+                                    {formatDateIndonesian(b.session_date)}
+                                    <span className="text-gray-500">
+                                        {' '}
+                                        · {b.start_time} – {b.end_time} | {b.sessions_count} sesi
+                                    </span>
+                                </p>
+                                {b.material && (
+                                    <p className="text-sm text-gray-600 mt-2">
+                                        <span className="font-semibold">Materi:</span> {b.material}
+                                    </p>
+                                )}
+                                <p className="text-sm text-gray-500 mt-2">
+                                    {b.is_unlimited ? (
+                                        <span>Kuota: tanpa batas ({b.confirmed_count} terdaftar)</span>
+                                    ) : (
+                                        <span>
+                                            Kuota: {b.confirmed_count}/{b.max_participants} terisi
+                                            {b.remaining_slots !== null && b.remaining_slots > 0 && (
+                                                <span className="text-secondary"> · {b.remaining_slots} slot tersisa</span>
+                                            )}
+                                        </span>
+                                    )}
+                                </p>
+                            </div>
+                            <div className="flex flex-col items-stretch gap-2 min-w-[160px]">
+                                {active(b.my_enrollment_status) ? (
+                                    <>
+                                        <span
+                                            className={`text-center text-sm font-semibold px-3 py-2 rounded-lg ${
+                                                b.my_enrollment_status === 'confirmed'
+                                                    ? 'bg-green-100 text-secondary'
+                                                    : 'bg-yellow-100 text-warning'
+                                            }`}
+                                        >
+                                            {b.my_enrollment_status === 'confirmed' ? 'Terkonfirmasi' : 'Daftar tunggu'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => openCancelConfirm(b)}
+                                            className="text-sm text-danger font-semibold border border-danger/30 rounded-lg py-2 hover:bg-red-50"
+                                        >
+                                            Batalkan
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => openEnrollConfirm(b)}
+                                        className="bg-primary text-white font-semibold py-2.5 rounded-lg hover:opacity-90"
+                                    >
+                                        Daftar
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            <ConfirmDialog
+                show={showEnrollConfirm}
+                title="Konfirmasi pendaftaran"
+                message={
+                    batchToEnroll
+                        ? `Daftar ke kelas "${batchToEnroll.name}" pada event "${event.title}"?\n\nPastikan jadwal dan kuota sesuai kebutuhan Anda.`
+                        : ''
+                }
+                confirmText="Ya, daftar"
+                cancelText="Batal"
+                onConfirm={confirmEnroll}
+                onCancel={() => {
+                    setShowEnrollConfirm(false);
+                    setBatchToEnroll(null);
+                }}
+                type="info"
+            />
+
+            <ConfirmDialog
+                show={showCancelConfirm}
+                title="Batalkan pendaftaran"
+                message={
+                    batchToCancel
+                        ? `Batalkan pendaftaran di kelas "${batchToCancel.name}"?\n\nSlot dapat diberikan ke peserta daftar tunggu lain jika ada.`
+                        : ''
+                }
+                confirmText="Ya, batalkan"
+                cancelText="Tidak"
+                onConfirm={confirmCancelEnrollment}
+                onCancel={() => {
+                    setShowCancelConfirm(false);
+                    setBatchToCancel(null);
+                }}
+                type="warning"
+            />
+        </UserLayout>
+    );
+}

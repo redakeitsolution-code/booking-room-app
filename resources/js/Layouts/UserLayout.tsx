@@ -21,6 +21,7 @@ export default function UserLayout({ children }: UserLayoutProps) {
         { icon: 'tachometer-alt', text: 'Dashboard', page: 'dashboard', href: '/dashboard' },
         { icon: 'calendar-alt', text: 'Booking Saya', page: 'my-bookings', href: '/my-bookings' },
         { icon: 'door-open', text: 'Daftar Ruangan', page: 'rooms', href: '/rooms' },
+        { icon: 'clipboard-list', text: 'Events', page: 'events', href: '/events' },
         { icon: 'calendar', text: 'Kalender', page: 'calendar', href: '/calendar' },
         { icon: 'file-alt', text: 'Laporan', page: 'report', href: '/report' },
     ];

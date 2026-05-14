@@ -16,6 +16,15 @@ export interface Room {
     description?: string;
 }
 
+export interface AdditionalItem {
+    id: number;
+    booking_id: number;
+    item_name: string;
+    quantity: number;
+    notes?: string;
+    is_prepared: boolean;
+}
+
 export interface Booking {
     id: number;
     user_id: number;
@@ -38,14 +47,26 @@ export interface Booking {
     additional_items?: AdditionalItem[];
 }
 
-export interface AdditionalItem {
-    id: number;
-    booking_id: number;
-    item_name: string;
-    quantity: number;
-    notes?: string;
-    is_prepared: boolean;
-}
+export type CalendarItem =
+    | { kind: 'booking'; booking: Booking }
+    | {
+          kind: 'event';
+          calendar_key: string;
+          batch_id: number;
+          enrollment_id?: number;
+          date: string;
+          start_time: string;
+          end_time: string;
+          title: string;
+          subtitle: string;
+          enrollment_status: string | null;
+          material?: string | null;
+          specialty?: string | null;
+          sessions_count?: number;
+          confirmed_count?: number | null;
+          max_participants?: number | null;
+          is_unlimited?: boolean;
+      };
 
 export interface Stats {
     total_bookings?: number;
