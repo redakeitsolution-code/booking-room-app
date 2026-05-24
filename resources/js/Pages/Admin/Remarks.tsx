@@ -1,28 +1,26 @@
 import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
-import { PageProps, Booking } from '@/types';
+import Pagination from '@/Components/Pagination';
+import { PageProps, Booking, Paginated } from '@/types';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
 import { router } from '@inertiajs/react';
 
 interface RemarksProps extends PageProps {
-    bookingsWithRemarks: Booking[];
+    bookingsWithRemarks: Paginated<Booking>;
+    filters: {
+        filter: 'all' | 'pending' | 'prepared';
+    };
 }
 
-export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
+export default function Remarks({ bookingsWithRemarks, filters }: RemarksProps) {
     const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-    const [filter, setFilter] = useState<'all' | 'pending' | 'prepared'>('all');
 
-    const filteredBookings = bookingsWithRemarks.filter(booking => {
-        if (filter === 'all') return true;
-        if (filter === 'pending') {
-            return booking.additional_items?.some(item => !item.is_prepared);
-        }
-        if (filter === 'prepared') {
-            return booking.additional_items?.every(item => item.is_prepared);
-        }
-        return true;
-    });
+    const applyFilter = (filter: 'all' | 'pending' | 'prepared') => {
+        router.get('/admin/remarks', { filter }, { preserveState: true, replace: true });
+    };
+
+    const rows = bookingsWithRemarks?.data ?? [];
 
     const getPendingItemsCount = (booking: Booking) => {
         return booking.additional_items?.filter(item => !item.is_prepared).length || 0;
@@ -38,9 +36,10 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
             <div className="bg-white rounded-xl shadow-custom p-3 md:p-4 mb-4 md:mb-6">
                 <div className="flex flex-wrap gap-2">
                     <button
-                        onClick={() => setFilter('all')}
+                        type="button"
+                        onClick={() => applyFilter('all')}
                         className={`px-3 md:px-4 py-2 rounded-lg font-semibold text-sm md:text-base transition-colors ${
-                            filter === 'all'
+                            filters.filter === 'all'
                                 ? 'bg-primary text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
@@ -48,9 +47,10 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                         Semua
                     </button>
                     <button
-                        onClick={() => setFilter('pending')}
+                        type="button"
+                        onClick={() => applyFilter('pending')}
                         className={`px-3 md:px-4 py-2 rounded-lg font-semibold text-sm md:text-base transition-colors ${
-                            filter === 'pending'
+                            filters.filter === 'pending'
                                 ? 'bg-warning text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
@@ -58,9 +58,10 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                         Belum Disiapkan
                     </button>
                     <button
-                        onClick={() => setFilter('prepared')}
+                        type="button"
+                        onClick={() => applyFilter('prepared')}
                         className={`px-3 md:px-4 py-2 rounded-lg font-semibold text-sm md:text-base transition-colors ${
-                            filter === 'prepared'
+                            filters.filter === 'prepared'
                                 ? 'bg-secondary text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
@@ -72,8 +73,8 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
 
             {/* Remarks Cards */}
             <div className="space-y-3 md:space-y-4">
-                {filteredBookings.length > 0 ? (
-                    filteredBookings.map((booking) => {
+                {rows.length > 0 ? (
+                    rows.map((booking) => {
                         const pendingCount = getPendingItemsCount(booking);
                         const allPrepared = pendingCount === 0;
 
@@ -160,6 +161,8 @@ export default function Remarks({ bookingsWithRemarks = [] }: RemarksProps) {
                     </div>
                 )}
             </div>
+
+            <Pagination paginator={bookingsWithRemarks} />
 
             {/* Booking Detail Modal */}
             {selectedBooking && (

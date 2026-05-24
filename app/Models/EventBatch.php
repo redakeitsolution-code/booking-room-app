@@ -23,6 +23,7 @@ class EventBatch extends Model
         'material',
         'max_participants',
         'allow_cross_batch_duplicate',
+        'allow_cross_event_enrollment',
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class EventBatch extends Model
         return [
             'session_date' => 'date',
             'allow_cross_batch_duplicate' => 'boolean',
+            'allow_cross_event_enrollment' => 'boolean',
         ];
     }
 

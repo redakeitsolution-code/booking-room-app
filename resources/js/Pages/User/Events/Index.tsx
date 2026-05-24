@@ -1,61 +1,178 @@
 import UserLayout from '@/Layouts/UserLayout';
 import { PageProps } from '@/types';
 import { Link } from '@inertiajs/react';
-import { FaChevronRight } from 'react-icons/fa';
+import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
+import { formatDateIndonesian } from '@/utils/dateFormatter';
 
-interface UserEventSummary {
+interface Classification {
+    id: number;
+    name: string;
+}
+
+interface MyUpcomingItem {
+    enrollment_id: number;
+    status: string;
+    event: { id: number; title: string; classification: Classification | null };
+    batch: {
+        id: number;
+        name: string;
+        specialty: string | null;
+        session_date: string;
+        start_time: string;
+        end_time: string;
+        sessions_count: number;
+        material: string | null;
+    };
+}
+
+interface AvailableEvent {
     id: number;
     title: string;
     description: string | null;
     batches_count: number;
+    phase: 'draft' | 'waiting' | 'open' | 'closed';
+    classification: Classification | null;
+    publish_start_at: string | null;
+    earliest_session_date: string | null;
 }
 
 interface IndexProps extends PageProps {
-    events: UserEventSummary[];
+    myUpcoming: MyUpcomingItem[];
+    availableEvents: AvailableEvent[];
+    canEnroll: boolean;
 }
 
-export default function UserEventsIndex({ events = [] }: IndexProps) {
+const phaseBadge: Record<string, string> = {
+    waiting: 'bg-amber-100 text-amber-800',
+    open: 'bg-green-100 text-secondary',
+    closed: 'bg-gray-100 text-gray-600',
+};
+
+const phaseLabel: Record<string, string> = {
+    waiting: 'Akan datang',
+    open: 'Pendaftaran dibuka',
+    closed: 'Pendaftaran ditutup',
+};
+
+export default function UserEventsIndex({ myUpcoming = [], availableEvents = [], canEnroll = true }: IndexProps) {
     return (
         <UserLayout>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b-2 border-gray-200">
                 <div>
                     <h2 className="text-3xl font-bold text-primary">Events</h2>
                     <p className="text-gray-600 text-sm mt-2 max-w-2xl">
-                        Pilih program di bawah, lalu di halaman berikutnya pilih <strong>kelas (batch)</strong> yang ingin Anda ikuti dengan tombol <strong>Daftar</strong>.
+                        Kelas mendatang Anda dan program event yang tersedia. Pilih program lalu daftar ke batch yang diinginkan.
                     </p>
                 </div>
-                <Link
-                    href="/events/history"
-                    className="text-secondary font-semibold hover:underline text-sm sm:text-base"
-                >
-                    Riwayat kelas saya
-                </Link>
+                <div className="flex flex-wrap gap-3">
+                    <Link
+                        href="/events/calendar"
+                        className="inline-flex items-center gap-2 text-primary font-semibold hover:underline text-sm"
+                    >
+                        <FaCalendarAlt /> Kalender events
+                    </Link>
+                    <Link href="/events/history" className="text-secondary font-semibold hover:underline text-sm">
+                        Riwayat kelas
+                    </Link>
+                </div>
             </div>
 
-            {events.length === 0 ? (
-                <div className="bg-white rounded-xl shadow-custom p-8 text-center text-gray-600">
-                    Belum ada event yang dipublikasikan.
-                </div>
-            ) : (
-                <div className="grid gap-4 md:grid-cols-2">
-                    {events.map((ev) => (
-                        <Link
-                            key={ev.id}
-                            href={`/events/${ev.id}`}
-                            className="bg-white rounded-xl shadow-custom p-5 hover:shadow-lg transition-shadow border border-transparent hover:border-primary/20 flex items-start justify-between gap-3 group"
-                        >
-                            <div>
-                                <h3 className="text-lg font-bold text-primary group-hover:underline">{ev.title}</h3>
-                                {ev.description && (
-                                    <p className="text-sm text-gray-600 mt-2 line-clamp-2">{ev.description}</p>
-                                )}
-                                <p className="text-sm text-gray-500 mt-3">{ev.batches_count} batch tersedia</p>
+            {myUpcoming.length > 0 && (
+                <section id="upcoming" className="mb-10">
+                    <h3 className="text-xl font-bold text-gray-800 mb-4">Kelas mendatang saya</h3>
+                    <div className="space-y-3">
+                        {myUpcoming.map((row) => (
+                            <div
+                                key={row.enrollment_id}
+                                className="bg-white rounded-xl shadow-custom p-4 border border-primary/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                            >
+                                <div>
+                                    <Link
+                                        href={`/events/${row.event.id}`}
+                                        className="font-bold text-primary hover:underline"
+                                    >
+                                        {row.event.title}
+                                    </Link>
+                                    {row.event.classification && (
+                                        <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                                            {row.event.classification.name}
+                                        </span>
+                                    )}
+                                    <p className="font-medium text-gray-900 mt-1">{row.batch.name}</p>
+                                    {row.batch.specialty && (
+                                        <p className="text-secondary text-sm font-medium">{row.batch.specialty}</p>
+                                    )}
+                                    <p className="text-sm text-gray-600 mt-1">
+                                        {formatDateIndonesian(row.batch.session_date)} · {row.batch.start_time} –{' '}
+                                        {row.batch.end_time}
+                                    </p>
+                                </div>
+                                <span
+                                    className={`text-sm font-semibold px-3 py-1 rounded-lg shrink-0 ${
+                                        row.status === 'confirmed'
+                                            ? 'bg-green-100 text-secondary'
+                                            : 'bg-yellow-100 text-warning'
+                                    }`}
+                                >
+                                    {row.status === 'confirmed' ? 'Terkonfirmasi' : 'Daftar tunggu'}
+                                </span>
                             </div>
-                            <FaChevronRight className="text-gray-400 mt-1 shrink-0 group-hover:text-primary" />
-                        </Link>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                </section>
             )}
+
+            <section>
+                <h3 className="text-xl font-bold text-gray-800 mb-4">Program events</h3>
+                {availableEvents.length === 0 ? (
+                    <div className="bg-white rounded-xl shadow-custom p-8 text-center text-gray-600">
+                        Belum ada event yang tersedia.
+                    </div>
+                ) : (
+                    <div className="grid gap-4 md:grid-cols-2">
+                        {availableEvents.map((ev) => (
+                            <Link
+                                key={ev.id}
+                                href={`/events/${ev.id}`}
+                                className="bg-white rounded-xl shadow-custom p-5 hover:shadow-lg transition-shadow border border-transparent hover:border-primary/20 flex items-start justify-between gap-3 group"
+                            >
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                                        <h3 className="text-lg font-bold text-primary group-hover:underline">{ev.title}</h3>
+                                        {ev.classification && (
+                                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
+                                                {ev.classification.name}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {ev.description && (
+                                        <p className="text-sm text-gray-600 line-clamp-2">{ev.description}</p>
+                                    )}
+                                    <div className="flex flex-wrap items-center gap-2 mt-3">
+                                        <span
+                                            className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                                                phaseBadge[ev.phase] ?? 'bg-gray-100 text-gray-600'
+                                            }`}
+                                        >
+                                            {phaseLabel[ev.phase] ?? ev.phase}
+                                        </span>
+                                        <span className="text-sm text-gray-500">{ev.batches_count} batch</span>
+                                        {ev.earliest_session_date && (
+                                            <span className="text-sm text-gray-500">
+                                                Mulai {formatDateIndonesian(ev.earliest_session_date)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {!canEnroll && ev.phase === 'open' && (
+                                        <p className="text-xs text-gray-500 mt-2">Mode lihat saja — tidak dapat mendaftar</p>
+                                    )}
+                                </div>
+                                <FaChevronRight className="text-gray-400 mt-1 shrink-0 group-hover:text-primary" />
+                            </Link>
+                        ))}
+                    </div>
+                )}
+            </section>
         </UserLayout>
     );
 }

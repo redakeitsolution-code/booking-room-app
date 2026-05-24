@@ -28,6 +28,7 @@ class EventBatchFactory extends Factory
             'material' => fake()->optional()->sentence(),
             'max_participants' => 10,
             'allow_cross_batch_duplicate' => false,
+            'allow_cross_event_enrollment' => false,
         ];
     }
 
@@ -42,6 +43,13 @@ class EventBatchFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'allow_cross_batch_duplicate' => true,
+        ]);
+    }
+
+    public function allowsCrossEvent(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'allow_cross_event_enrollment' => true,
         ]);
     }
 }

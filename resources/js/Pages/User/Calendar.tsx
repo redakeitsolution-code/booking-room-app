@@ -21,13 +21,10 @@ export default function CalendarPage({ bookings = [], calendarItems, rooms = [] 
             : bookings.map((b) => ({ kind: 'booking' as const, booking: b }));
 
     const filteredItems = items.filter((item) => {
-        if (item.kind === 'event') {
-            return true;
-        }
         if (filterRoomId === 'all') {
             return true;
         }
-        return item.booking.room_id === filterRoomId;
+        return item.kind === 'booking' && item.booking.room_id === filterRoomId;
     });
 
     const handleItemClick = (item: CalendarItem) => {
@@ -56,9 +53,6 @@ export default function CalendarPage({ bookings = [], calendarItems, rooms = [] 
                         </option>
                     ))}
                 </select>
-                <p className="text-xs text-gray-500 mt-2">
-                    Event / kelas tetap ditampilkan saat filter ruangan aktif.
-                </p>
             </div>
 
             <Calendar calendarItems={filteredItems} onItemClick={handleItemClick} />
@@ -77,14 +71,6 @@ export default function CalendarPage({ bookings = [], calendarItems, rooms = [] 
                     <div className="flex items-center gap-2">
                         <div className="w-4 h-4 bg-primary rounded"></div>
                         <span className="text-sm text-gray-600">Booking selesai</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="w-4 h-4 bg-indigo-600 rounded"></div>
-                        <span className="text-sm text-gray-600">Kelas event</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="w-4 h-4 bg-warning rounded"></div>
-                        <span className="text-sm text-gray-600">Event — daftar tunggu</span>
                     </div>
                 </div>
             </div>
@@ -181,41 +167,6 @@ export default function CalendarPage({ bookings = [], calendarItems, rooms = [] 
                 </Modal>
             )}
 
-            {selectedItem?.kind === 'event' && (
-                <Modal
-                    show
-                    onClose={() => setSelectedItem(null)}
-                    title="Detail kelas event"
-                    maxWidth="lg"
-                >
-                    <div className="space-y-3">
-                        <p className="text-sm text-gray-500">{selectedItem.subtitle}</p>
-                        <h3 className="text-xl font-bold text-primary">{selectedItem.title}</h3>
-                        {selectedItem.specialty && (
-                            <p className="text-secondary font-medium">{selectedItem.specialty}</p>
-                        )}
-                        <p className="text-gray-700">
-                            {formatDateIndonesian(selectedItem.date)} · {selectedItem.start_time} –{' '}
-                            {selectedItem.end_time}
-                            {selectedItem.sessions_count != null && (
-                                <span className="text-gray-500"> | {selectedItem.sessions_count} sesi</span>
-                            )}
-                        </p>
-                        {selectedItem.material && (
-                            <div>
-                                <span className="font-semibold text-gray-700">Materi: </span>
-                                <span className="text-gray-600">{selectedItem.material}</span>
-                            </div>
-                        )}
-                        {selectedItem.enrollment_status && (
-                            <p className="text-sm">
-                                <span className="font-semibold">Status pendaftaran Anda: </span>
-                                {selectedItem.enrollment_status === 'confirmed' ? 'Terkonfirmasi' : 'Daftar tunggu'}
-                            </p>
-                        )}
-                    </div>
-                </Modal>
-            )}
         </UserLayout>
     );
 }

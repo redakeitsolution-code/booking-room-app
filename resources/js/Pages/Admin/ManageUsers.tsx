@@ -2,23 +2,27 @@ import { useEffect, useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
-import { PageProps, User } from '@/types';
+import Pagination from '@/Components/Pagination';
+import { PageProps, User, Paginated } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { FaPlus, FaEdit, FaTrash, FaSearch } from 'react-icons/fa';
 
 interface ManageUsersProps extends PageProps {
-    users: User[];
+    users: Paginated<User>;
+    filters: {
+        search: string;
+        role: string;
+    };
 }
 
-export default function ManageUsers({ users = [] }: ManageUsersProps) {
+export default function ManageUsers({ users, filters }: ManageUsersProps) {
     const { errors } = usePage<any>().props;
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [filterRole, setFilterRole] = useState<'all' | 'admin' | 'user'>('all');
+    const [searchTerm, setSearchTerm] = useState(filters.search);
     const { flash } = usePage<any>().props;
     const [showSuccessNotice, setShowSuccessNotice] = useState(!!flash?.success);
 
@@ -33,17 +37,28 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
         password: '',
         password_confirmation: '',
         role: 'user' as 'admin' | 'user',
+        events_access: 'participate' as 'none' | 'view' | 'participate' | 'manage',
     });
 
-    const filteredUsers = users.filter(user => {
-        const matchesSearch = 
-            user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (user.email && user.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
-            (user.personal_number && user.personal_number.includes(searchTerm));
-        const matchesRole = filterRole === 'all' || user.role === filterRole;
-        
-        return matchesSearch && matchesRole;
-    });
+    const eventsAccessLabel: Record<string, string> = {
+        none: 'Tidak ada akses',
+        view: 'Lihat saja',
+        participate: 'Ikut event',
+        manage: 'Kelola events',
+    };
+
+    const applyFilters = (overrides: { search?: string; role?: string } = {}) => {
+        router.get(
+            '/admin/users',
+            {
+                search: overrides.search ?? searchTerm,
+                role: overrides.role ?? filters.role,
+            },
+            { preserveState: true, replace: true }
+        );
+    };
+
+    const userRows = users?.data ?? [];
 
     const handleAddUser = (e: React.FormEvent) => {
         e.preventDefault();
@@ -57,6 +72,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                     password: '',
                     password_confirmation: '',
                     role: 'user',
+                    events_access: 'participate',
                 });
             },
             onError: (errors) => {
@@ -74,6 +90,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
             password: '',
             password_confirmation: '',
             role: user.role,
+            events_access: user.events_access ?? 'participate',
         });
         setShowEditModal(true);
     };
@@ -93,6 +110,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                     password: '',
                     password_confirmation: '',
                     role: 'user',
+                    events_access: 'participate',
                 });
             },
             onError: (errors) => {
@@ -150,23 +168,38 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
             {/* Filters */}
             <div className="bg-white rounded-xl shadow-custom p-3 md:p-4 mb-4 md:mb-6 space-y-3 md:space-y-4">
                 {/* Search */}
-                <div className="relative">
-                    <FaSearch className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm md:text-base" />
-                    <input
-                        type="text"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Cari nama, email, atau personal number..."
-                        className="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                </div>
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        applyFilters({ search: searchTerm });
+                    }}
+                    className="relative flex gap-2"
+                >
+                    <div className="relative flex-1">
+                        <FaSearch className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm md:text-base" />
+                        <input
+                            type="text"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            placeholder="Cari nama, email, atau personal number..."
+                            className="w-full pl-10 md:pl-12 pr-3 md:pr-4 py-2 md:py-3 text-sm md:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        className="px-4 py-2 bg-primary text-white rounded-lg font-semibold text-sm hover:bg-primary-dark"
+                    >
+                        Cari
+                    </button>
+                </form>
 
                 {/* Role Filter */}
                 <div className="flex flex-wrap gap-2">
                     <button
-                        onClick={() => setFilterRole('all')}
+                        type="button"
+                        onClick={() => applyFilters({ role: 'all' })}
                         className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
-                            filterRole === 'all'
+                            filters.role === 'all'
                                 ? 'bg-primary text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
@@ -174,9 +207,10 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                         Semua
                     </button>
                     <button
-                        onClick={() => setFilterRole('admin')}
+                        type="button"
+                        onClick={() => applyFilters({ role: 'admin' })}
                         className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
-                            filterRole === 'admin'
+                            filters.role === 'admin'
                                 ? 'bg-warning text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
@@ -184,9 +218,10 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                         Admin
                     </button>
                     <button
-                        onClick={() => setFilterRole('user')}
+                        type="button"
+                        onClick={() => applyFilters({ role: 'user' })}
                         className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
-                            filterRole === 'user'
+                            filters.role === 'user'
                                 ? 'bg-primary text-white'
                                 : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
@@ -198,7 +233,8 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
 
             {/* Users Table */}
             <div className="bg-white rounded-xl shadow-custom overflow-hidden">
-                {filteredUsers.length > 0 ? (
+                {userRows.length > 0 ? (
+                    <>
                     <div className="overflow-x-auto -mx-3 md:mx-0">
                         <table className="w-full min-w-[600px]">
                             <thead className="bg-gray-50">
@@ -207,11 +243,12 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Nama</th>
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Email / Personal Number</th>
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Role</th>
+                                    <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Akses Events</th>
                                     <th className="px-3 md:px-6 py-2 md:py-4 text-left text-xs md:text-sm font-semibold text-gray-700">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200">
-                                {filteredUsers.map((user, index) => (
+                                {userRows.map((user, index) => (
                                     <tr 
                                         key={user.id} 
                                         className="hover:bg-gray-50 transition-colors animate-fade-in"
@@ -232,6 +269,11 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                                             }`}>
                                                 {user.role === 'admin' ? 'ADMIN' : 'USER'}
                                             </span>
+                                        </td>
+                                        <td className="px-3 md:px-6 py-2 md:py-4 text-xs md:text-sm text-gray-600">
+                                            {user.role === 'admin'
+                                                ? 'Kelola (admin)'
+                                                : eventsAccessLabel[user.events_access ?? 'participate']}
                                         </td>
                                         <td className="px-3 md:px-6 py-2 md:py-4">
                                             <div className="flex flex-col sm:flex-row gap-1 md:gap-2">
@@ -256,6 +298,8 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                             </tbody>
                         </table>
                     </div>
+                    <Pagination paginator={users} />
+                    </>
                 ) : (
                     <div className="text-center py-12">
                         <p className="text-gray-500">Tidak ada user ditemukan</p>
@@ -271,9 +315,11 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                     setFormData({
                         name: '',
                         email: '',
+                        personal_number: '',
                         password: '',
                         password_confirmation: '',
                         role: 'user',
+                        events_access: 'participate',
                     });
                 }}
                 title="Tambah User Baru"
@@ -397,6 +443,29 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                         </p>
                     </div>
 
+                    {formData.role === 'user' && (
+                        <div>
+                            <label className="block font-semibold text-gray-700 mb-2">
+                                Akses Events
+                            </label>
+                            <select
+                                value={formData.events_access}
+                                onChange={(e) =>
+                                    setFormData({
+                                        ...formData,
+                                        events_access: e.target.value as typeof formData.events_access,
+                                    })
+                                }
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                            >
+                                <option value="none">Tidak ada akses</option>
+                                <option value="view">Lihat saja</option>
+                                <option value="participate">Ikut event (daftar)</option>
+                                <option value="manage">Kelola events</option>
+                            </select>
+                        </div>
+                    )}
+
                     <div className="flex gap-2 justify-end pt-4">
                         <button
                             type="button"
@@ -405,9 +474,11 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                                 setFormData({
                                     name: '',
                                     email: '',
+                                    personal_number: '',
                                     password: '',
                                     password_confirmation: '',
                                     role: 'user',
+                                    events_access: 'participate',
                                 });
                             }}
                             className="px-6 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 font-semibold transition-all hover:scale-105 active:scale-95"
@@ -438,6 +509,7 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                             password: '',
                             password_confirmation: '',
                             role: 'user',
+                            events_access: 'participate',
                         });
                     }}
                     title={`Edit User: ${selectedUser.name}`}
@@ -552,6 +624,27 @@ export default function ManageUsers({ users = [] }: ManageUsersProps) {
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
+
+                        {formData.role === 'user' && (
+                            <div>
+                                <label className="block font-semibold text-gray-700 mb-2">Akses Events</label>
+                                <select
+                                    value={formData.events_access}
+                                    onChange={(e) =>
+                                        setFormData({
+                                            ...formData,
+                                            events_access: e.target.value as typeof formData.events_access,
+                                        })
+                                    }
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                >
+                                    <option value="none">Tidak ada akses</option>
+                                    <option value="view">Lihat saja</option>
+                                    <option value="participate">Ikut event (daftar)</option>
+                                    <option value="manage">Kelola events</option>
+                                </select>
+                            </div>
+                        )}
 
                         <div className="flex gap-2 justify-end pt-4">
                             <button

@@ -20,6 +20,7 @@ interface BatchRow {
     remaining_slots: number | null;
     is_unlimited: boolean;
     my_enrollment_status?: string | null;
+    is_past?: boolean;
 }
 
 interface ShowProps extends PageProps {
@@ -27,12 +28,21 @@ interface ShowProps extends PageProps {
         id: number;
         title: string;
         description: string | null;
-        status: string;
+        phase: string;
+        classification: { id: number; name: string } | null;
+        enrollment_open: boolean;
     };
     batches: BatchRow[];
+    canEnroll: boolean;
 }
 
-export default function UserEventsShow({ event, batches = [] }: ShowProps) {
+const phaseLabel: Record<string, string> = {
+    waiting: 'Akan datang — pendaftaran belum dibuka',
+    open: 'Pendaftaran dibuka',
+    closed: 'Pendaftaran ditutup',
+};
+
+export default function UserEventsShow({ event, batches = [], canEnroll = true }: ShowProps) {
     const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
     const [batchToEnroll, setBatchToEnroll] = useState<{ id: number; name: string } | null>(null);
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -72,11 +82,21 @@ export default function UserEventsShow({ event, batches = [] }: ShowProps) {
                 <Link href="/events" className="text-sm text-primary font-semibold hover:underline mb-2 inline-block">
                     ← Semua events
                 </Link>
-                <h2 className="text-3xl font-bold text-primary">{event.title}</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-3xl font-bold text-primary">{event.title}</h2>
+                    {event.classification && (
+                        <span className="text-sm font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                            {event.classification.name}
+                        </span>
+                    )}
+                </div>
+                <p className="text-sm font-medium text-gray-600 mt-2">{phaseLabel[event.phase] ?? event.phase}</p>
                 {event.description && <p className="text-gray-600 mt-3 max-w-3xl">{event.description}</p>}
-                <p className="text-sm text-gray-600 mt-4 max-w-3xl">
-                    Setiap kartu di bawah adalah satu kelas (batch). Tekan <strong>Daftar</strong> pada kelas yang Anda pilih. Anda hanya dapat aktif di satu batch per event, kecuali batch tersebut mengizinkan pendaftar yang sudah ikut batch lain.
-                </p>
+                {!event.enrollment_open && (
+                    <p className="text-sm text-warning font-medium mt-2">
+                        Pendaftaran belum dibuka atau sudah ditutup untuk event ini.
+                    </p>
+                )}
             </div>
 
             <div className="space-y-4">
@@ -123,15 +143,17 @@ export default function UserEventsShow({ event, batches = [] }: ShowProps) {
                                         >
                                             {b.my_enrollment_status === 'confirmed' ? 'Terkonfirmasi' : 'Daftar tunggu'}
                                         </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => openCancelConfirm(b)}
-                                            className="text-sm text-danger font-semibold border border-danger/30 rounded-lg py-2 hover:bg-red-50"
-                                        >
-                                            Batalkan
-                                        </button>
+                                        {canEnroll && (
+                                            <button
+                                                type="button"
+                                                onClick={() => openCancelConfirm(b)}
+                                                className="text-sm text-danger font-semibold border border-danger/30 rounded-lg py-2 hover:bg-red-50"
+                                            >
+                                                Batalkan
+                                            </button>
+                                        )}
                                     </>
-                                ) : (
+                                ) : canEnroll && event.enrollment_open && !b.is_past ? (
                                     <button
                                         type="button"
                                         onClick={() => openEnrollConfirm(b)}
@@ -139,6 +161,8 @@ export default function UserEventsShow({ event, batches = [] }: ShowProps) {
                                     >
                                         Daftar
                                     </button>
+                                ) : (
+                                    <span className="text-center text-sm text-gray-500 py-2">Tidak dapat mendaftar</span>
                                 )}
                             </div>
                         </div>

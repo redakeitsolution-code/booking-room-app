@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreEventRequest extends FormRequest
 {
@@ -17,7 +16,9 @@ class StoreEventRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
-            'status' => ['required', Rule::in(['draft', 'published', 'closed'])],
+            'event_classification_id' => ['nullable', 'exists:event_classifications,id'],
+            'publish_start_at' => ['nullable', 'date'],
+            'publish_end_at' => ['nullable', 'date', 'after_or_equal:publish_start_at'],
         ];
     }
 }

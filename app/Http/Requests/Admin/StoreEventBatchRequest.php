@@ -24,6 +24,7 @@ class StoreEventBatchRequest extends FormRequest
             'max_participants' => ['required_unless:unlimited_capacity,true', 'nullable', 'integer', 'min:1', 'max:100000'],
             'unlimited_capacity' => ['sometimes', 'boolean'],
             'allow_cross_batch_duplicate' => ['sometimes', 'boolean'],
+            'allow_cross_event_enrollment' => ['sometimes', 'boolean'],
         ];
     }
 

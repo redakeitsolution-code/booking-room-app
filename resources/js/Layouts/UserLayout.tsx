@@ -10,18 +10,25 @@ interface UserLayoutProps {
 
 export default function UserLayout({ children }: UserLayoutProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const { flash, panelMode } = usePage<any>().props;
+    const { flash, panelMode, auth } = usePage<any>().props;
     const [showSuccessToast, setShowSuccessToast] = useState(!!flash?.success);
     const [showErrorToast, setShowErrorToast] = useState(!!flash?.error);
-    
-    // Determine actual role based on panel mode
+
     const actualRole = panelMode === 'admin' ? 'admin' : 'user';
+    const eventsAccess = auth?.user?.events_access ?? 'participate';
+    const canViewEvents = eventsAccess !== 'none';
+    const canManageEvents = eventsAccess === 'manage';
 
     const menuItems = [
         { icon: 'tachometer-alt', text: 'Dashboard', page: 'dashboard', href: '/dashboard' },
         { icon: 'calendar-alt', text: 'Booking Saya', page: 'my-bookings', href: '/my-bookings' },
         { icon: 'door-open', text: 'Daftar Ruangan', page: 'rooms', href: '/rooms' },
-        { icon: 'clipboard-list', text: 'Events', page: 'events', href: '/events' },
+        ...(canViewEvents
+            ? [{ icon: 'clipboard-list', text: 'Events', page: 'events', href: '/events' }]
+            : []),
+        ...(canManageEvents
+            ? [{ icon: 'clipboard-list', text: 'Kelola Events', page: 'admin-events', href: '/admin/events' }]
+            : []),
         { icon: 'calendar', text: 'Kalender', page: 'calendar', href: '/calendar' },
         { icon: 'file-alt', text: 'Laporan', page: 'report', href: '/report' },
     ];
@@ -36,7 +43,6 @@ export default function UserLayout({ children }: UserLayoutProps) {
                 </div>
             </div>
 
-            {/* Toast Notifications */}
             {showSuccessToast && flash?.success && (
                 <Toast
                     message={flash.success}
@@ -54,4 +60,3 @@ export default function UserLayout({ children }: UserLayoutProps) {
         </div>
     );
 }
-

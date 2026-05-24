@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,14 +16,31 @@ class UserController extends Controller
     /**
      * Display a listing of users.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $users = User::select('id', 'name', 'email', 'personal_number', 'role', 'created_at')
+        $search = $request->query('search', '');
+        $role = $request->query('role', 'all');
+
+        $users = User::select('id', 'name', 'email', 'personal_number', 'role', 'events_access', 'created_at')
+            ->when($search !== '', function ($query) use ($search) {
+                $term = '%'.$search.'%';
+                $query->where(function ($inner) use ($term) {
+                    $inner->where('name', 'like', $term)
+                        ->orWhere('email', 'like', $term)
+                        ->orWhere('personal_number', 'like', $term);
+                });
+            })
+            ->when($role !== 'all' && $role !== '', fn ($query) => $query->where('role', $role))
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
         return Inertia::render('Admin/ManageUsers', [
             'users' => $users,
+            'filters' => [
+                'search' => $search,
+                'role' => $role,
+            ],
         ]);
     }
 
@@ -34,15 +52,17 @@ class UserController extends Controller
         try {
             $data = [
                 'name' => $request->name,
-                'password' => bcrypt($request->password),
+                'password' => $request->password,
                 'role' => $request->role,
             ];
 
             if ($request->role === 'user') {
                 $data['personal_number'] = $request->personal_number;
-                $data['email'] = $request->email ?: null; // Optional for user
+                $data['email'] = $request->email ?: null;
+                $data['events_access'] = $request->events_access ?? 'participate';
             } else {
-                $data['email'] = $request->email; // Required for admin
+                $data['email'] = $request->email;
+                $data['events_access'] = 'manage';
             }
 
             User::create($data);
@@ -53,7 +73,7 @@ class UserController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->back()
-                ->with('error', 'Gagal menambahkan user: ' . $e->getMessage())
+                ->with('error', 'Gagal menambahkan user: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -71,14 +91,15 @@ class UserController extends Controller
 
             if ($request->role === 'user') {
                 $data['personal_number'] = $request->personal_number;
-                $data['email'] = $request->email ?: null; // Optional for user
+                $data['email'] = $request->email ?: null;
+                $data['events_access'] = $request->events_access ?? 'participate';
             } else {
-                $data['email'] = $request->email; // Required for admin
+                $data['email'] = $request->email;
+                $data['events_access'] = 'manage';
             }
 
-            // Only update password if provided
             if ($request->filled('password')) {
-                $data['password'] = bcrypt($request->password);
+                $data['password'] = $request->password;
             }
 
             $user->update($data);
@@ -89,7 +110,7 @@ class UserController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->back()
-                ->with('error', 'Gagal mengupdate user: ' . $e->getMessage())
+                ->with('error', 'Gagal mengupdate user: '.$e->getMessage())
                 ->withInput();
         }
     }
@@ -100,7 +121,6 @@ class UserController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         try {
-            // Prevent deleting own account
             if ($user->id === auth()->id()) {
                 return redirect()
                     ->back()
@@ -115,7 +135,7 @@ class UserController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->back()
-                ->with('error', 'Gagal menghapus user: ' . $e->getMessage());
+                ->with('error', 'Gagal menghapus user: '.$e->getMessage());
         }
     }
 }

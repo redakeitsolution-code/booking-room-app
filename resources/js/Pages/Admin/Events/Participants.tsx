@@ -1,6 +1,7 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import ConfirmDialog from '@/Components/ConfirmDialog';
-import { PageProps } from '@/types';
+import Pagination from '@/Components/Pagination';
+import { PageProps, Paginated } from '@/types';
 import { Link, router } from '@inertiajs/react';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
 import { useState } from 'react';
@@ -23,14 +24,15 @@ interface ParticipantsProps extends PageProps {
         id: number;
         title: string;
         description: string | null;
-        status: string;
+        phase: string;
         batches_count: number;
     };
     tab: 'upcoming' | 'past';
-    enrollments: ParticipantRow[];
+    enrollments: Paginated<ParticipantRow>;
 }
 
-export default function AdminEventsParticipants({ event, tab, enrollments = [] }: ParticipantsProps) {
+export default function AdminEventsParticipants({ event, tab, enrollments }: ParticipantsProps) {
+    const enrollmentRows = enrollments?.data ?? [];
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
     const [enrollmentToCancel, setEnrollmentToCancel] = useState<{
         id: number;
@@ -39,7 +41,7 @@ export default function AdminEventsParticipants({ event, tab, enrollments = [] }
     } | null>(null);
 
     const setTab = (t: 'upcoming' | 'past') => {
-        router.get(`/admin/events/${event.id}/participants`, { tab: t }, { preserveState: true, replace: true });
+        router.get(`/admin/events/${event.id}/participants`, { tab: t, page: 1 }, { preserveState: true, replace: true });
     };
 
     const openCancelEnrollment = (row: ParticipantRow) => {
@@ -93,9 +95,10 @@ export default function AdminEventsParticipants({ event, tab, enrollments = [] }
             </div>
 
             <div className="bg-white rounded-xl shadow-custom overflow-hidden">
-                {enrollments.length === 0 ? (
+                {enrollmentRows.length === 0 ? (
                     <p className="p-8 text-center text-gray-600">Tidak ada data untuk tab ini.</p>
                 ) : (
+                    <>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-gray-50">
@@ -108,7 +111,7 @@ export default function AdminEventsParticipants({ event, tab, enrollments = [] }
                                 </tr>
                             </thead>
                             <tbody>
-                                {enrollments.map((row) => (
+                                {enrollmentRows.map((row) => (
                                     <tr key={row.id} className="border-t border-gray-100">
                                         <td className="px-4 py-3">
                                             <div className="font-medium">{row.user.name}</div>
@@ -149,6 +152,8 @@ export default function AdminEventsParticipants({ event, tab, enrollments = [] }
                             </tbody>
                         </table>
                     </div>
+                    <Pagination paginator={enrollments} />
+                    </>
                 )}
             </div>
 

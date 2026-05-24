@@ -23,6 +23,7 @@ class User extends Authenticatable
         'personal_number',
         'password',
         'role',
+        'events_access',
     ];
 
     /**
@@ -51,5 +52,29 @@ class User extends Authenticatable
     public function eventEnrollments()
     {
         return $this->hasMany(EventEnrollment::class);
+    }
+
+    public function effectiveEventsAccess(): string
+    {
+        if ($this->role === 'admin') {
+            return 'manage';
+        }
+
+        return $this->events_access ?? 'participate';
+    }
+
+    public function canViewEvents(): bool
+    {
+        return in_array($this->effectiveEventsAccess(), ['view', 'participate', 'manage'], true);
+    }
+
+    public function canEnrollEvents(): bool
+    {
+        return in_array($this->effectiveEventsAccess(), ['participate', 'manage'], true);
+    }
+
+    public function canManageEvents(): bool
+    {
+        return $this->role === 'admin' || $this->effectiveEventsAccess() === 'manage';
     }
 }

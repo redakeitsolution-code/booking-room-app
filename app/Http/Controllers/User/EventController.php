@@ -14,26 +14,83 @@ class EventController extends Controller
 {
     public function index(): Response
     {
-        $events = Event::query()
-            ->published()
+        $userId = Auth::id();
+
+        $myUpcoming = EventEnrollment::query()
+            ->where('user_id', $userId)
+            ->whereIn('status', ['confirmed', 'waitlisted'])
+            ->with(['batch.event.classification'])
+            ->get()
+            ->map(function ($enrollment) {
+                $batch = $enrollment->batch;
+                $event = $batch->event;
+                $sessionEnd = $batch->sessionEndsAt();
+
+                return [
+                    'enrollment_id' => $enrollment->id,
+                    'status' => $enrollment->status,
+                    'session_end_at' => $sessionEnd->toIso8601String(),
+                    'is_past' => $sessionEnd->isPast(),
+                    'event' => [
+                        'id' => $event->id,
+                        'title' => $event->title,
+                        'classification' => $event->classification ? [
+                            'id' => $event->classification->id,
+                            'name' => $event->classification->name,
+                        ] : null,
+                    ],
+                    'batch' => [
+                        'id' => $batch->id,
+                        'name' => $batch->name,
+                        'specialty' => $batch->specialty,
+                        'session_date' => $batch->sessionDateYmd(),
+                        'start_time' => substr((string) $batch->start_time, 0, 5),
+                        'end_time' => substr((string) $batch->end_time, 0, 5),
+                        'sessions_count' => $batch->sessions_count,
+                        'material' => $batch->material,
+                    ],
+                ];
+            })
+            ->filter(fn ($i) => ! $i['is_past'])
+            ->sortBy('session_end_at')
+            ->values();
+
+        $availableEvents = Event::query()
+            ->visibleToUsers()
+            ->with('classification')
             ->withCount('batches')
+            ->with(['batches' => fn ($q) => $q->orderBy('session_date')->orderBy('start_time')->limit(1)])
             ->orderByDesc('created_at')
             ->get()
-            ->map(fn (Event $e) => [
-                'id' => $e->id,
-                'title' => $e->title,
-                'description' => $e->description,
-                'batches_count' => $e->batches_count,
-            ]);
+            ->map(function (Event $e) {
+                $firstBatch = $e->batches->first();
+
+                return [
+                    'id' => $e->id,
+                    'title' => $e->title,
+                    'description' => $e->description,
+                    'batches_count' => $e->batches_count,
+                    'phase' => $e->displayPhase(),
+                    'classification' => $e->classification ? [
+                        'id' => $e->classification->id,
+                        'name' => $e->classification->name,
+                    ] : null,
+                    'publish_start_at' => $e->publish_start_at?->toIso8601String(),
+                    'publish_end_at' => $e->publish_end_at?->toIso8601String(),
+                    'earliest_session_date' => $firstBatch?->sessionDateYmd(),
+                ];
+            });
 
         return Inertia::render('User/Events/Index', [
-            'events' => $events,
+            'myUpcoming' => $myUpcoming,
+            'availableEvents' => $availableEvents,
+            'canEnroll' => Auth::user()?->canEnrollEvents() ?? false,
         ]);
     }
 
     public function show(Event $event): Response
     {
-        if ($event->status !== 'published') {
+        if (! $event->isVisibleToUsers()) {
             abort(404);
         }
 
@@ -45,6 +102,8 @@ class EventController extends Controller
             ->whereIn('event_batch_id', $batchIds)
             ->get()
             ->keyBy('event_batch_id');
+
+        $event->load('classification');
 
         $batches = $event->batches()
             ->orderBy('session_date')
@@ -72,6 +131,7 @@ class EventController extends Controller
                         : max(0, (int) $batch->max_participants - $confirmed),
                     'is_unlimited' => $batch->isUnlimitedCapacity(),
                     'my_enrollment_status' => $enrollment?->status,
+                    'is_past' => $batch->sessionEndsAt()->isPast(),
                 ];
             });
 
@@ -80,9 +140,15 @@ class EventController extends Controller
                 'id' => $event->id,
                 'title' => $event->title,
                 'description' => $event->description,
-                'status' => $event->status,
+                'phase' => $event->displayPhase(),
+                'classification' => $event->classification ? [
+                    'id' => $event->classification->id,
+                    'name' => $event->classification->name,
+                ] : null,
+                'enrollment_open' => $event->isEnrollmentOpen(),
             ],
             'batches' => $batches,
+            'canEnroll' => Auth::user()?->canEnrollEvents() ?? false,
         ]);
     }
 
@@ -93,7 +159,7 @@ class EventController extends Controller
         $rows = EventEnrollment::query()
             ->where('user_id', $userId)
             ->whereIn('status', ['confirmed', 'waitlisted'])
-            ->with(['batch.event'])
+            ->with(['batch.event.classification'])
             ->get();
 
         $items = $rows->map(function ($enrollment) {
@@ -109,6 +175,10 @@ class EventController extends Controller
                 'event' => [
                     'id' => $event->id,
                     'title' => $event->title,
+                    'classification' => $event->classification ? [
+                        'id' => $event->classification->id,
+                        'name' => $event->classification->name,
+                    ] : null,
                 ],
                 'batch' => [
                     'id' => $batch->id,
@@ -123,11 +193,9 @@ class EventController extends Controller
             ];
         });
 
-        $upcoming = $items->filter(fn ($i) => ! $i['is_past'])->sortBy('session_end_at')->values();
         $past = $items->filter(fn ($i) => $i['is_past'])->sortByDesc('session_end_at')->values();
 
         return Inertia::render('User/Events/History', [
-            'upcoming' => $upcoming,
             'past' => $past,
         ]);
     }

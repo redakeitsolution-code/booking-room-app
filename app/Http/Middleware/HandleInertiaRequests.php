@@ -66,6 +66,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $user->email,
                     'personal_number' => $user->personal_number,
                     'role' => $user->role ?? 'user',
+                    'events_access' => $user->effectiveEventsAccess(),
                 ] : null,
             ],
             'panelMode' => $panelMode ?? 'user',

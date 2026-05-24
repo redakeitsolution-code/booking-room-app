@@ -12,7 +12,7 @@ class EventEnrollmentController extends Controller
 {
     public function enroll(EventBatch $batch, EventEnrollmentService $service): RedirectResponse
     {
-        if ($batch->event->status !== 'published') {
+        if (! $batch->event->isEnrollmentOpen()) {
             return redirect()->back()->with('error', 'Event tidak tersedia.');
         }
 

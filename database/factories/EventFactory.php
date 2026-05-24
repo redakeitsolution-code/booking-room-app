@@ -17,12 +17,16 @@ class EventFactory extends Factory
         return [
             'title' => fake()->sentence(3),
             'description' => fake()->optional()->paragraph(),
-            'status' => 'published',
+            'publish_start_at' => null,
+            'publish_end_at' => null,
         ];
     }
 
     public function published(): static
     {
-        return $this->state(fn (array $attributes) => ['status' => 'published']);
+        return $this->state(fn (array $attributes) => [
+            'publish_start_at' => now()->subDay(),
+            'publish_end_at' => null,
+        ]);
     }
 }

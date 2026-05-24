@@ -3,18 +3,34 @@ import { PageProps } from '@/types';
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
-interface CreateProps extends PageProps {}
+interface ClassificationOption {
+    id: number;
+    name: string;
+}
 
-export default function AdminEventsCreate({}: CreateProps) {
+interface CreateProps extends PageProps {
+    classifications: ClassificationOption[];
+}
+
+export default function AdminEventsCreate({ classifications = [] }: CreateProps) {
     const { data, setData, post, processing, errors } = useForm({
         title: '',
         description: '',
-        status: 'draft' as 'draft' | 'published' | 'closed',
+        event_classification_id: '' as string | number,
+        publish_start_at: '',
+        publish_end_at: '',
     });
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        post('/admin/events');
+        post('/admin/events', {
+            transform: (d) => ({
+                ...d,
+                event_classification_id: d.event_classification_id || null,
+                publish_start_at: d.publish_start_at || null,
+                publish_end_at: d.publish_end_at || null,
+            }),
+        });
     };
 
     return (
@@ -46,21 +62,53 @@ export default function AdminEventsCreate({}: CreateProps) {
                         rows={4}
                         className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none"
                     />
-                    {errors.description && <p className="text-danger text-sm mt-1">{errors.description}</p>}
                 </div>
                 <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Status</label>
+                    <label className="block font-semibold text-gray-700 mb-1">Klasifikasi event</label>
                     <select
-                        value={data.status}
-                        onChange={(e) => setData('status', e.target.value as typeof data.status)}
+                        value={data.event_classification_id}
+                        onChange={(e) => setData('event_classification_id', e.target.value)}
                         className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none"
                     >
-                        <option value="draft">Draft</option>
-                        <option value="published">Dipublikasikan</option>
-                        <option value="closed">Ditutup</option>
+                        <option value="">— Pilih klasifikasi —</option>
+                        {classifications.map((c) => (
+                            <option key={c.id} value={c.id}>
+                                {c.name}
+                            </option>
+                        ))}
                     </select>
-                    {errors.status && <p className="text-danger text-sm mt-1">{errors.status}</p>}
+                    <p className="text-xs text-gray-500 mt-1">
+                        <Link href="/admin/event-classifications" className="text-primary hover:underline">
+                            Kelola master klasifikasi
+                        </Link>
+                    </p>
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Publish mulai</label>
+                        <input
+                            type="datetime-local"
+                            value={data.publish_start_at}
+                            onChange={(e) => setData('publish_start_at', e.target.value)}
+                            className="w-full border border-gray-300 rounded-lg px-4 py-2"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Kosongkan = pendaftaran langsung dibuka</p>
+                    </div>
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Publish sampai</label>
+                        <input
+                            type="datetime-local"
+                            value={data.publish_end_at}
+                            onChange={(e) => setData('publish_end_at', e.target.value)}
+                            className="w-full border border-gray-300 rounded-lg px-4 py-2"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Kosongkan = tidak ada batas akhir</p>
+                    </div>
+                </div>
+                <p className="text-sm text-gray-600 bg-gray-50 rounded-lg p-3">
+                    Ketersediaan event untuk user mengikuti jadwal publish di atas. Aturan pendaftaran per batch
+                    (termasuk izin cross-event) diatur saat menambah batch.
+                </p>
                 <div className="pt-4">
                     <button
                         type="submit"

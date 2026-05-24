@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class EventEnrollmentService
 {
     /**
-     * @return array{ok: true, status: string}|array{ok: false, message: string}
+     * @return array{ok: true, status: string, message: string}|array{ok: false, message: string}
      */
     public function enroll(User $user, EventBatch $batch): array
     {
@@ -19,8 +19,12 @@ class EventEnrollmentService
             /** @var EventBatch $batch */
             $batch = EventBatch::query()->lockForUpdate()->with('event')->findOrFail($batch->id);
 
-            if ($batch->event->status !== 'published') {
+            if (! $batch->event->isEnrollmentOpen()) {
                 return ['ok' => false, 'message' => 'Event tidak tersedia untuk pendaftaran.'];
+            }
+
+            if (! $user->canEnrollEvents()) {
+                return ['ok' => false, 'message' => 'Anda tidak memiliki izin untuk mendaftar event.'];
             }
 
             $sessionEnd = $batch->sessionEndsAt();
@@ -37,15 +41,25 @@ class EventEnrollmentService
                 return ['ok' => false, 'message' => 'Anda sudah terdaftar di batch ini.'];
             }
 
-            $otherActive = EventEnrollment::query()
+            $otherActiveSameEvent = EventEnrollment::query()
                 ->where('user_id', $user->id)
                 ->where('event_batch_id', '!=', $batch->id)
                 ->active()
                 ->whereHas('batch', fn ($q) => $q->where('event_id', $batch->event_id))
                 ->exists();
 
-            if ($otherActive && ! $batch->allow_cross_batch_duplicate) {
+            if ($otherActiveSameEvent && ! $batch->allow_cross_batch_duplicate) {
                 return ['ok' => false, 'message' => 'Anda sudah terdaftar pada batch lain di event ini.'];
+            }
+
+            $otherEventActive = EventEnrollment::query()
+                ->where('user_id', $user->id)
+                ->active()
+                ->whereHas('batch', fn ($q) => $q->where('event_id', '!=', $batch->event_id))
+                ->exists();
+
+            if ($otherEventActive && ! $batch->allow_cross_event_enrollment) {
+                return ['ok' => false, 'message' => 'Anda masih terdaftar di event lain.'];
             }
 
             $confirmedCount = $batch->confirmedEnrollments()->count();

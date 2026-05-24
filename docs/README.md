@@ -1,0 +1,43 @@
+# Dokumentasi Booking Room App
+
+Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
+
+## Memulai
+
+| Dokumen | Deskripsi |
+|---------|-----------|
+| [implementation.md](implementation.md) | Ringkasan implementasi, stack, cara menjalankan, dan status proyek |
+
+## Rencana pengembangan
+
+| Dokumen | Deskripsi |
+|---------|-----------|
+| [plans/events-enhancement-roadmap.md](plans/events-enhancement-roadmap.md) | Roadmap eksekusi bertahap modul Events (6 fase) |
+
+## Panduan fitur
+
+| Dokumen | Deskripsi |
+|---------|-----------|
+| [guides/modules.md](guides/modules.md) | Daftar modul dan fitur yang sudah diimplementasi |
+| [guides/login.md](guides/login.md) | Panduan login dan autentikasi |
+| [guides/permissions.md](guides/permissions.md) | Role, permission, dan akses halaman |
+| [guides/flow-user.md](guides/flow-user.md) | Alur penggunaan aplikasi untuk user (format Excel) |
+| [guides/crud-user.md](guides/crud-user.md) | CRUD pengguna (admin) |
+| [guides/room-crud.md](guides/room-crud.md) | CRUD ruangan meeting |
+| [guides/animations.md](guides/animations.md) | Animasi UI dan transisi |
+| [guides/responsive.md](guides/responsive.md) | Layout responsif (mobile/desktop) |
+| [guides/cache-clear.md](guides/cache-clear.md) | Membersihkan cache Laravel & Vite |
+
+## Testing (UAT)
+
+| Dokumen | Deskripsi |
+|---------|-----------|
+| [testing/uat-guide.md](testing/uat-guide.md) | Panduan lengkap User Acceptance Testing |
+| [testing/uat-checklist.md](testing/uat-checklist.md) | Checklist singkat untuk sesi UAT |
+
+## Troubleshooting
+
+| Dokumen | Deskripsi |
+|---------|-----------|
+| [troubleshooting/login.md](troubleshooting/login.md) | Masalah login dan session |
+| [troubleshooting/csrf.md](troubleshooting/csrf.md) | Error 419 / CSRF token |

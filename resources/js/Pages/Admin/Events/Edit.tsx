@@ -1,7 +1,8 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
-import { PageProps } from '@/types';
+import Pagination from '@/Components/Pagination';
+import { PageProps, Paginated } from '@/types';
 import { Link, useForm, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { FaPlus, FaEdit, FaTrash } from 'react-icons/fa';
@@ -19,6 +20,7 @@ export interface AdminEventBatchRow {
     material: string | null;
     max_participants: number | null;
     allow_cross_batch_duplicate: boolean;
+    allow_cross_event_enrollment: boolean;
     confirmed_count: number;
     remaining_slots: number | null;
     is_unlimited: boolean;
@@ -29,9 +31,12 @@ interface EditProps extends PageProps {
         id: number;
         title: string;
         description: string | null;
-        status: 'draft' | 'published' | 'closed';
+        event_classification_id: number | null;
+        publish_start_at: string | null;
+        publish_end_at: string | null;
     };
-    batches: AdminEventBatchRow[];
+    batches: Paginated<AdminEventBatchRow>;
+    classifications: { id: number; name: string }[];
 }
 
 const emptyBatch = {
@@ -45,9 +50,11 @@ const emptyBatch = {
     max_participants: '' as string | number,
     unlimited_capacity: true,
     allow_cross_batch_duplicate: false,
+    allow_cross_event_enrollment: false,
 };
 
-export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
+export default function AdminEventsEdit({ event, batches, classifications = [] }: EditProps) {
+    const batchRows = batches?.data ?? [];
     const [showBatchModal, setShowBatchModal] = useState(false);
     const [editingBatch, setEditingBatch] = useState<AdminEventBatchRow | null>(null);
     const [batchToDelete, setBatchToDelete] = useState<AdminEventBatchRow | null>(null);
@@ -55,7 +62,9 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
     const eventForm = useForm({
         title: event.title,
         description: event.description ?? '',
-        status: event.status,
+        event_classification_id: event.event_classification_id ?? ('' as string | number),
+        publish_start_at: event.publish_start_at ?? '',
+        publish_end_at: event.publish_end_at ?? '',
     });
 
     const batchForm = useForm({ ...emptyBatch });
@@ -80,6 +89,7 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
             max_participants: b.is_unlimited ? '' : (b.max_participants ?? ''),
             unlimited_capacity: b.is_unlimited,
             allow_cross_batch_duplicate: b.allow_cross_batch_duplicate,
+            allow_cross_event_enrollment: b.allow_cross_event_enrollment,
         });
         batchForm.clearErrors();
         setShowBatchModal(true);
@@ -87,6 +97,12 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
 
     const submitEvent = (e: FormEvent) => {
         e.preventDefault();
+        eventForm.transform((d) => ({
+            ...d,
+            event_classification_id: d.event_classification_id || null,
+            publish_start_at: d.publish_start_at || null,
+            publish_end_at: d.publish_end_at || null,
+        }));
         eventForm.put(`/admin/events/${event.id}`);
     };
 
@@ -103,6 +119,7 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
             max_participants: batchForm.data.unlimited_capacity ? null : Number(batchForm.data.max_participants),
             unlimited_capacity: batchForm.data.unlimited_capacity,
             allow_cross_batch_duplicate: batchForm.data.allow_cross_batch_duplicate,
+            allow_cross_event_enrollment: batchForm.data.allow_cross_event_enrollment,
         };
 
         const opts = {
@@ -161,16 +178,39 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
                     />
                 </div>
                 <div>
-                    <label className="block font-semibold text-gray-700 mb-1">Status</label>
+                    <label className="block font-semibold text-gray-700 mb-1">Klasifikasi event</label>
                     <select
-                        value={eventForm.data.status}
-                        onChange={(e) => eventForm.setData('status', e.target.value as typeof eventForm.data.status)}
+                        value={eventForm.data.event_classification_id}
+                        onChange={(e) => eventForm.setData('event_classification_id', e.target.value)}
                         className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary focus:outline-none"
                     >
-                        <option value="draft">Draft</option>
-                        <option value="published">Dipublikasikan</option>
-                        <option value="closed">Ditutup</option>
+                        <option value="">— Pilih klasifikasi —</option>
+                        {classifications.map((c) => (
+                            <option key={c.id} value={c.id}>
+                                {c.name}
+                            </option>
+                        ))}
                     </select>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Publish mulai</label>
+                        <input
+                            type="datetime-local"
+                            value={eventForm.data.publish_start_at}
+                            onChange={(e) => eventForm.setData('publish_start_at', e.target.value)}
+                            className="w-full border border-gray-300 rounded-lg px-4 py-2"
+                        />
+                    </div>
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Publish sampai</label>
+                        <input
+                            type="datetime-local"
+                            value={eventForm.data.publish_end_at}
+                            onChange={(e) => eventForm.setData('publish_end_at', e.target.value)}
+                            className="w-full border border-gray-300 rounded-lg px-4 py-2"
+                        />
+                    </div>
                 </div>
                 <button
                     type="submit"
@@ -193,9 +233,10 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
                     </button>
                 </div>
 
-                {batches.length === 0 ? (
+                {batchRows.length === 0 ? (
                     <p className="text-gray-600">Belum ada batch. Tambahkan kelas dengan jadwal dan materi.</p>
                 ) : (
+                    <>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead className="bg-gray-50">
@@ -209,7 +250,7 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {batches.map((b) => (
+                                {batchRows.map((b) => (
                                     <tr key={b.id} className="border-t border-gray-100">
                                         <td className="px-3 py-2 font-medium">{b.name}</td>
                                         <td className="px-3 py-2 text-gray-600">{b.specialty || '—'}</td>
@@ -249,6 +290,8 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
                             </tbody>
                         </table>
                     </div>
+                    <Pagination paginator={batches} />
+                    </>
                 )}
             </div>
 
@@ -367,6 +410,18 @@ export default function AdminEventsEdit({ event, batches = [] }: EditProps) {
                                 />
                                 <span className="text-sm text-gray-700">
                                     Izinkan peserta yang sudah terdaftar di batch lain (event yang sama) mendaftar di batch ini
+                                </span>
+                            </label>
+                        </div>
+                        <div className="md:col-span-2">
+                            <label className="inline-flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={batchForm.data.allow_cross_event_enrollment}
+                                    onChange={(e) => batchForm.setData('allow_cross_event_enrollment', e.target.checked)}
+                                />
+                                <span className="text-sm text-gray-700">
+                                    Izinkan peserta yang masih terdaftar di event lain mendaftar di batch ini
                                 </span>
                             </label>
                         </div>

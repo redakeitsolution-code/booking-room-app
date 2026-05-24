@@ -18,6 +18,7 @@ class EventBatchController extends Controller
         $data['start_time'] = $data['start_time'].':00';
         $data['end_time'] = $data['end_time'].':00';
         $data['allow_cross_batch_duplicate'] = $request->boolean('allow_cross_batch_duplicate');
+        $data['allow_cross_event_enrollment'] = $request->boolean('allow_cross_event_enrollment');
 
         $event->batches()->create($data);
 
@@ -31,6 +32,7 @@ class EventBatchController extends Controller
         $data['start_time'] = $data['start_time'].':00';
         $data['end_time'] = $data['end_time'].':00';
         $data['allow_cross_batch_duplicate'] = $request->boolean('allow_cross_batch_duplicate');
+        $data['allow_cross_event_enrollment'] = $request->boolean('allow_cross_event_enrollment');
 
         $batch->update($data);
 

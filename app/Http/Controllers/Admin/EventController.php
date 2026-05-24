@@ -7,8 +7,11 @@ use App\Http\Requests\Admin\StoreEventRequest;
 use App\Http\Requests\Admin\UpdateEventRequest;
 use App\Models\Event;
 use App\Models\EventBatch;
+use App\Models\EventClassification;
+use App\Models\EventEnrollment;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,10 +20,12 @@ class EventController extends Controller
     public function index(): Response
     {
         $events = Event::query()
+            ->with('classification')
             ->withCount('batches')
             ->orderByDesc('created_at')
-            ->get()
-            ->map(fn (Event $e) => $this->serializeEventSummary($e));
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Event $e) => $this->serializeEventSummary($e));
 
         return Inertia::render('Admin/Events/Index', [
             'events' => $events,
@@ -29,7 +34,9 @@ class EventController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('Admin/Events/Create');
+        return Inertia::render('Admin/Events/Create', [
+            'classifications' => $this->classificationOptions(),
+        ]);
     }
 
     public function store(StoreEventRequest $request): RedirectResponse
@@ -39,17 +46,20 @@ class EventController extends Controller
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil dibuat.');
     }
 
-    public function edit(Event $event): Response
+    public function edit(Event $event, Request $request): Response
     {
         $batches = $event->batches()
             ->orderBy('session_date')
             ->orderBy('start_time')
             ->withCount(['enrollments as confirmed_count' => fn ($q) => $q->where('status', 'confirmed')])
-            ->get();
+            ->paginate(15, ['*'], 'batch_page')
+            ->withQueryString()
+            ->through(fn (EventBatch $b) => $this->serializeBatch($b));
 
         return Inertia::render('Admin/Events/Edit', [
             'event' => $this->serializeEvent($event),
-            'batches' => $batches->map(fn (EventBatch $b) => $this->serializeBatch($b)),
+            'batches' => $batches,
+            'classifications' => $this->classificationOptions(),
         ]);
     }
 
@@ -67,7 +77,7 @@ class EventController extends Controller
         return redirect()->route('admin.events.index')->with('success', 'Event dihapus.');
     }
 
-    public function participants(Event $event, \Illuminate\Http\Request $request): Response
+    public function participants(Event $event, Request $request): Response
     {
         $tab = $request->query('tab', 'upcoming');
         if (! in_array($tab, ['upcoming', 'past'], true)) {
@@ -76,45 +86,61 @@ class EventController extends Controller
 
         $now = Carbon::now();
 
-        $enrollments = $event->batches()
-            ->with(['enrollments.user'])
-            ->withCount(['enrollments as confirmed_count' => fn ($q) => $q->where('status', 'confirmed')])
-            ->orderBy('session_date')
-            ->orderBy('start_time')
+        $batchIds = $event->batches()
             ->get()
-            ->flatMap(function (EventBatch $batch) use ($now, $tab) {
-                $sessionEnd = $batch->sessionEndsAt();
-                $isPast = $sessionEnd->lt($now);
-                if ($tab === 'upcoming' && $isPast) {
-                    return [];
-                }
-                if ($tab === 'past' && ! $isPast) {
-                    return [];
-                }
+            ->filter(function (EventBatch $batch) use ($now, $tab) {
+                $isPast = $batch->sessionEndsAt()->lt($now);
 
-                return $batch->enrollments
-                    ->whereIn('status', ['confirmed', 'waitlisted'])
-                    ->map(function ($enrollment) use ($batch) {
-                        return [
-                            'id' => $enrollment->id,
-                            'status' => $enrollment->status,
-                            'user' => [
-                                'id' => $enrollment->user->id,
-                                'name' => $enrollment->user->name,
-                                'email' => $enrollment->user->email,
-                                'personal_number' => $enrollment->user->personal_number ?? null,
-                            ],
-                            'batch' => $this->serializeBatch($batch),
-                        ];
-                    });
+                return $tab === 'past' ? $isPast : ! $isPast;
             })
-            ->values();
+            ->pluck('id');
+
+        $enrollments = EventEnrollment::query()
+            ->whereIn('event_batch_id', $batchIds)
+            ->whereIn('status', ['confirmed', 'waitlisted'])
+            ->with([
+                'user',
+                'batch' => fn ($q) => $q->withCount([
+                    'enrollments as confirmed_count' => fn ($eq) => $eq->where('status', 'confirmed'),
+                ]),
+            ])
+            ->join('event_batches', 'event_enrollments.event_batch_id', '=', 'event_batches.id')
+            ->orderBy('event_batches.session_date')
+            ->orderBy('event_batches.start_time')
+            ->select('event_enrollments.*')
+            ->paginate(15)
+            ->withQueryString()
+            ->through(function (EventEnrollment $enrollment) {
+                $batch = $enrollment->batch;
+
+                return [
+                    'id' => $enrollment->id,
+                    'status' => $enrollment->status,
+                    'user' => [
+                        'id' => $enrollment->user->id,
+                        'name' => $enrollment->user->name,
+                        'email' => $enrollment->user->email,
+                        'personal_number' => $enrollment->user->personal_number ?? null,
+                    ],
+                    'batch' => $this->serializeBatch($batch),
+                ];
+            });
 
         return Inertia::render('Admin/Events/Participants', [
             'event' => $this->serializeEventSummary($event),
             'tab' => $tab,
             'enrollments' => $enrollments,
         ]);
+    }
+
+    protected function classificationOptions(): array
+    {
+        return EventClassification::query()
+            ->active()
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (EventClassification $c) => ['id' => $c->id, 'name' => $c->name])
+            ->all();
     }
 
     protected function formatTime(mixed $t): string
@@ -132,7 +158,14 @@ class EventController extends Controller
             'id' => $event->id,
             'title' => $event->title,
             'description' => $event->description,
-            'status' => $event->status,
+            'phase' => $event->displayPhase(),
+            'event_classification_id' => $event->event_classification_id,
+            'classification' => $event->classification ? [
+                'id' => $event->classification->id,
+                'name' => $event->classification->name,
+            ] : null,
+            'publish_start_at' => $event->publish_start_at?->toIso8601String(),
+            'publish_end_at' => $event->publish_end_at?->toIso8601String(),
             'batches_count' => $event->batches_count ?? $event->batches()->count(),
             'created_at' => $event->created_at?->toIso8601String(),
         ];
@@ -140,11 +173,20 @@ class EventController extends Controller
 
     protected function serializeEvent(Event $event): array
     {
+        $event->loadMissing('classification');
+
         return [
             'id' => $event->id,
             'title' => $event->title,
             'description' => $event->description,
-            'status' => $event->status,
+            'phase' => $event->displayPhase(),
+            'event_classification_id' => $event->event_classification_id,
+            'classification' => $event->classification ? [
+                'id' => $event->classification->id,
+                'name' => $event->classification->name,
+            ] : null,
+            'publish_start_at' => $event->publish_start_at?->format('Y-m-d\TH:i'),
+            'publish_end_at' => $event->publish_end_at?->format('Y-m-d\TH:i'),
         ];
     }
 
@@ -164,6 +206,7 @@ class EventController extends Controller
             'material' => $batch->material,
             'max_participants' => $batch->max_participants,
             'allow_cross_batch_duplicate' => $batch->allow_cross_batch_duplicate,
+            'allow_cross_event_enrollment' => $batch->allow_cross_event_enrollment,
             'confirmed_count' => $confirmed,
             'remaining_slots' => $batch->isUnlimitedCapacity()
                 ? null

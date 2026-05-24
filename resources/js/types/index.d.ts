@@ -4,6 +4,7 @@ export interface User {
     email?: string;
     personal_number?: string;
     role: 'admin' | 'user';
+    events_access?: 'none' | 'view' | 'participate' | 'manage';
 }
 
 export interface Room {
@@ -78,6 +79,28 @@ export interface Stats {
     my_bookings?: number;
     confirmed_bookings?: number;
     today_bookings?: number;
+}
+
+export interface PaginationLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    links: PaginationLink[];
+    first_page_url: string | null;
+    last_page_url: string | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+    path?: string;
 }
 
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {

@@ -17,7 +17,7 @@ Route::middleware('guest')->group(function () {
 // Logout and Panel Switch - Only accessible when authenticated
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [\App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
-    
+
     // Panel Switch (only for admin)
     Route::post('/switch-to-admin', [\App\Http\Controllers\PanelSwitchController::class, 'switchToAdmin'])->name('switch.to.admin');
     Route::post('/switch-to-user', [\App\Http\Controllers\PanelSwitchController::class, 'switchToUser'])->name('switch.to.user');
@@ -38,13 +38,20 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/calendar', [\App\Http\Controllers\User\CalendarController::class, 'index'])->name('user.calendar');
 
+    Route::get('/report', [\App\Http\Controllers\User\ReportController::class, 'index'])->name('user.report');
+});
+
+// User Events Routes
+Route::middleware(['auth', 'events.access:view'])->group(function () {
     Route::get('/events', [\App\Http\Controllers\User\EventController::class, 'index'])->name('user.events.index');
     Route::get('/events/history', [\App\Http\Controllers\User\EventController::class, 'history'])->name('user.events.history');
+    Route::get('/events/calendar', [\App\Http\Controllers\User\EventCalendarController::class, 'index'])->name('user.events.calendar');
     Route::get('/events/{event}', [\App\Http\Controllers\User\EventController::class, 'show'])->name('user.events.show');
+});
+
+Route::middleware(['auth', 'events.access:participate'])->group(function () {
     Route::post('/event-batches/{batch}/enroll', [\App\Http\Controllers\User\EventEnrollmentController::class, 'enroll'])->name('user.event-batches.enroll');
     Route::post('/event-batches/{batch}/cancel-enrollment', [\App\Http\Controllers\User\EventEnrollmentController::class, 'cancel'])->name('user.event-batches.cancel-enrollment');
-
-    Route::get('/report', [\App\Http\Controllers\User\ReportController::class, 'index'])->name('user.report');
 });
 
 // Admin Routes - Protected by auth and admin middleware
@@ -75,9 +82,17 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
 
     // Booking Management Routes
     Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\Admin\BookingController::class, 'cancel'])->name('admin.bookings.cancel');
+});
 
-    // Events (program + batch + peserta)
+// Events management - admin OR users with events_access=manage
+Route::middleware(['auth', 'events.manage'])->prefix('admin')->group(function () {
+    Route::get('/event-classifications', [\App\Http\Controllers\Admin\EventClassificationController::class, 'index'])->name('admin.event-classifications.index');
+    Route::post('/event-classifications', [\App\Http\Controllers\Admin\EventClassificationController::class, 'store'])->name('admin.event-classifications.store');
+    Route::put('/event-classifications/{eventClassification}', [\App\Http\Controllers\Admin\EventClassificationController::class, 'update'])->name('admin.event-classifications.update');
+    Route::delete('/event-classifications/{eventClassification}', [\App\Http\Controllers\Admin\EventClassificationController::class, 'destroy'])->name('admin.event-classifications.destroy');
+
     Route::get('/events', [\App\Http\Controllers\Admin\EventController::class, 'index'])->name('admin.events.index');
+    Route::get('/events/calendar', [\App\Http\Controllers\Admin\EventCalendarController::class, 'index'])->name('admin.events.calendar');
     Route::get('/events/create', [\App\Http\Controllers\Admin\EventController::class, 'create'])->name('admin.events.create');
     Route::post('/events', [\App\Http\Controllers\Admin\EventController::class, 'store'])->name('admin.events.store');
     Route::get('/events/{event}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('admin.events.edit');
