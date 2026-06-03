@@ -130,11 +130,9 @@ export default function AdminEventsParticipants({ event, tab, enrollments }: Par
                                             </div>
                                         </td>
                                         <td className="px-4 py-3">
-                                            {row.status === 'confirmed' ? (
-                                                <span className="text-secondary font-medium">Terkonfirmasi</span>
-                                            ) : (
-                                                <span className="text-warning font-medium">Menunggu</span>
-                                            )}
+                                            <span className="text-secondary font-medium">
+                                                {row.status === 'confirmed' ? 'Terkonfirmasi' : row.status}
+                                            </span>
                                         </td>
                                         <td className="px-4 py-3 text-right">
                                             {tab === 'upcoming' && (
@@ -162,7 +160,7 @@ export default function AdminEventsParticipants({ event, tab, enrollments }: Par
                 title="Batalkan pendaftaran peserta"
                 message={
                     enrollmentToCancel
-                        ? `Batalkan pendaftaran ${enrollmentToCancel.userName} dari kelas "${enrollmentToCancel.batchName}"?\n\nTindakan ini dapat mempromosikan peserta daftar tunggu jika kuota terbatas.`
+                        ? `Batalkan pendaftaran ${enrollmentToCancel.userName} dari kelas "${enrollmentToCancel.batchName}"?`
                         : ''
                 }
                 confirmText="Ya, batalkan"

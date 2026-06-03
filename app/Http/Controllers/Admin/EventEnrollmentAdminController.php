@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EventEnrollment;
-use App\Services\EventEnrollmentService;
 use Illuminate\Http\RedirectResponse;
 
 class EventEnrollmentAdminController extends Controller
@@ -18,8 +17,6 @@ class EventEnrollmentAdminController extends Controller
         }
 
         $eventEnrollment->update(['status' => 'cancelled']);
-
-        app(EventEnrollmentService::class)->promoteWaitlistForBatch($eventEnrollment->batch);
 
         return redirect()->back()->with('success', 'Pendaftaran peserta dibatalkan.');
     }

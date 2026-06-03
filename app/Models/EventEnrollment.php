@@ -28,11 +28,11 @@ class EventEnrollment extends Model
 
     public function scopeActive($query)
     {
-        return $query->whereIn('status', ['confirmed', 'waitlisted']);
+        return $query->where('status', 'confirmed');
     }
 
     public function isActive(): bool
     {
-        return in_array($this->status, ['confirmed', 'waitlisted'], true);
+        return $this->status === 'confirmed';
     }
 }

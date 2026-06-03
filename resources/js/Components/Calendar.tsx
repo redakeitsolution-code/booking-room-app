@@ -78,9 +78,6 @@ export default function Calendar({
             }
             return 'bg-primary';
         }
-        if (item.enrollment_status === 'waitlisted') {
-            return 'bg-warning';
-        }
         return 'bg-indigo-600';
     };
 

@@ -107,14 +107,8 @@ export default function UserEventsIndex({ myUpcoming = [], availableEvents = [],
                                         {row.batch.end_time}
                                     </p>
                                 </div>
-                                <span
-                                    className={`text-sm font-semibold px-3 py-1 rounded-lg shrink-0 ${
-                                        row.status === 'confirmed'
-                                            ? 'bg-green-100 text-secondary'
-                                            : 'bg-yellow-100 text-warning'
-                                    }`}
-                                >
-                                    {row.status === 'confirmed' ? 'Terkonfirmasi' : 'Daftar tunggu'}
+                                <span className="text-sm font-semibold px-3 py-1 rounded-lg shrink-0 bg-green-100 text-secondary">
+                                    Terkonfirmasi
                                 </span>
                             </div>
                         ))}

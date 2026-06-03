@@ -21,6 +21,8 @@ interface BatchRow {
     is_unlimited: boolean;
     my_enrollment_status?: string | null;
     is_past?: boolean;
+    can_enroll?: boolean;
+    enroll_block_reason?: string | null;
 }
 
 interface ShowProps extends PageProps {
@@ -74,7 +76,36 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
         setBatchToCancel(null);
     };
 
-    const active = (s?: string | null) => s === 'confirmed' || s === 'waitlisted';
+    const active = (s?: string | null) => s === 'confirmed';
+
+    const enrollBlockReason = (b: BatchRow): string | null => {
+        if (active(b.my_enrollment_status)) {
+            return null;
+        }
+        if (b.enroll_block_reason) {
+            return b.enroll_block_reason;
+        }
+        if (!canEnroll) {
+            return 'Anda tidak memiliki izin untuk mendaftar event.';
+        }
+        if (!event.enrollment_open) {
+            return 'Pendaftaran belum dibuka atau sudah ditutup untuk event ini.';
+        }
+        if (b.is_past) {
+            return 'Sesi kelas ini sudah lewat.';
+        }
+        if (!b.is_unlimited && b.remaining_slots !== null && b.remaining_slots <= 0) {
+            return 'Kuota kelas ini sudah penuh.';
+        }
+        return null;
+    };
+
+    const mayEnroll = (b: BatchRow) =>
+        canEnroll &&
+        event.enrollment_open &&
+        !b.is_past &&
+        !active(b.my_enrollment_status) &&
+        (b.can_enroll ?? true);
 
     return (
         <UserLayout>
@@ -100,7 +131,11 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
             </div>
 
             <div className="space-y-4">
-                {batches.map((b) => (
+                {batches.map((b) => {
+                    const blockReason = enrollBlockReason(b);
+                    const enrolled = active(b.my_enrollment_status);
+
+                    return (
                     <div key={b.id} className="bg-white rounded-xl shadow-custom p-5 border border-gray-100">
                         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                             <div className="flex-1">
@@ -130,18 +165,20 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                                         </span>
                                     )}
                                 </p>
+                                {blockReason && !enrolled && (
+                                    <p
+                                        className="text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3"
+                                        role="status"
+                                    >
+                                        {blockReason}
+                                    </p>
+                                )}
                             </div>
-                            <div className="flex flex-col items-stretch gap-2 min-w-[160px]">
-                                {active(b.my_enrollment_status) ? (
+                            <div className="flex flex-col items-stretch gap-2 min-w-[180px]">
+                                {enrolled ? (
                                     <>
-                                        <span
-                                            className={`text-center text-sm font-semibold px-3 py-2 rounded-lg ${
-                                                b.my_enrollment_status === 'confirmed'
-                                                    ? 'bg-green-100 text-secondary'
-                                                    : 'bg-yellow-100 text-warning'
-                                            }`}
-                                        >
-                                            {b.my_enrollment_status === 'confirmed' ? 'Terkonfirmasi' : 'Daftar tunggu'}
+                                        <span className="text-center text-sm font-semibold px-3 py-2 rounded-lg bg-green-100 text-secondary">
+                                            Terkonfirmasi
                                         </span>
                                         {canEnroll && (
                                             <button
@@ -153,7 +190,7 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                                             </button>
                                         )}
                                     </>
-                                ) : canEnroll && event.enrollment_open && !b.is_past ? (
+                                ) : mayEnroll(b) ? (
                                     <button
                                         type="button"
                                         onClick={() => openEnrollConfirm(b)}
@@ -162,12 +199,22 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                                         Daftar
                                     </button>
                                 ) : (
-                                    <span className="text-center text-sm text-gray-500 py-2">Tidak dapat mendaftar</span>
+                                    <>
+                                        <button
+                                            type="button"
+                                            disabled
+                                            className="bg-gray-300 text-gray-500 font-semibold py-2.5 rounded-lg cursor-not-allowed opacity-80"
+                                            aria-disabled="true"
+                                        >
+                                            Daftar
+                                        </button>
+                                    </>
                                 )}
                             </div>
                         </div>
                     </div>
-                ))}
+                    );
+                })}
             </div>
 
             <ConfirmDialog
@@ -193,7 +240,7 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                 title="Batalkan pendaftaran"
                 message={
                     batchToCancel
-                        ? `Batalkan pendaftaran di kelas "${batchToCancel.name}"?\n\nSlot dapat diberikan ke peserta daftar tunggu lain jika ada.`
+                        ? `Batalkan pendaftaran di kelas "${batchToCancel.name}"?`
                         : ''
                 }
                 confirmText="Ya, batalkan"

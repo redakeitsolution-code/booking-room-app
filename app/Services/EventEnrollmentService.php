@@ -5,11 +5,70 @@ namespace App\Services;
 use App\Models\EventBatch;
 use App\Models\EventEnrollment;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class EventEnrollmentService
 {
+    /**
+     * Cek apakah user boleh mendaftar ke batch (tanpa menulis ke DB).
+     *
+     * @param  iterable<int, EventEnrollment>  $activeEnrollments  Pendaftaran aktif user (confirmed), batch.event ter-load jika perlu cross-event.
+     * @return array{can_enroll: bool, reason: ?string}
+     */
+    public function enrollEligibility(
+        User $user,
+        EventBatch $batch,
+        ?EventEnrollment $enrollmentOnBatch,
+        iterable $activeEnrollments,
+        ?int $confirmedCount = null,
+    ): array {
+        $event = $batch->relationLoaded('event') ? $batch->event : $batch->event()->first();
+
+        if (! $event->isEnrollmentOpen()) {
+            return ['can_enroll' => false, 'reason' => 'Event tidak tersedia untuk pendaftaran.'];
+        }
+
+        if (! $user->canEnrollEvents()) {
+            return ['can_enroll' => false, 'reason' => 'Anda tidak memiliki izin untuk mendaftar event.'];
+        }
+
+        if ($batch->sessionEndsAt()->isPast()) {
+            return ['can_enroll' => false, 'reason' => 'Sesi kelas ini sudah lewat.'];
+        }
+
+        if ($enrollmentOnBatch && $enrollmentOnBatch->isActive()) {
+            return ['can_enroll' => false, 'reason' => null];
+        }
+
+        $active = collect($activeEnrollments);
+
+        $otherActiveSameEvent = $active->contains(
+            fn (EventEnrollment $e) => $e->event_batch_id !== $batch->id
+                && $e->batch->event_id === $batch->event_id
+        );
+
+        if ($otherActiveSameEvent && ! $batch->allow_cross_batch_duplicate) {
+            return ['can_enroll' => false, 'reason' => 'Anda sudah terdaftar pada batch lain di event ini.'];
+        }
+
+        $otherEventActive = $active->contains(
+            fn (EventEnrollment $e) => $e->batch->event_id !== $batch->event_id
+        );
+
+        if ($otherEventActive && ! $batch->allow_cross_event_enrollment) {
+            return ['can_enroll' => false, 'reason' => 'Anda masih terdaftar di event lain.'];
+        }
+
+        if (! $batch->isUnlimitedCapacity()) {
+            $count = $confirmedCount ?? $batch->confirmedEnrollments()->count();
+            if ($count >= (int) $batch->max_participants) {
+                return ['can_enroll' => false, 'reason' => 'Kuota kelas ini sudah penuh.'];
+            }
+        }
+
+        return ['can_enroll' => true, 'reason' => null];
+    }
+
     /**
      * @return array{ok: true, status: string, message: string}|array{ok: false, message: string}
      */
@@ -19,69 +78,52 @@ class EventEnrollmentService
             /** @var EventBatch $batch */
             $batch = EventBatch::query()->lockForUpdate()->with('event')->findOrFail($batch->id);
 
-            if (! $batch->event->isEnrollmentOpen()) {
-                return ['ok' => false, 'message' => 'Event tidak tersedia untuk pendaftaran.'];
-            }
-
-            if (! $user->canEnrollEvents()) {
-                return ['ok' => false, 'message' => 'Anda tidak memiliki izin untuk mendaftar event.'];
-            }
-
-            $sessionEnd = $batch->sessionEndsAt();
-            if ($sessionEnd->isPast()) {
-                return ['ok' => false, 'message' => 'Sesi kelas ini sudah lewat.'];
-            }
-
             $existing = EventEnrollment::query()
                 ->where('event_batch_id', $batch->id)
                 ->where('user_id', $user->id)
                 ->first();
 
-            if ($existing && $existing->isActive()) {
-                return ['ok' => false, 'message' => 'Anda sudah terdaftar di batch ini.'];
-            }
-
-            $otherActiveSameEvent = EventEnrollment::query()
-                ->where('user_id', $user->id)
-                ->where('event_batch_id', '!=', $batch->id)
-                ->active()
-                ->whereHas('batch', fn ($q) => $q->where('event_id', $batch->event_id))
-                ->exists();
-
-            if ($otherActiveSameEvent && ! $batch->allow_cross_batch_duplicate) {
-                return ['ok' => false, 'message' => 'Anda sudah terdaftar pada batch lain di event ini.'];
-            }
-
-            $otherEventActive = EventEnrollment::query()
+            $activeEnrollments = EventEnrollment::query()
                 ->where('user_id', $user->id)
                 ->active()
-                ->whereHas('batch', fn ($q) => $q->where('event_id', '!=', $batch->event_id))
-                ->exists();
-
-            if ($otherEventActive && ! $batch->allow_cross_event_enrollment) {
-                return ['ok' => false, 'message' => 'Anda masih terdaftar di event lain.'];
-            }
+                ->with('batch')
+                ->get();
 
             $confirmedCount = $batch->confirmedEnrollments()->count();
-            $hasCapacity = $batch->isUnlimitedCapacity() || $confirmedCount < (int) $batch->max_participants;
-            $newStatus = $hasCapacity ? 'confirmed' : 'waitlisted';
+
+            $eligibility = $this->enrollEligibility(
+                $user,
+                $batch,
+                $existing,
+                $activeEnrollments,
+                $confirmedCount,
+            );
+
+            if (! $eligibility['can_enroll']) {
+                if ($existing && $existing->isActive()) {
+                    return ['ok' => false, 'message' => 'Anda sudah terdaftar di batch ini.'];
+                }
+
+                return [
+                    'ok' => false,
+                    'message' => $eligibility['reason'] ?? 'Tidak dapat mendaftar.',
+                ];
+            }
 
             if ($existing) {
-                $existing->update(['status' => $newStatus]);
+                $existing->update(['status' => 'confirmed']);
             } else {
                 EventEnrollment::create([
                     'event_batch_id' => $batch->id,
                     'user_id' => $user->id,
-                    'status' => $newStatus,
+                    'status' => 'confirmed',
                 ]);
             }
 
             return [
                 'ok' => true,
-                'status' => $newStatus,
-                'message' => $newStatus === 'confirmed'
-                    ? 'Pendaftaran berhasil dikonfirmasi.'
-                    : 'Kuota penuh. Anda masuk daftar tunggu.',
+                'status' => 'confirmed',
+                'message' => 'Pendaftaran berhasil dikonfirmasi.',
             ];
         });
     }
@@ -105,42 +147,7 @@ class EventEnrollmentService
 
             $enrollment->update(['status' => 'cancelled']);
 
-            $this->promoteWaitlist($batch);
-
             return ['ok' => true];
         });
-    }
-
-    public function promoteWaitlistForBatch(EventBatch $batch): void
-    {
-        DB::transaction(function () use ($batch) {
-            EventBatch::query()->lockForUpdate()->findOrFail($batch->id);
-            $this->promoteWaitlist($batch);
-        });
-    }
-
-    protected function promoteWaitlist(EventBatch $batch): void
-    {
-        if ($batch->isUnlimitedCapacity()) {
-            return;
-        }
-
-        $limit = (int) $batch->max_participants;
-        $confirmed = $batch->confirmedEnrollments()->count();
-        $slots = $limit - $confirmed;
-        if ($slots <= 0) {
-            return;
-        }
-
-        $waitlisted = EventEnrollment::query()
-            ->where('event_batch_id', $batch->id)
-            ->where('status', 'waitlisted')
-            ->orderBy('id')
-            ->limit($slots)
-            ->get();
-
-        foreach ($waitlisted as $row) {
-            $row->update(['status' => 'confirmed']);
-        }
     }
 }

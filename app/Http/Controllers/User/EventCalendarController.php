@@ -17,7 +17,7 @@ class EventCalendarController extends Controller
 
         $eventItems = EventEnrollment::query()
             ->where('user_id', $userId)
-            ->whereIn('status', ['confirmed', 'waitlisted'])
+            ->where('status', 'confirmed')
             ->with(['batch.event.classification'])
             ->get()
             ->filter(fn (EventEnrollment $e) => $e->batch->event->isVisibleToUsers())

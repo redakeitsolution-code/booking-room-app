@@ -97,7 +97,7 @@ class EventController extends Controller
 
         $enrollments = EventEnrollment::query()
             ->whereIn('event_batch_id', $batchIds)
-            ->whereIn('status', ['confirmed', 'waitlisted'])
+            ->where('status', 'confirmed')
             ->with([
                 'user',
                 'batch' => fn ($q) => $q->withCount([

@@ -43,10 +43,6 @@ export default function UserEventsCalendar({ calendarItems = [], canEnroll = tru
                         <span className="text-sm text-gray-600">Kelas terdaftar</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <div className="w-4 h-4 bg-warning rounded"></div>
-                        <span className="text-sm text-gray-600">Daftar tunggu</span>
-                    </div>
-                    <div className="flex items-center gap-2">
                         <div className="w-4 h-4 bg-gray-400 rounded"></div>
                         <span className="text-sm text-gray-600">Event tersedia (belum terdaftar)</span>
                     </div>
@@ -82,7 +78,7 @@ export default function UserEventsCalendar({ calendarItems = [], canEnroll = tru
                         {selectedItem.enrollment_status && (
                             <p className="text-sm">
                                 <span className="font-semibold">Status: </span>
-                                {selectedItem.enrollment_status === 'confirmed' ? 'Terkonfirmasi' : 'Daftar tunggu'}
+                                Terkonfirmasi
                             </p>
                         )}
                         {selectedItem.event_id && (

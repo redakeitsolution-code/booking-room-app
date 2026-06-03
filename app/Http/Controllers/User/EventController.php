@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventBatch;
 use App\Models\EventEnrollment;
+use App\Services\EventEnrollmentService;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,7 +19,7 @@ class EventController extends Controller
 
         $myUpcoming = EventEnrollment::query()
             ->where('user_id', $userId)
-            ->whereIn('status', ['confirmed', 'waitlisted'])
+            ->where('status', 'confirmed')
             ->with(['batch.event.classification'])
             ->get()
             ->map(function ($enrollment) {
@@ -88,13 +89,14 @@ class EventController extends Controller
         ]);
     }
 
-    public function show(Event $event): Response
+    public function show(Event $event, EventEnrollmentService $enrollmentService): Response
     {
         if (! $event->isVisibleToUsers()) {
             abort(404);
         }
 
-        $userId = Auth::id();
+        $user = Auth::user();
+        $userId = $user->id;
 
         $batchIds = $event->batches()->pluck('id');
         $enrollmentByBatch = EventEnrollment::query()
@@ -103,6 +105,12 @@ class EventController extends Controller
             ->get()
             ->keyBy('event_batch_id');
 
+        $activeEnrollments = EventEnrollment::query()
+            ->where('user_id', $userId)
+            ->active()
+            ->with('batch')
+            ->get();
+
         $event->load('classification');
 
         $batches = $event->batches()
@@ -110,9 +118,18 @@ class EventController extends Controller
             ->orderBy('start_time')
             ->withCount(['enrollments as confirmed_count' => fn ($q) => $q->where('status', 'confirmed')])
             ->get()
-            ->map(function (EventBatch $batch) use ($enrollmentByBatch) {
+            ->map(function (EventBatch $batch) use ($enrollmentByBatch, $activeEnrollments, $enrollmentService, $user, $event) {
                 $confirmed = (int) $batch->confirmed_count;
                 $enrollment = $enrollmentByBatch->get($batch->id);
+                $batch->setRelation('event', $event);
+
+                $eligibility = $enrollmentService->enrollEligibility(
+                    $user,
+                    $batch,
+                    $enrollment,
+                    $activeEnrollments,
+                    $confirmed,
+                );
 
                 return [
                     'id' => $batch->id,
@@ -132,6 +149,8 @@ class EventController extends Controller
                     'is_unlimited' => $batch->isUnlimitedCapacity(),
                     'my_enrollment_status' => $enrollment?->status,
                     'is_past' => $batch->sessionEndsAt()->isPast(),
+                    'can_enroll' => $eligibility['can_enroll'],
+                    'enroll_block_reason' => $eligibility['reason'],
                 ];
             });
 
@@ -158,7 +177,7 @@ class EventController extends Controller
 
         $rows = EventEnrollment::query()
             ->where('user_id', $userId)
-            ->whereIn('status', ['confirmed', 'waitlisted'])
+            ->where('status', 'confirmed')
             ->with(['batch.event.classification'])
             ->get();
 
