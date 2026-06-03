@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { Booking, CalendarItem } from '@/types';
+import { dateToCalendarYmd, toCalendarYmd } from '@/utils/dateFormatter';
 
 interface CalendarProps {
     calendarItems?: CalendarItem[];
@@ -60,10 +61,12 @@ export default function Calendar({
     const getItemsForDate = (date: Date | null) => {
         if (!date) return [];
 
+        const cellYmd = dateToCalendarYmd(date);
+
         return items.filter((item) => {
             const dateStr = item.kind === 'booking' ? item.booking.date : item.date;
-            const bookingDate = new Date(dateStr);
-            return bookingDate.toDateString() === date.toDateString();
+            const itemYmd = toCalendarYmd(dateStr);
+            return itemYmd === cellYmd;
         });
     };
 
@@ -78,7 +81,14 @@ export default function Calendar({
             }
             return 'bg-primary';
         }
-        return 'bg-indigo-600';
+        if (
+            item.is_enrolled === true ||
+            item.enrollment_status === 'confirmed' ||
+            item.enrollment_id != null
+        ) {
+            return 'bg-indigo-600';
+        }
+        return 'bg-gray-400';
     };
 
     const chipLabel = (item: CalendarItem): string => {

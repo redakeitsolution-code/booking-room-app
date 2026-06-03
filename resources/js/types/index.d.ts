@@ -54,7 +54,9 @@ export type CalendarItem =
           kind: 'event';
           calendar_key: string;
           batch_id: number;
+          event_id?: number;
           enrollment_id?: number;
+          is_enrolled?: boolean;
           date: string;
           start_time: string;
           end_time: string;

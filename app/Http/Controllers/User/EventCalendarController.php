@@ -20,7 +20,7 @@ class EventCalendarController extends Controller
             ->where('status', 'confirmed')
             ->with(['batch.event.classification'])
             ->get()
-            ->filter(fn (EventEnrollment $e) => $e->batch->event->isVisibleToUsers())
+            ->filter(fn (EventEnrollment $e) => $e->batch !== null && $e->batch->event !== null)
             ->map(function (EventEnrollment $e) {
                 $b = $e->batch;
                 $ev = $b->event;
@@ -31,6 +31,7 @@ class EventCalendarController extends Controller
                     'batch_id' => $b->id,
                     'event_id' => $ev->id,
                     'enrollment_id' => $e->id,
+                    'is_enrolled' => true,
                     'date' => $b->sessionDateYmd(),
                     'start_time' => substr((string) $b->start_time, 0, 5),
                     'end_time' => substr((string) $b->end_time, 0, 5),
@@ -45,6 +46,8 @@ class EventCalendarController extends Controller
             })
             ->values()
             ->all();
+
+        $enrolledBatchIds = collect($eventItems)->pluck('batch_id')->all();
 
         $visibleBatches = EventBatch::query()
             ->with(['event.classification'])
@@ -67,6 +70,7 @@ class EventCalendarController extends Controller
                     'title' => $b->name,
                     'subtitle' => $ev->title,
                     'enrollment_status' => null,
+                    'is_enrolled' => false,
                     'material' => $b->material,
                     'specialty' => $b->specialty,
                     'classification' => $ev->classification?->name,
@@ -77,9 +81,8 @@ class EventCalendarController extends Controller
             ->values()
             ->all();
 
-        $enrolledKeys = collect($eventItems)->pluck('calendar_key')->all();
         $availableItems = collect($visibleBatches)
-            ->reject(fn ($item) => collect($eventItems)->contains(fn ($e) => $e['batch_id'] === $item['batch_id']))
+            ->reject(fn ($item) => in_array($item['batch_id'], $enrolledBatchIds, true))
             ->values()
             ->all();
 

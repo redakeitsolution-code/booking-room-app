@@ -3,6 +3,23 @@
  * @param dateString - Date string in format YYYY-MM-DD or ISO format
  * @returns Formatted date string in Indonesian format (DD MMMM YYYY)
  */
+/** Ambil YYYY-MM-DD dari string tanggal (hindari geser timezone di kalender). */
+export function toCalendarYmd(dateString: string | null | undefined): string | null {
+    if (!dateString) {
+        return null;
+    }
+    const match = dateString.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return match ? match[0] : null;
+}
+
+/** Format Date lokal ke YYYY-MM-DD. */
+export function dateToCalendarYmd(date: Date): string {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
 export function formatDateIndonesian(dateString: string | null | undefined): string {
     if (!dateString) return '-';
     
