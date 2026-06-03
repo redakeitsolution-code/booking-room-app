@@ -100,9 +100,11 @@ DB_DATABASE=booking_room
 DB_USERNAME=root
 DB_PASSWORD=
 
-# Lalu migrate:
+# Lalu migrate (production: migrate --force, jangan migrate:fresh):
 php artisan migrate
 ```
+
+Lihat [guides/database-production.md](guides/database-production.md) untuk deploy server.
 
 ### 3. Build Assets (Sudah Dilakukan)
 ```bash

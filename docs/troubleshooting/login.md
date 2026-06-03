@@ -177,9 +177,11 @@ Sebelum report issue, pastikan:
 - [ ] No JavaScript errors di console
 - [ ] Network request berhasil (200/302)
 
-## 🔄 Reset Everything
+## 🔄 Reset (tanpa menghapus database)
 
-Jika masih tidak bekerja, reset semua:
+> **PENTING:** Jangan `migrate:fresh` / `migrate:refresh` di server production — semua user & booking akan hilang. Lihat [database-production.md](../guides/database-production.md).
+
+Jika masih tidak bekerja, reset cache & permission saja:
 
 ```bash
 # 1. Clear all caches
@@ -188,14 +190,17 @@ php artisan cache:clear
 php artisan route:clear
 php artisan view:clear
 
-# 2. Fresh migration & seed
-php artisan migrate:fresh --seed
+# 2. Pastikan migrasi up to date (AMAN — tidak menghapus data)
+php artisan migrate --force
 
-# 3. Fix permissions
+# 3. Hanya development / DB kosong: user demo
+# php artisan db:seed --class=UserSeeder
+
+# 4. Fix permissions
 chmod -R 775 storage bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
 
-# 4. Restart server
+# 5. Restart server
 php artisan serve
 ```
 
@@ -242,8 +247,8 @@ Setelah login berhasil:
 ## 🎯 Quick Fix Commands
 
 ```bash
-# One-liner untuk fix semua
-php artisan migrate:fresh --seed && \
+# Aman di production (tidak menghapus user/booking)
+php artisan migrate --force && \
 php artisan config:clear && \
 php artisan cache:clear && \
 php artisan route:clear && \

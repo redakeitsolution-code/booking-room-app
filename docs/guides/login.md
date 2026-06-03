@@ -60,9 +60,12 @@ Role: user
 ```bash
 cd /home/re/www/freelance/booking-room-app
 
-# Fresh migration dengan seed
-php artisan migrate:fresh --seed
+# DB kosong (development saja). JANGAN migrate:fresh di production!
+php artisan migrate
+php artisan db:seed   # opsional: user demo
 ```
+
+> **Production / server live:** hanya `php artisan migrate --force`. Lihat [database-production.md](./database-production.md).
 
 Ini akan membuat:
 - ✅ Admin user dengan password `Secret123`
@@ -364,7 +367,7 @@ return back()->withErrors([
 - ✅ Check email & password benar
 - ✅ Check user exists di database
 - ✅ Check password hash correct
-- ✅ Run: `php artisan migrate:fresh --seed`
+- ✅ Development: `php artisan migrate` + `db:seed` (bukan `migrate:fresh` di server)
 
 ### **Redirect loop:**
 - ✅ Check middleware configuration
@@ -401,7 +404,8 @@ updated_at: timestamp
 
 ### **1. Setup Database:**
 ```bash
-php artisan migrate:fresh --seed
+php artisan migrate
+php artisan db:seed
 ```
 
 ### **2. Start Server:**

@@ -167,8 +167,9 @@ routes/
 ```bash
 cd /home/re/www/freelance/booking-room-app
 
-# Untuk MySQL/PostgreSQL
-php artisan migrate:fresh --seed
+# DB kosong — development saja (lihat docs/guides/database-production.md)
+php artisan migrate
+php artisan db:seed
 
 # Default credentials:
 # Admin: admin@kantor.com / password

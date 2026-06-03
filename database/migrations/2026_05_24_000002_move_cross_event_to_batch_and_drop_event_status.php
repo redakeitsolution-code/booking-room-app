@@ -9,9 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('event_batches', function (Blueprint $table) {
-            $table->boolean('allow_cross_event_enrollment')->default(false)->after('allow_cross_batch_duplicate');
-        });
+        if (Schema::hasTable('event_batches') && ! Schema::hasColumn('event_batches', 'allow_cross_event_enrollment')) {
+            Schema::table('event_batches', function (Blueprint $table) {
+                $table->boolean('allow_cross_event_enrollment')->default(false)->after('allow_cross_batch_duplicate');
+            });
+        }
 
         if (Schema::hasColumn('events', 'allow_cross_event_enrollment')) {
             $eventIds = DB::table('events')
@@ -37,14 +39,16 @@ return new class extends Migration
                 ->update(['publish_end_at' => now()]);
         }
 
-        Schema::table('events', function (Blueprint $table) {
-            if (Schema::hasColumn('events', 'allow_cross_event_enrollment')) {
-                $table->dropColumn('allow_cross_event_enrollment');
-            }
-            if (Schema::hasColumn('events', 'status')) {
-                $table->dropColumn('status');
-            }
-        });
+        if (Schema::hasTable('events')) {
+            Schema::table('events', function (Blueprint $table) {
+                if (Schema::hasColumn('events', 'allow_cross_event_enrollment')) {
+                    $table->dropColumn('allow_cross_event_enrollment');
+                }
+                if (Schema::hasColumn('events', 'status')) {
+                    $table->dropColumn('status');
+                }
+            });
+        }
     }
 
     public function down(): void
@@ -54,8 +58,10 @@ return new class extends Migration
             $table->boolean('allow_cross_event_enrollment')->default(false)->after('status');
         });
 
-        Schema::table('event_batches', function (Blueprint $table) {
-            $table->dropColumn('allow_cross_event_enrollment');
-        });
+        if (Schema::hasColumn('event_batches', 'allow_cross_event_enrollment')) {
+            Schema::table('event_batches', function (Blueprint $table) {
+                $table->dropColumn('allow_cross_event_enrollment');
+            });
+        }
     }
 };
