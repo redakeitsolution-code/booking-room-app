@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Sidebar from '@/Components/Sidebar';
@@ -13,6 +13,14 @@ export default function UserLayout({ children }: UserLayoutProps) {
     const { flash, panelMode, auth } = usePage<any>().props;
     const [showSuccessToast, setShowSuccessToast] = useState(!!flash?.success);
     const [showErrorToast, setShowErrorToast] = useState(!!flash?.error);
+
+    useEffect(() => {
+        setShowSuccessToast(!!flash?.success);
+    }, [flash?.success]);
+
+    useEffect(() => {
+        setShowErrorToast(!!flash?.error);
+    }, [flash?.error]);
 
     const actualRole = panelMode === 'admin' ? 'admin' : 'user';
     const eventsAccess = auth?.user?.events_access ?? 'participate';
