@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import Navbar from '@/Components/Navbar';
 import Sidebar from '@/Components/Sidebar';
@@ -13,6 +13,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     const { flash, panelMode } = usePage<any>().props;
     const [showSuccessToast, setShowSuccessToast] = useState(!!flash?.success);
     const [showErrorToast, setShowErrorToast] = useState(!!flash?.error);
+
+    useEffect(() => {
+        setShowSuccessToast(!!flash?.success);
+    }, [flash?.success]);
+
+    useEffect(() => {
+        setShowErrorToast(!!flash?.error);
+    }, [flash?.error]);
     
     // Determine actual role based on panel mode
     const actualRole = panelMode === 'user' ? 'user' : 'admin';

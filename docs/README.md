@@ -27,6 +27,8 @@ Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
 | [guides/animations.md](guides/animations.md) | Animasi UI dan transisi |
 | [guides/responsive.md](guides/responsive.md) | Layout responsif (mobile/desktop) |
 | [guides/cache-clear.md](guides/cache-clear.md) | Membersihkan cache Laravel & Vite |
+| [guides/events-user-testing.md](guides/events-user-testing.md) | Panduan menguji modul Events (sisi user, bahasa sederhana) |
+| [guides/reading-documentation.md](guides/reading-documentation.md) | Cara membaca file dokumentasi (VS Code, GitHub, PDF, dll.) |
 
 ## Testing (UAT)
 
@@ -34,6 +36,7 @@ Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
 |---------|-----------|
 | [testing/uat-guide.md](testing/uat-guide.md) | Panduan lengkap User Acceptance Testing |
 | [testing/uat-checklist.md](testing/uat-checklist.md) | Checklist singkat untuk sesi UAT |
+| [testing/uat-events-user.md](testing/uat-events-user.md) | UAT formal modul Events (sisi user, test case TC-EVT-xxx) |
 
 ## Troubleshooting
 

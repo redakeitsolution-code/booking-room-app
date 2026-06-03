@@ -62,6 +62,16 @@
 - [ ] Export CSV berhasil download
 - [ ] CSV berisi 13 kolom data lengkap
 
+#### Events (modul terpisah dari booking)
+Panduan lengkap: [events-user-testing.md](../guides/events-user-testing.md) · UAT formal: [uat-events-user.md](uat-events-user.md)
+
+- [ ] Menu Events tampil (user dengan akses participate/view)
+- [ ] `/events` — kelas mendatang + program tersedia
+- [ ] Detail event — daftar & batalkan batch (participate)
+- [ ] `/events/history` — hanya sesi sudah lewat
+- [ ] `/events/calendar` ≠ `/calendar` (booking saja)
+- [ ] User `view` tidak bisa daftar; user `none` tanpa menu Events
+
 ---
 
 ### 👨‍💼 **ADMIN FEATURES** (30 min)
