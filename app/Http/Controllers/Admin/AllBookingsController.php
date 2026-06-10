@@ -3,32 +3,32 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Concerns\FormatsBookings;
 use App\Models\Booking;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AllBookingsController extends Controller
 {
+    use FormatsBookings;
+
     /**
      * Display a listing of all bookings.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $bookings = Booking::with(['user', 'room', 'additionalItems'])
-            ->orderBy('date', 'desc')
-            ->orderBy('start_time', 'desc')
-            ->get()
-            ->map(function ($booking) {
-                // Format date for display
-                $booking->date = $booking->date->format('Y-m-d');
-                // Ensure time is in H:i format
-                $booking->start_time = date('H:i', strtotime($booking->start_time));
-                $booking->end_time = date('H:i', strtotime($booking->end_time));
-                return $booking;
-            });
+        $bookings = $this->paginatedBookingsQuery(
+            Booking::with(['user', 'room', 'additionalItems']),
+            $request
+        );
 
         return Inertia::render('Admin/AllBookings', [
             'bookings' => $bookings,
+            'filters' => [
+                'status' => $request->query('status', 'all'),
+                'search' => $request->query('search', ''),
+            ],
         ]);
     }
 }

@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Register alias for admin middleware
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'events.access' => \App\Http\Middleware\EnsureEventsAccess::class,
+            'events.manage' => \App\Http\Middleware\EnsureEventsManage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

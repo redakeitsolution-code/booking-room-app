@@ -3,32 +3,32 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Http\Concerns\FormatsBookings;
 use App\Models\Booking;
-use Inertia\Inertia;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ReportController extends Controller
 {
+    use FormatsBookings;
+
     /**
      * Display user report page
      */
-    public function index()
+    public function index(Request $request): Response
     {
         $userId = Auth::id();
 
-        $bookings = Booking::with(['room', 'additionalItems'])
-            ->where('user_id', $userId)
-            ->orderBy('date', 'desc')
-            ->orderBy('start_time', 'desc')
-            ->get()
-            ->map(function ($booking) {
-                // Format date for display
-                $booking->date = $booking->date->format('Y-m-d');
-                // Ensure time is in H:i format
-                $booking->start_time = date('H:i', strtotime($booking->start_time));
-                $booking->end_time = date('H:i', strtotime($booking->end_time));
-                return $booking;
-            });
+        $bookings = $this->filteredBookingsQuery(
+            Booking::where('user_id', $userId),
+            $request
+        )
+            ->with(['room', 'additionalItems'])
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Booking $booking) => $this->formatBookingForDisplay($booking));
 
         $stats = [
             'total_bookings' => Booking::where('user_id', $userId)->count(),
@@ -46,9 +46,11 @@ class ReportController extends Controller
         return Inertia::render('User/Report', [
             'bookings' => $bookings,
             'stats' => $stats,
+            'filters' => [
+                'start_date' => $request->query('start_date', ''),
+                'end_date' => $request->query('end_date', ''),
+                'status' => $request->query('status', 'all'),
+            ],
         ]);
     }
 }
-
-
-

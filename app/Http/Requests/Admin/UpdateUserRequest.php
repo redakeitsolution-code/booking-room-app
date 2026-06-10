@@ -37,6 +37,7 @@ class UpdateUserRequest extends FormRequest
             ],
             'password' => ['nullable', 'confirmed', Password::min(8)],
             'role' => ['required', 'in:admin,user'],
+            'events_access' => ['required_if:role,user', Rule::in(['none', 'view', 'participate', 'manage'])],
         ];
 
         // If role is user, require personal_number

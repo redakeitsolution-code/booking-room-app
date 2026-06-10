@@ -3,32 +3,47 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Concerns\FormatsBookings;
 use App\Models\Booking;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class RemarksController extends Controller
 {
+    use FormatsBookings;
+
     /**
      * Display bookings with additional items (remarks)
      */
-    public function index()
+    public function index(Request $request): Response
     {
-        $bookingsWithRemarks = Booking::with(['room', 'user', 'additional_items'])
-            ->whereHas('additional_items')
+        $filter = $request->query('filter', 'all');
+        if (! in_array($filter, ['all', 'pending', 'prepared'], true)) {
+            $filter = 'all';
+        }
+
+        $query = Booking::with(['room', 'user', 'additionalItems'])
+            ->whereHas('additionalItems');
+
+        if ($filter === 'pending') {
+            $query->whereHas('additionalItems', fn ($q) => $q->where('is_prepared', false));
+        } elseif ($filter === 'prepared') {
+            $query->whereDoesntHave('additionalItems', fn ($q) => $q->where('is_prepared', false));
+        }
+
+        $bookingsWithRemarks = $query
             ->orderBy('date', 'asc')
             ->orderBy('start_time', 'asc')
-            ->get()
-            ->map(function ($booking) {
-                // Format date for display
-                $booking->date = $booking->date->format('Y-m-d');
-                // Ensure time is in H:i format
-                $booking->start_time = date('H:i', strtotime($booking->start_time));
-                $booking->end_time = date('H:i', strtotime($booking->end_time));
-                return $booking;
-            });
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Booking $booking) => $this->formatBookingForDisplay($booking));
 
         return Inertia::render('Admin/Remarks', [
             'bookingsWithRemarks' => $bookingsWithRemarks,
+            'filters' => [
+                'filter' => $filter,
+            ],
         ]);
     }
 
@@ -39,7 +54,7 @@ class RemarksController extends Controller
     {
         try {
             $item->update([
-                'is_prepared' => !$item->is_prepared
+                'is_prepared' => ! $item->is_prepared,
             ]);
 
             return redirect()
@@ -48,10 +63,7 @@ class RemarksController extends Controller
         } catch (\Exception $e) {
             return redirect()
                 ->back()
-                ->with('error', 'Gagal mengupdate status item: ' . $e->getMessage());
+                ->with('error', 'Gagal mengupdate status item: '.$e->getMessage());
         }
     }
 }
-
-
-

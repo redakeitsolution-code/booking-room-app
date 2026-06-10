@@ -10,7 +10,7 @@ use Inertia\Inertia;
 class CalendarController extends Controller
 {
     /**
-     * Display admin calendar
+     * Display admin calendar (bookings only)
      */
     public function index()
     {
@@ -19,13 +19,17 @@ class CalendarController extends Controller
             ->orderBy('start_time', 'asc')
             ->get()
             ->map(function ($booking) {
-                // Format date for display
                 $booking->date = $booking->date->format('Y-m-d');
-                // Ensure time is in H:i format
                 $booking->start_time = date('H:i', strtotime($booking->start_time));
                 $booking->end_time = date('H:i', strtotime($booking->end_time));
+
                 return $booking;
             });
+
+        $calendarItems = $bookings->map(fn ($booking) => [
+            'kind' => 'booking',
+            'booking' => $booking,
+        ])->values()->all();
 
         $rooms = Room::select('id', 'name', 'capacity', 'facilities', 'status')
             ->orderBy('name', 'asc')
@@ -33,10 +37,8 @@ class CalendarController extends Controller
 
         return Inertia::render('Admin/AdminCalendar', [
             'bookings' => $bookings,
+            'calendarItems' => $calendarItems,
             'rooms' => $rooms,
         ]);
     }
 }
-
-
-
