@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import ConfirmDialog from '@/Components/ConfirmDialog';
+import EnrollmentScheduleInfo from '@/Components/EnrollmentScheduleInfo';
+import BatchEnrollmentRules from '@/Components/BatchEnrollmentRules';
 import { PageProps } from '@/types';
 import { Link, router } from '@inertiajs/react';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
@@ -16,6 +18,7 @@ interface BatchRow {
     material: string | null;
     max_participants: number | null;
     allow_cross_batch_duplicate: boolean;
+    allow_cross_event_enrollment: boolean;
     confirmed_count: number;
     remaining_slots: number | null;
     is_unlimited: boolean;
@@ -33,6 +36,8 @@ interface ShowProps extends PageProps {
         phase: string;
         classification: { id: number; name: string } | null;
         enrollment_open: boolean;
+        publish_start_at: string | null;
+        publish_end_at: string | null;
     };
     batches: BatchRow[];
     canEnroll: boolean;
@@ -122,12 +127,12 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                     )}
                 </div>
                 <p className="text-sm font-medium text-gray-600 mt-2">{phaseLabel[event.phase] ?? event.phase}</p>
+                <EnrollmentScheduleInfo
+                    phase={event.phase}
+                    publishStartAt={event.publish_start_at}
+                    publishEndAt={event.publish_end_at}
+                />
                 {event.description && <p className="text-gray-600 mt-3 max-w-3xl">{event.description}</p>}
-                {!event.enrollment_open && (
-                    <p className="text-sm text-warning font-medium mt-2">
-                        Pendaftaran belum dibuka atau sudah ditutup untuk event ini.
-                    </p>
-                )}
             </div>
 
             <div className="space-y-4">
@@ -136,70 +141,74 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                     const enrolled = active(b.my_enrollment_status);
 
                     return (
-                    <div key={b.id} className="bg-white rounded-xl shadow-custom p-5 border border-gray-100">
-                        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-                            <div className="flex-1">
-                                <h3 className="text-xl font-bold text-gray-900">{b.name}</h3>
-                                {b.specialty && <p className="text-secondary font-medium mt-1">{b.specialty}</p>}
-                                <p className="text-gray-700 mt-3">
-                                    {formatDateIndonesian(b.session_date)}
-                                    <span className="text-gray-500">
-                                        {' '}
-                                        · {b.start_time} – {b.end_time} | {b.sessions_count} sesi
-                                    </span>
-                                </p>
-                                {b.material && (
-                                    <p className="text-sm text-gray-600 mt-2">
-                                        <span className="font-semibold">Materi:</span> {b.material}
-                                    </p>
-                                )}
-                                <p className="text-sm text-gray-500 mt-2">
-                                    {b.is_unlimited ? (
-                                        <span>Kuota: tanpa batas ({b.confirmed_count} terdaftar)</span>
-                                    ) : (
-                                        <span>
-                                            Kuota: {b.confirmed_count}/{b.max_participants} terisi
-                                            {b.remaining_slots !== null && b.remaining_slots > 0 && (
-                                                <span className="text-secondary"> · {b.remaining_slots} slot tersisa</span>
-                                            )}
+                        <div key={b.id} className="bg-white rounded-xl shadow-custom p-5 border border-gray-100">
+                            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                                <div className="flex-1">
+                                    <h3 className="text-xl font-bold text-gray-900">{b.name}</h3>
+                                    {b.specialty && <p className="text-secondary font-medium mt-1">{b.specialty}</p>}
+                                    <p className="text-gray-700 mt-3">
+                                        <span className="font-medium">Jadwal kelas:</span>{' '}
+                                        {formatDateIndonesian(b.session_date)}
+                                        <span className="text-gray-500">
+                                            {' '}
+                                            · {b.start_time} – {b.end_time} | {b.sessions_count} sesi
                                         </span>
+                                    </p>
+                                    {b.material && (
+                                        <p className="text-sm text-gray-600 mt-2">
+                                            <span className="font-semibold">Materi:</span> {b.material}
+                                        </p>
                                     )}
-                                </p>
-                                {blockReason && !enrolled && (
-                                    <p
-                                        className="text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3"
-                                        role="status"
-                                    >
-                                        {blockReason}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="flex flex-col items-stretch gap-2 min-w-[180px]">
-                                {enrolled ? (
-                                    <>
-                                        <span className="text-center text-sm font-semibold px-3 py-2 rounded-lg bg-green-100 text-secondary">
-                                            Terkonfirmasi
-                                        </span>
-                                        {canEnroll && (
-                                            <button
-                                                type="button"
-                                                onClick={() => openCancelConfirm(b)}
-                                                className="text-sm text-danger font-semibold border border-danger/30 rounded-lg py-2 hover:bg-red-50"
-                                            >
-                                                Batalkan
-                                            </button>
+                                    <p className="text-sm text-gray-500 mt-2">
+                                        {b.is_unlimited ? (
+                                            <span>Kuota: tanpa batas ({b.confirmed_count} terdaftar)</span>
+                                        ) : (
+                                            <span>
+                                                Kuota: {b.confirmed_count}/{b.max_participants} terisi
+                                                {b.remaining_slots !== null && b.remaining_slots > 0 && (
+                                                    <span className="text-secondary">
+                                                        {' '}
+                                                        · {b.remaining_slots} slot tersisa
+                                                    </span>
+                                                )}
+                                            </span>
                                         )}
-                                    </>
-                                ) : mayEnroll(b) ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => openEnrollConfirm(b)}
-                                        className="bg-primary text-white font-semibold py-2.5 rounded-lg hover:opacity-90"
-                                    >
-                                        Daftar
-                                    </button>
-                                ) : (
-                                    <>
+                                    </p>
+                                    <BatchEnrollmentRules batch={b} />
+                                    {blockReason && !enrolled && (
+                                        <p
+                                            className="text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-3"
+                                            role="status"
+                                        >
+                                            {blockReason}
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="flex flex-col items-stretch gap-2 min-w-[180px]">
+                                    {enrolled ? (
+                                        <>
+                                            <span className="text-center text-sm font-semibold px-3 py-2 rounded-lg bg-green-100 text-secondary">
+                                                Terkonfirmasi
+                                            </span>
+                                            {canEnroll && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openCancelConfirm(b)}
+                                                    className="text-sm text-danger font-semibold border border-danger/30 rounded-lg py-2 hover:bg-red-50"
+                                                >
+                                                    Batalkan
+                                                </button>
+                                            )}
+                                        </>
+                                    ) : mayEnroll(b) ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => openEnrollConfirm(b)}
+                                            className="bg-primary text-white font-semibold py-2.5 rounded-lg hover:opacity-90"
+                                        >
+                                            Daftar
+                                        </button>
+                                    ) : (
                                         <button
                                             type="button"
                                             disabled
@@ -208,11 +217,10 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                                         >
                                             Daftar
                                         </button>
-                                    </>
-                                )}
+                                    )}
+                                </div>
                             </div>
                         </div>
-                    </div>
                     );
                 })}
             </div>
@@ -239,9 +247,7 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                 show={showCancelConfirm}
                 title="Batalkan pendaftaran"
                 message={
-                    batchToCancel
-                        ? `Batalkan pendaftaran di kelas "${batchToCancel.name}"?`
-                        : ''
+                    batchToCancel ? `Batalkan pendaftaran di kelas "${batchToCancel.name}"?` : ''
                 }
                 confirmText="Ya, batalkan"
                 cancelText="Tidak"

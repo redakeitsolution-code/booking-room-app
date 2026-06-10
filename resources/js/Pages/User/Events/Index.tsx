@@ -1,4 +1,5 @@
 import UserLayout from '@/Layouts/UserLayout';
+import EnrollmentScheduleInfo from '@/Components/EnrollmentScheduleInfo';
 import { PageProps } from '@/types';
 import { Link } from '@inertiajs/react';
 import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
@@ -30,9 +31,10 @@ interface AvailableEvent {
     title: string;
     description: string | null;
     batches_count: number;
-    phase: 'draft' | 'waiting' | 'open' | 'closed';
+    phase: 'waiting' | 'open' | 'closed';
     classification: Classification | null;
     publish_start_at: string | null;
+    publish_end_at: string | null;
     earliest_session_date: string | null;
 }
 
@@ -103,7 +105,7 @@ export default function UserEventsIndex({ myUpcoming = [], availableEvents = [],
                                         <p className="text-secondary text-sm font-medium">{row.batch.specialty}</p>
                                     )}
                                     <p className="text-sm text-gray-600 mt-1">
-                                        {formatDateIndonesian(row.batch.session_date)} · {row.batch.start_time} –{' '}
+                                        Kelas: {formatDateIndonesian(row.batch.session_date)} · {row.batch.start_time} –{' '}
                                         {row.batch.end_time}
                                     </p>
                                 </div>
@@ -130,7 +132,7 @@ export default function UserEventsIndex({ myUpcoming = [], availableEvents = [],
                                 href={`/events/${ev.id}`}
                                 className="bg-white rounded-xl shadow-custom p-5 hover:shadow-lg transition-shadow border border-transparent hover:border-primary/20 flex items-start justify-between gap-3 group"
                             >
-                                <div>
+                                <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2 mb-1">
                                         <h3 className="text-lg font-bold text-primary group-hover:underline">{ev.title}</h3>
                                         {ev.classification && (
@@ -150,13 +152,19 @@ export default function UserEventsIndex({ myUpcoming = [], availableEvents = [],
                                         >
                                             {phaseLabel[ev.phase] ?? ev.phase}
                                         </span>
-                                        <span className="text-sm text-gray-500">{ev.batches_count} batch</span>
+                                        <span className="text-sm text-gray-500">{ev.batches_count} kelas</span>
                                         {ev.earliest_session_date && (
                                             <span className="text-sm text-gray-500">
-                                                Mulai {formatDateIndonesian(ev.earliest_session_date)}
+                                                Kelas mulai {formatDateIndonesian(ev.earliest_session_date)}
                                             </span>
                                         )}
                                     </div>
+                                    <EnrollmentScheduleInfo
+                                        phase={ev.phase}
+                                        publishStartAt={ev.publish_start_at}
+                                        publishEndAt={ev.publish_end_at}
+                                        compact
+                                    />
                                     {!canEnroll && ev.phase === 'open' && (
                                         <p className="text-xs text-gray-500 mt-2">Mode lihat saja — tidak dapat mendaftar</p>
                                     )}

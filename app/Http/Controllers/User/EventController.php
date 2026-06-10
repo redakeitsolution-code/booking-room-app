@@ -142,6 +142,7 @@ class EventController extends Controller
                     'material' => $batch->material,
                     'max_participants' => $batch->max_participants,
                     'allow_cross_batch_duplicate' => $batch->allow_cross_batch_duplicate,
+                    'allow_cross_event_enrollment' => $batch->allow_cross_event_enrollment,
                     'confirmed_count' => $confirmed,
                     'remaining_slots' => $batch->isUnlimitedCapacity()
                         ? null
@@ -165,6 +166,8 @@ class EventController extends Controller
                     'name' => $event->classification->name,
                 ] : null,
                 'enrollment_open' => $event->isEnrollmentOpen(),
+                'publish_start_at' => $event->publish_start_at?->toIso8601String(),
+                'publish_end_at' => $event->publish_end_at?->toIso8601String(),
             ],
             'batches' => $batches,
             'canEnroll' => Auth::user()?->canEnrollEvents() ?? false,
