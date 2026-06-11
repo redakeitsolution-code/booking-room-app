@@ -1,3 +1,5 @@
+import { formatDateTimeInAppTimezone, DEFAULT_APP_TIMEZONE } from '@/utils/appTimezone';
+
 export type EventPhase = 'waiting' | 'open' | 'closed' | string;
 
 export interface CountdownParts {
@@ -54,29 +56,12 @@ export function formatCountdownText(parts: CountdownParts): string {
     return segments.slice(0, 3).join(' ');
 }
 
-/** Format ISO datetime ke "15 Juni 2026, 08:00" */
-export function formatDateTimeIndonesianFromIso(iso: string | null | undefined): string {
-    if (!iso) {
-        return '-';
-    }
-
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) {
-        return iso;
-    }
-
-    const monthNames = [
-        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-    ];
-
-    const day = date.getDate();
-    const month = monthNames[date.getMonth()];
-    const year = date.getFullYear();
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-
-    return `${day} ${month} ${year}, ${hours}:${minutes}`;
+/** Format ISO datetime ke zona aplikasi, mis. "15 Juni 2026, 08:00" */
+export function formatDateTimeIndonesianFromIso(
+    iso: string | null | undefined,
+    timezone: string = DEFAULT_APP_TIMEZONE,
+): string {
+    return formatDateTimeInAppTimezone(iso, timezone);
 }
 
 export function getEnrollmentScheduleTarget(
@@ -93,4 +78,23 @@ export function getEnrollmentScheduleTarget(
     }
 
     return { target: null, kind: null };
+}
+
+export function getEffectivePhase(
+    publishStartAt: string | null,
+    publishEndAt: string | null,
+    nowMs: number = Date.now(),
+): EventPhase {
+    const startMs = publishStartAt ? new Date(publishStartAt).getTime() : null;
+    const endMs = publishEndAt ? new Date(publishEndAt).getTime() : null;
+
+    if (endMs !== null && !Number.isNaN(endMs) && nowMs >= endMs) {
+        return 'closed';
+    }
+
+    if (startMs !== null && !Number.isNaN(startMs) && nowMs < startMs) {
+        return 'waiting';
+    }
+
+    return 'open';
 }

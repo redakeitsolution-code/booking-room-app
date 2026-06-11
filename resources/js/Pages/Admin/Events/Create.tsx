@@ -92,7 +92,7 @@ export default function AdminEventsCreate({ classifications = [] }: CreateProps)
                             onChange={(e) => setData('publish_start_at', e.target.value)}
                             className="w-full border border-gray-300 rounded-lg px-4 py-2"
                         />
-                        <p className="text-xs text-gray-500 mt-1">Kosongkan = pendaftaran langsung dibuka</p>
+                        <p className="text-xs text-gray-500 mt-1">Waktu WIB · kosongkan = pendaftaran langsung dibuka</p>
                     </div>
                     <div>
                         <label className="block font-semibold text-gray-700 mb-1">Publish sampai</label>
@@ -102,7 +102,7 @@ export default function AdminEventsCreate({ classifications = [] }: CreateProps)
                             onChange={(e) => setData('publish_end_at', e.target.value)}
                             className="w-full border border-gray-300 rounded-lg px-4 py-2"
                         />
-                        <p className="text-xs text-gray-500 mt-1">Kosongkan = tidak ada batas akhir</p>
+                        <p className="text-xs text-gray-500 mt-1">Waktu WIB · kosongkan = tidak ada batas akhir</p>
                     </div>
                 </div>
                 <p className="text-sm text-gray-600 bg-gray-50 rounded-lg p-3">

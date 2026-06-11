@@ -57,8 +57,17 @@ class HandleInertiaRequests extends Middleware
             // Inertia will handle this automatically, but we share it in props too
         }
 
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+
         return [
             ...parent::share($request),
+            'appTimezone' => $timezone,
+            'appTimezoneLabel' => match ($timezone) {
+                'Asia/Jakarta' => 'WIB',
+                'Asia/Makassar' => 'WITA',
+                'Asia/Jayapura' => 'WIT',
+                default => $timezone,
+            },
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

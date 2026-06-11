@@ -201,6 +201,7 @@ export default function AdminEventsEdit({ event, batches, classifications = [] }
                             onChange={(e) => eventForm.setData('publish_start_at', e.target.value)}
                             className="w-full border border-gray-300 rounded-lg px-4 py-2"
                         />
+                        <p className="text-xs text-gray-500 mt-1">Waktu WIB (Asia/Jakarta)</p>
                     </div>
                     <div>
                         <label className="block font-semibold text-gray-700 mb-1">Publish sampai</label>
@@ -210,6 +211,7 @@ export default function AdminEventsEdit({ event, batches, classifications = [] }
                             onChange={(e) => eventForm.setData('publish_end_at', e.target.value)}
                             className="w-full border border-gray-300 rounded-lg px-4 py-2"
                         />
+                        <p className="text-xs text-gray-500 mt-1">Waktu WIB (Asia/Jakarta)</p>
                     </div>
                 </div>
                 <button

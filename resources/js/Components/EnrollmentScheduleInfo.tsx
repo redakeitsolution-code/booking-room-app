@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { PageProps } from '@/types';
 import {
     EventPhase,
     formatCountdownText,
     formatDateTimeIndonesianFromIso,
     getCountdownParts,
+    getEffectivePhase,
     getEnrollmentScheduleTarget,
 } from '@/utils/enrollmentSchedule';
+import { router, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 
 interface EnrollmentScheduleInfoProps {
     phase: EventPhase;
@@ -15,32 +18,48 @@ interface EnrollmentScheduleInfoProps {
 }
 
 export default function EnrollmentScheduleInfo({
-    phase,
+    phase: _serverPhase,
     publishStartAt,
     publishEndAt,
     compact = false,
 }: EnrollmentScheduleInfoProps) {
-    const [now, setNow] = useState(() => Date.now());
+    const { appTimezone = 'Asia/Jakarta' } = usePage<PageProps>().props as PageProps & {
+        appTimezone?: string;
+    };
 
+    const [now, setNow] = useState(() => Date.now());
+    const reloadedRef = useRef(false);
+
+    const phase = getEffectivePhase(publishStartAt, publishEndAt, now);
     const { target, kind } = getEnrollmentScheduleTarget(phase, publishStartAt, publishEndAt);
     const countdown = target ? getCountdownParts(target, now) : null;
 
     useEffect(() => {
-        if (!target || countdown?.expired) {
-            return;
-        }
-
         const id = window.setInterval(() => setNow(Date.now()), 1000);
 
         return () => window.clearInterval(id);
-    }, [target, countdown?.expired]);
+    }, []);
+
+    useEffect(() => {
+        if (!countdown?.expired || reloadedRef.current) {
+            return;
+        }
+
+        if (kind === 'opens' || kind === 'closes') {
+            reloadedRef.current = true;
+            router.reload({ preserveScroll: true });
+        }
+    }, [countdown?.expired, kind]);
 
     if (phase === 'closed') {
         return (
             <p className={`text-gray-600 ${compact ? 'text-xs mt-2' : 'text-sm mt-3'}`}>
                 Pendaftaran sudah ditutup
                 {publishEndAt && (
-                    <span className="text-gray-500"> · ditutup pada {formatDateTimeIndonesianFromIso(publishEndAt)}</span>
+                    <span className="text-gray-500">
+                        {' '}
+                        · ditutup pada {formatDateTimeIndonesianFromIso(publishEndAt, appTimezone)}
+                    </span>
                 )}
             </p>
         );
@@ -54,7 +73,7 @@ export default function EnrollmentScheduleInfo({
                 }`}
             >
                 <p className={`font-semibold text-amber-900 ${compact ? 'text-xs' : 'text-sm'}`}>
-                    Pendaftaran dibuka pada {formatDateTimeIndonesianFromIso(publishStartAt)}
+                    Pendaftaran dibuka pada {formatDateTimeIndonesianFromIso(publishStartAt, appTimezone)}
                 </p>
                 {countdown && !countdown.expired && (
                     <p className={`text-amber-800 mt-1 ${compact ? 'text-xs' : 'text-sm'}`}>
@@ -79,7 +98,7 @@ export default function EnrollmentScheduleInfo({
                         }`}
                     >
                         <p className={`text-green-900 ${compact ? 'text-xs' : 'text-sm'}`}>
-                            Pendaftaran ditutup pada {formatDateTimeIndonesianFromIso(publishEndAt)}
+                            Pendaftaran ditutup pada {formatDateTimeIndonesianFromIso(publishEndAt, appTimezone)}
                         </p>
                         {countdown && !countdown.expired && kind === 'closes' && (
                             <p className={`text-green-800 mt-1 ${compact ? 'text-xs' : 'text-sm'}`}>
