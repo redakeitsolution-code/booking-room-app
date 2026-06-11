@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import EnrollmentScheduleInfo from '@/Components/EnrollmentScheduleInfo';
 import { PageProps } from '@/types';
 import { Link } from '@inertiajs/react';
 import { FaChevronRight, FaCalendarAlt } from 'react-icons/fa';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
+import { getEffectivePhase } from '@/utils/enrollmentSchedule';
 
 interface Classification {
     id: number;
@@ -57,6 +59,14 @@ const phaseLabel: Record<string, string> = {
 };
 
 export default function UserEventsIndex({ myUpcoming = [], availableEvents = [], canEnroll = true }: IndexProps) {
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(Date.now()), 1000);
+
+        return () => window.clearInterval(id);
+    }, []);
+
     return (
         <UserLayout>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b-2 border-gray-200">
@@ -126,7 +136,10 @@ export default function UserEventsIndex({ myUpcoming = [], availableEvents = [],
                     </div>
                 ) : (
                     <div className="grid gap-4 md:grid-cols-2">
-                        {availableEvents.map((ev) => (
+                        {availableEvents.map((ev) => {
+                            const phase = getEffectivePhase(ev.publish_start_at, ev.publish_end_at, now);
+
+                            return (
                             <Link
                                 key={ev.id}
                                 href={`/events/${ev.id}`}
@@ -147,10 +160,10 @@ export default function UserEventsIndex({ myUpcoming = [], availableEvents = [],
                                     <div className="flex flex-wrap items-center gap-2 mt-3">
                                         <span
                                             className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                                                phaseBadge[ev.phase] ?? 'bg-gray-100 text-gray-600'
+                                                phaseBadge[phase] ?? 'bg-gray-100 text-gray-600'
                                             }`}
                                         >
-                                            {phaseLabel[ev.phase] ?? ev.phase}
+                                            {phaseLabel[phase] ?? phase}
                                         </span>
                                         <span className="text-sm text-gray-500">{ev.batches_count} kelas</span>
                                         {ev.earliest_session_date && (
@@ -160,18 +173,19 @@ export default function UserEventsIndex({ myUpcoming = [], availableEvents = [],
                                         )}
                                     </div>
                                     <EnrollmentScheduleInfo
-                                        phase={ev.phase}
+                                        phase={phase}
                                         publishStartAt={ev.publish_start_at}
                                         publishEndAt={ev.publish_end_at}
                                         compact
                                     />
-                                    {!canEnroll && ev.phase === 'open' && (
+                                    {!canEnroll && phase === 'open' && (
                                         <p className="text-xs text-gray-500 mt-2">Mode lihat saja — tidak dapat mendaftar</p>
                                     )}
                                 </div>
                                 <FaChevronRight className="text-gray-400 mt-1 shrink-0 group-hover:text-primary" />
                             </Link>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </section>

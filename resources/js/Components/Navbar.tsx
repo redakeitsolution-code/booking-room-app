@@ -1,3 +1,5 @@
+import NavbarClock from '@/Components/NavbarClock';
+import { PageProps } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -8,7 +10,6 @@ import {
     FaUser,
     FaUserShield,
 } from 'react-icons/fa';
-import { PageProps } from '@/types';
 
 interface NavbarProps {
     role: 'admin' | 'user';
@@ -26,6 +27,10 @@ function userInitials(name?: string): string {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function NavDivider() {
+    return <span className="hidden md:block w-px h-6 bg-gray-200 shrink-0" aria-hidden />;
+}
+
 export default function Navbar({ role, onMenuToggle }: NavbarProps) {
     const { auth, panelMode } = usePage<PageProps & { panelMode?: string }>().props;
     const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -35,7 +40,7 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
     const currentPanel = panelMode || (role === 'admin' ? 'admin' : 'user');
     const isAdminPanel = currentPanel === 'admin';
     const homeHref = isAdminPanel ? '/admin/dashboard' : '/dashboard';
-    const panelLabel = isAdminPanel ? 'Panel Admin' : 'Panel User';
+    const panelLabel = isAdminPanel ? 'Admin' : 'User';
 
     const handleLogout = () => {
         setUserMenuOpen(false);
@@ -68,13 +73,13 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
     return (
         <header className="bg-white border-b border-gray-200 sticky top-0 z-[60]">
             <div className="w-full px-4 md:px-6 lg:px-8">
-                <div className="flex h-14 md:h-16 items-center justify-between gap-3">
-                    {/* Kiri: sidebar + brand */}
+                <div className="flex h-14 items-center justify-between gap-4">
+                    {/* Kiri: menu + brand */}
                     <div className="flex items-center gap-2 min-w-0">
                         <button
                             type="button"
                             onClick={onMenuToggle}
-                            className="lg:hidden p-2 text-primary hover:bg-gray-100 rounded-lg shrink-0"
+                            className="lg:hidden p-2 -ml-1 text-primary hover:bg-gray-100 rounded-lg shrink-0"
                             aria-label="Buka menu navigasi"
                         >
                             <FaBars className="text-lg" />
@@ -82,59 +87,67 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
 
                         <Link href={homeHref} className="flex items-center gap-2.5 min-w-0 group">
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary/15 transition-colors">
-                                <FaCalendarCheck className="text-lg" />
+                                <FaCalendarCheck className="text-base" />
                             </span>
                             <span className="min-w-0 hidden sm:block">
-                                <span className="block font-bold text-primary text-base md:text-lg leading-tight truncate">
+                                <span className="block font-bold text-primary text-base leading-tight truncate">
                                     RFG Group
                                 </span>
                                 <span className="block text-[11px] text-gray-500 font-medium truncate">
-                                    Booking Room · {panelLabel}
+                                    Booking Room
                                 </span>
                             </span>
                         </Link>
                     </div>
 
-                    {/* Kanan: mode pill (desktop) + menu akun */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    {/* Kanan: jam · panel · akun */}
+                    <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                        <NavbarClock />
+                        <NavDivider />
+
                         <span
-                            className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                isAdminPanel ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-primary'
+                            className={`hidden md:inline-flex items-center gap-1 h-9 px-2.5 rounded-md text-xs font-semibold shrink-0 ${
+                                isAdminPanel
+                                    ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80'
+                                    : 'bg-blue-50 text-primary ring-1 ring-primary/15'
                             }`}
                         >
-                            {isAdminPanel ? <FaUserShield className="text-[10px]" /> : <FaUser className="text-[10px]" />}
+                            {isAdminPanel ? (
+                                <FaUserShield className="text-[10px] shrink-0" />
+                            ) : (
+                                <FaUser className="text-[10px] shrink-0" />
+                            )}
                             {panelLabel}
                         </span>
+
+                        <NavDivider />
 
                         <div className="relative" ref={menuRef}>
                             <button
                                 type="button"
                                 onClick={() => setUserMenuOpen((o) => !o)}
-                                className={`flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg border transition-colors ${
+                                className={`flex items-center gap-2 h-9 pl-1 pr-2 rounded-lg transition-colors ${
                                     userMenuOpen
-                                        ? 'border-primary/30 bg-blue-50'
-                                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                        ? 'bg-gray-100 ring-1 ring-gray-200'
+                                        : 'hover:bg-gray-50'
                                 }`}
                                 aria-expanded={userMenuOpen}
                                 aria-haspopup="true"
                             >
                                 <span
-                                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white ${
+                                    className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold text-white shrink-0 ${
                                         isAdminPanel ? 'bg-warning' : 'bg-primary'
                                     }`}
                                 >
                                     {userInitials(auth?.user?.name)}
                                 </span>
-                                <span className="hidden sm:block text-left max-w-[120px] md:max-w-[160px]">
-                                    <span className="block text-sm font-semibold text-gray-800 truncate">
+                                <span className="hidden sm:block text-left max-w-[100px] md:max-w-[140px]">
+                                    <span className="block text-sm font-semibold text-gray-800 truncate leading-tight">
                                         {auth?.user?.name || 'User'}
                                     </span>
-                                    {accountMeta && (
-                                        <span className="block text-[10px] text-gray-500 truncate">{accountMeta}</span>
-                                    )}
                                 </span>
                                 <FaChevronDown
-                                    className={`text-gray-400 text-xs shrink-0 transition-transform ${
+                                    className={`text-gray-400 text-[10px] shrink-0 transition-transform ${
                                         userMenuOpen ? 'rotate-180' : ''
                                     }`}
                                 />
@@ -149,9 +162,6 @@ export default function Navbar({ role, onMenuToggle }: NavbarProps) {
                                         {accountMeta && (
                                             <p className="text-xs text-gray-500 truncate mt-0.5">{accountMeta}</p>
                                         )}
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mt-2">
-                                            Akun
-                                        </p>
                                     </div>
 
                                     {isAdminAccount && (

@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import ConfirmDialog from '@/Components/ConfirmDialog';
 import EnrollmentScheduleInfo from '@/Components/EnrollmentScheduleInfo';
 import BatchEnrollmentRules from '@/Components/BatchEnrollmentRules';
 import { PageProps } from '@/types';
 import { Link, router } from '@inertiajs/react';
+import { isEnrollmentOpenBySchedule } from '@/utils/appTimezone';
 import { formatDateIndonesian } from '@/utils/dateFormatter';
+import { getEffectivePhase } from '@/utils/enrollmentSchedule';
 
 interface BatchRow {
     id: number;
@@ -49,11 +51,29 @@ const phaseLabel: Record<string, string> = {
     closed: 'Pendaftaran ditutup',
 };
 
+const EVENT_CLOSED_REASONS = new Set([
+    'Event tidak tersedia untuk pendaftaran.',
+    'Pendaftaran belum dibuka atau sudah ditutup untuk event ini.',
+]);
+
 export default function UserEventsShow({ event, batches = [], canEnroll = true }: ShowProps) {
     const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
     const [batchToEnroll, setBatchToEnroll] = useState<{ id: number; name: string } | null>(null);
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
     const [batchToCancel, setBatchToCancel] = useState<{ id: number; name: string } | null>(null);
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(Date.now()), 1000);
+
+        return () => window.clearInterval(id);
+    }, []);
+
+    const enrollmentOpenEffective =
+        event.enrollment_open ||
+        isEnrollmentOpenBySchedule(event.publish_start_at, event.publish_end_at, now);
+
+    const effectivePhase = getEffectivePhase(event.publish_start_at, event.publish_end_at, now);
 
     const openEnrollConfirm = (batch: BatchRow) => {
         setBatchToEnroll({ id: batch.id, name: batch.name });
@@ -93,7 +113,7 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
         if (!canEnroll) {
             return 'Anda tidak memiliki izin untuk mendaftar event.';
         }
-        if (!event.enrollment_open) {
+        if (!enrollmentOpenEffective) {
             return 'Pendaftaran belum dibuka atau sudah ditutup untuk event ini.';
         }
         if (b.is_past) {
@@ -105,12 +125,21 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
         return null;
     };
 
-    const mayEnroll = (b: BatchRow) =>
-        canEnroll &&
-        event.enrollment_open &&
-        !b.is_past &&
-        !active(b.my_enrollment_status) &&
-        (b.can_enroll ?? true);
+    const mayEnroll = (b: BatchRow) => {
+        if (!canEnroll || !enrollmentOpenEffective || b.is_past || active(b.my_enrollment_status)) {
+            return false;
+        }
+
+        if (b.enroll_block_reason && !EVENT_CLOSED_REASONS.has(b.enroll_block_reason)) {
+            return false;
+        }
+
+        if (!b.is_unlimited && b.remaining_slots !== null && b.remaining_slots <= 0) {
+            return false;
+        }
+
+        return true;
+    };
 
     return (
         <UserLayout>
@@ -126,7 +155,9 @@ export default function UserEventsShow({ event, batches = [], canEnroll = true }
                         </span>
                     )}
                 </div>
-                <p className="text-sm font-medium text-gray-600 mt-2">{phaseLabel[event.phase] ?? event.phase}</p>
+                <p className="text-sm font-medium text-gray-600 mt-2">
+                    {phaseLabel[effectivePhase] ?? effectivePhase}
+                </p>
                 <EnrollmentScheduleInfo
                     phase={event.phase}
                     publishStartAt={event.publish_start_at}
