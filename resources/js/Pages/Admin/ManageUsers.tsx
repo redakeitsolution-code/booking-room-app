@@ -58,11 +58,29 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
         );
     };
 
+    const buildListQueryString = () => {
+        const params = new URLSearchParams();
+
+        if (users.current_page > 1) {
+            params.set('page', String(users.current_page));
+        }
+        if (filters.search) {
+            params.set('search', filters.search);
+        }
+        if (filters.role && filters.role !== 'all') {
+            params.set('role', filters.role);
+        }
+
+        const qs = params.toString();
+
+        return qs ? `?${qs}` : '';
+    };
+
     const userRows = users?.data ?? [];
 
     const handleAddUser = (e: React.FormEvent) => {
         e.preventDefault();
-        router.post('/admin/users', formData, {
+        router.post(`/admin/users${buildListQueryString()}`, formData, {
             onSuccess: () => {
                 setShowAddModal(false);
                 setFormData({
@@ -99,7 +117,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
         e.preventDefault();
         if (!selectedUser) return;
 
-        router.put(`/admin/users/${selectedUser.id}`, formData, {
+        router.put(`/admin/users/${selectedUser.id}${buildListQueryString()}`, formData, {
             onSuccess: () => {
                 setShowEditModal(false);
                 setSelectedUser(null);
@@ -126,7 +144,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
 
     const confirmDelete = () => {
         if (userToDelete) {
-            router.delete(`/admin/users/${userToDelete.id}`, {
+            router.delete(`/admin/users/${userToDelete.id}${buildListQueryString()}`, {
                 onFinish: () => {
                     setShowDeleteDialog(false);
                     setUserToDelete(null);

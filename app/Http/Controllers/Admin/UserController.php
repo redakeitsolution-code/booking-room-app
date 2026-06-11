@@ -67,8 +67,7 @@ class UserController extends Controller
 
             User::create($data);
 
-            return redirect()
-                ->route('admin.users')
+            return $this->redirectToUsersIndex($request)
                 ->with('success', 'User berhasil ditambahkan! Akun siap digunakan.');
         } catch (\Exception $e) {
             return redirect()
@@ -104,8 +103,7 @@ class UserController extends Controller
 
             $user->update($data);
 
-            return redirect()
-                ->route('admin.users')
+            return $this->redirectToUsersIndex($request)
                 ->with('success', 'User berhasil diupdate!');
         } catch (\Exception $e) {
             return redirect()
@@ -118,7 +116,7 @@ class UserController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy(User $user): RedirectResponse
+    public function destroy(Request $request, User $user): RedirectResponse
     {
         try {
             if ($user->id === auth()->id()) {
@@ -129,13 +127,23 @@ class UserController extends Controller
 
             $user->delete();
 
-            return redirect()
-                ->route('admin.users')
+            return $this->redirectToUsersIndex($request)
                 ->with('success', 'User berhasil dihapus!');
         } catch (\Exception $e) {
             return redirect()
                 ->back()
                 ->with('error', 'Gagal menghapus user: '.$e->getMessage());
         }
+    }
+
+    protected function redirectToUsersIndex(Request $request): RedirectResponse
+    {
+        $query = array_filter([
+            'page' => $request->query('page'),
+            'search' => $request->query('search'),
+            'role' => $request->query('role'),
+        ], fn ($value) => $value !== null && $value !== '');
+
+        return redirect()->route('admin.users', $query);
     }
 }
