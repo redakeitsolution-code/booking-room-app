@@ -19,11 +19,15 @@ class CalendarController extends Controller
             ->orderBy('start_time', 'asc')
             ->get()
             ->map(function ($booking) {
-                $booking->date = $booking->date->format('Y-m-d');
-                $booking->start_time = date('H:i', strtotime($booking->start_time));
-                $booking->end_time = date('H:i', strtotime($booking->end_time));
+                $b = $booking->toArray();
+                $b['date'] = $booking->date->format('Y-m-d');
+                $b['start_time'] = date('H:i', strtotime($booking->start_time));
+                $b['end_time'] = date('H:i', strtotime($booking->end_time));
+                $b['room'] = $booking->room;
+                $b['user'] = $booking->user;
+                $b['additional_items'] = $booking->additional_items;
 
-                return $booking;
+                return $b;
             });
 
         $calendarItems = $bookings->map(fn ($booking) => [
