@@ -27,7 +27,7 @@ sudah diisi. Selama variable belum diisi, job deploy berstatus *skipped*, bukan 
 
 1. **Build frontend**: `npm ci` + `npm run build` (Vite) di runner GitHub. Hasil `public/build`
    disimpan sebagai artifact. Server tidak perlu Node/npm, dan VPS kecil tidak kehabisan RAM saat build.
-2. **Tests**: PHP 8.4 + **MySQL 8** (bukan SQLite, karena ada migrasi berisi SQL khusus MySQL),
+2. **Tests**: PHP 8.4 + **MariaDB 10.11**, sama dengan server (bukan SQLite, karena ada migrasi berisi SQL khusus MySQL),
    `php artisan test`, lalu `php artisan optimize` untuk menangkap error yang biasanya baru muncul
    saat deploy (nama route dobel, dll.).
 3. **Deploy** (via SSH):
@@ -49,7 +49,7 @@ Lakukan untuk **setiap** server/site (development dan production). Contoh di baw
 1. **Website → Add site**
    - Domain: mis. `booking-dev.domain.com` (development) / `booking.domain.com` (production)
    - PHP version: **8.3 atau 8.4** (minimal 8.2 sesuai `composer.json`)
-   - Database: MySQL, catat nama/user/password-nya
+   - Database: MySQL/MariaDB (server saat ini memakai MariaDB 10.11), catat nama/user/password-nya
 2. Buka site → **Site directory**
    - **Running directory**: `/public` → Save
    - Biarkan *Anti-XSS attack (open_basedir)* aktif. Kalau nanti muncul error `open_basedir restriction`,

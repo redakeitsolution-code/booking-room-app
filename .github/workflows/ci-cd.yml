@@ -1,6 +1,6 @@
 name: CI/CD
 
-# CI  : setiap push & pull request ke main/development → build frontend + tes (MySQL).
+# CI  : setiap push & pull request ke main/development → build frontend + tes (MariaDB).
 # CD  : push ke main → production, push ke development → server development (aaPanel).
 #       Deploy hanya jalan kalau CI hijau DAN variable DEPLOY_PATH_* untuk branch itu sudah diisi,
 #       jadi sebelum server siap, job deploy otomatis "skipped" (bukan merah).
@@ -54,23 +54,23 @@ jobs:
           retention-days: 7
 
   tests:
-    name: Tests (PHP 8.4 + MySQL 8)
+    name: Tests (PHP 8.4 + MariaDB 10.11)
     needs: frontend
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # Tes harus memakai MySQL: ada migrasi berisi SQL khusus MySQL (ALTER TABLE ... MODIFY)
-    # yang gagal di SQLite. MySQL juga sama dengan database production.
+    # Tes harus memakai MySQL/MariaDB: ada migrasi berisi SQL khusus MySQL (ALTER TABLE ... MODIFY)
+    # yang gagal di SQLite. Versinya disamakan dengan server aaPanel (MariaDB 10.11).
     services:
-      mysql:
-        image: mysql:8.0
+      mariadb:
+        image: mariadb:10.11
         env:
-          MYSQL_ROOT_PASSWORD: password
-          MYSQL_DATABASE: testing
+          MARIADB_ROOT_PASSWORD: password
+          MARIADB_DATABASE: testing
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ppassword"
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
