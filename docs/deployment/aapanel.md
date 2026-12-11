@@ -55,7 +55,7 @@ Lakukan untuk **setiap** server/site (development dan production). Contoh di baw
    - Biarkan *Anti-XSS attack (open_basedir)* aktif. Kalau nanti muncul error `open_basedir restriction`,
      lihat [Troubleshooting](#troubleshooting).
 3. Site → **URL rewrite** → pilih template **`laravel5`** → Save.
-4. Site → **SSL**: pasang Let's Encrypt (folder `public/.well-known` aman dari rsync).
+4. Site → **SSL**: pasang Let's Encrypt (folder `.well-known` untuk verifikasinya aman dari rsync).
 5. **App Store → PHP 8.x → Setting → Install extensions**: pastikan **`fileinfo`** terpasang
    (di aaPanel tidak terpasang bawaan, padahal dibutuhkan Laravel). Ekstensi lain yang dicek
    otomatis saat deploy: `ctype dom filter hash json libxml mbstring openssl pcre session tokenizer`.
@@ -188,7 +188,7 @@ Tidak dikirim dan **tidak dihapus** di server:
 | `storage/app/public/`, `storage/app/private/` | Upload user (foto ruangan, foto voucher) |
 | `storage/framework/`, `storage/logs/`, `bootstrap/cache/` | Runtime Laravel (session, cache, log) |
 | `storage/*.key`, `database/*.sqlite*` | Kunci & database lokal kalau ada |
-| `public/.well-known/`, `public/storage` | Sertifikat SSL (ACME) & symlink storage |
+| `.well-known/`, `public/.well-known/`, `public/storage` | Verifikasi SSL Let's Encrypt (aaPanel menaruhnya di root site) & symlink storage |
 | `tests/`, `docs/`, `Mockup/`, `node_modules/`, `.git*` | Tidak dibutuhkan di server |
 
 File lain di folder deploy yang **tidak ada di repo** akan dihapus (`--delete`). Jangan menyimpan

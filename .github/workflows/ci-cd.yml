@@ -242,6 +242,7 @@ jobs:
             --exclude='/storage/*.key' \
             --exclude='/bootstrap/cache/***' \
             --exclude='/database/*.sqlite*' \
+            --exclude='/.well-known/***' \
             --exclude='/public/.well-known/***' \
             --exclude='/public/storage' \
             ./ "deploy-target:$DEPLOY_PATH/"

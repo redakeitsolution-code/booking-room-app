@@ -37,8 +37,10 @@ main() {
     composer dump-autoload --no-dev --optimize --no-interaction
 
     # 4. Symlink public/storage → storage/app/public (foto ruangan, foto voucher).
-    if [ ! -L public/storage ]; then
-        php artisan storage:link
+    #    Dibuat ulang kalau belum ada ATAU menunjuk ke tempat lain (mis. symlink ikut tersalin dari
+    #    laptop developer dan mengarah ke /home/...).
+    if [ "$(readlink public/storage 2>/dev/null)" != "$PWD/storage/app/public" ]; then
+        php artisan storage:link --force
     fi
 
     # 5. Migrasi: hanya menjalankan migrasi yang pending, data lama tidak disentuh.
