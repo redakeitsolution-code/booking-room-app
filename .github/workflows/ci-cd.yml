@@ -1,0 +1,250 @@
+name: CI/CD
+
+# CI  : setiap push & pull request ke main/development → build frontend + tes (MySQL).
+# CD  : push ke main → production, push ke development → server development (aaPanel).
+#       Deploy hanya jalan kalau CI hijau DAN variable DEPLOY_PATH_* untuk branch itu sudah diisi,
+#       jadi sebelum server siap, job deploy otomatis "skipped" (bukan merah).
+# Panduan setup: docs/deployment/aapanel.md
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  # Jalankan manual dari tab Actions (mis. kalau event push terlambat/hilang).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  # PR: run lama dibatalkan saat ada commit baru. Push: deploy yang sedang jalan tidak pernah diputus.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  frontend:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Build di runner GitHub (RAM besar), bukan di VPS: vite build di server kecil rawan OOM.
+      # Hasilnya dipakai job tests (manifest Vite) dan dikirim apa adanya ke server oleh job deploy.
+      - name: Build assets (Vite)
+        run: npm run build
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: public/build
+          if-no-files-found: error
+          retention-days: 7
+
+  tests:
+    name: Tests (PHP 8.4 + MySQL 8)
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Tes harus memakai MySQL: ada migrasi berisi SQL khusus MySQL (ALTER TABLE ... MODIFY)
+    # yang gagal di SQLite. MySQL juga sama dengan database production.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ppassword"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    # Variabel environment asli mengalahkan <env> di phpunit.xml (yang memaksa SQLite in-memory).
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_mysql, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Locate Composer cache
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: public/build
+
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Run tests
+        run: php artisan test
+
+      # Menangkap error yang baru muncul saat deploy (mis. nama route dobel, closure di config).
+      - name: Check config/route/view caching
+        run: |
+          php artisan optimize
+          php artisan optimize:clear
+
+  deploy:
+    name: Deploy to aaPanel (${{ github.ref_name }})
+    needs: [frontend, tests]
+    if: >-
+      github.event_name != 'pull_request' &&
+      (
+        (github.ref == 'refs/heads/main' && vars.DEPLOY_PATH_PRODUCTION != '') ||
+        (github.ref == 'refs/heads/development' && vars.DEPLOY_PATH_DEVELOPMENT != '')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
+    env:
+      DEPLOY_PATH: ${{ github.ref == 'refs/heads/main' && vars.DEPLOY_PATH_PRODUCTION || vars.DEPLOY_PATH_DEVELOPMENT }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: public/build
+
+      - name: Validate deploy path
+        run: |
+          DEPLOY_PATH="${DEPLOY_PATH%/}"
+          # rsync --delete ke folder yang salah bisa menghapus isinya: hanya izinkan path absolut
+          # sederhana, minimal dua tingkat (mis. /www/wwwroot/booking-room).
+          case "$DEPLOY_PATH" in
+            *[!A-Za-z0-9._/-]* | *..* )
+              echo "::error::DEPLOY_PATH '$DEPLOY_PATH' berisi karakter yang tidak diizinkan."
+              exit 1 ;;
+            /?*/?* ) ;;
+            * )
+              echo "::error::DEPLOY_PATH '$DEPLOY_PATH' harus path absolut minimal dua tingkat, mis. /www/wwwroot/booking-room."
+              exit 1 ;;
+          esac
+          echo "DEPLOY_PATH=$DEPLOY_PATH" >> "$GITHUB_ENV"
+          echo "Target: $DEPLOY_PATH"
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          missing=0
+          for name in SSH_PRIVATE_KEY SERVER_IP SERVER_USER; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name belum diisi (Settings → Secrets and variables → Actions)."
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+
+          port="${SERVER_PORT:-22}"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::Secret SSH_KNOWN_HOSTS kosong, host key server diambil dengan ssh-keyscan (kurang aman). Lihat docs/deployment/aapanel.md."
+            ssh-keyscan -p "$port" -H "$SERVER_IP" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+          cat > ~/.ssh/config <<EOF
+          Host deploy-target
+            HostName $SERVER_IP
+            User $SERVER_USER
+            Port $port
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+          chmod 600 ~/.ssh/config
+
+      # Sebelum file apa pun dikirim: folder target harus sudah disiapkan (.env ada), php & composer
+      # tersedia, dan PHP server bukan versi yang rentan.
+      - name: Preflight checks on server
+        run: ssh deploy-target "bash -ls -- $DEPLOY_PATH" < deploy/preflight.sh
+
+      - name: Upload files (rsync)
+        # --delete tidak boleh menyentuh file milik server sendiri (runtime Laravel, upload user,
+        # .user.ini aaPanel, sertifikat ACME). File seperti itu dimiliki `www`/root, rsync gagal
+        # menghapusnya lalu keluar dengan kode 23 dan langkah berikutnya tidak pernah jalan.
+        # `dir/***` melindungi folder itu beserta seluruh isinya.
+        run: |
+          rsync -az --delete --no-owner --no-group --stats --itemize-changes \
+            --exclude='.git*' \
+            --exclude='.env' \
+            --exclude='.user.ini' \
+            --exclude='/node_modules' \
+            --exclude='/vendor' \
+            --exclude='/tests' \
+            --exclude='/docs' \
+            --exclude='/Mockup' \
+            --exclude='/storage/app/public/***' \
+            --exclude='/storage/app/private/***' \
+            --exclude='/storage/framework/***' \
+            --exclude='/storage/logs/***' \
+            --exclude='/storage/*.key' \
+            --exclude='/bootstrap/cache/***' \
+            --exclude='/database/*.sqlite*' \
+            --exclude='/public/.well-known/***' \
+            --exclude='/public/storage' \
+            ./ "deploy-target:$DEPLOY_PATH/"
+
+      - name: Post-deploy (composer, migrate, cache)
+        run: ssh deploy-target "bash -ls -- $DEPLOY_PATH" < deploy/post-deploy.sh
