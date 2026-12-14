@@ -10,7 +10,7 @@ interface UserLayoutProps {
 
 export default function UserLayout({ children }: UserLayoutProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const { flash, panelMode, auth } = usePage<any>().props;
+    const { flash, panelMode, auth, voucherPendingCount } = usePage<any>().props;
     const [showSuccessToast, setShowSuccessToast] = useState(!!flash?.success);
     const [showErrorToast, setShowErrorToast] = useState(!!flash?.error);
 
@@ -26,6 +26,7 @@ export default function UserLayout({ children }: UserLayoutProps) {
     const eventsAccess = auth?.user?.events_access ?? 'participate';
     const canViewEvents = eventsAccess !== 'none';
     const canManageEvents = eventsAccess === 'manage';
+    const canManageVouchers = !!auth?.user?.can_manage_vouchers;
 
     const menuGroups: SidebarMenuGroup[] = [
         {
@@ -61,8 +62,30 @@ export default function UserLayout({ children }: UserLayoutProps) {
               ]
             : []),
         {
+            label: 'Voucher',
+            items: [
+                { icon: 'ticket', text: 'Voucher Saya', page: 'vouchers', href: '/vouchers' },
+                ...(canManageVouchers
+                    ? [
+                          {
+                              icon: 'clipboard-list',
+                              text: 'Kelola Request Voucher',
+                              page: 'voucher-requests',
+                              href: '/admin/voucher-requests',
+                              badge: voucherPendingCount,
+                          },
+                      ]
+                    : []),
+            ],
+        },
+        {
             label: 'Laporan',
-            items: [{ icon: 'file-alt', text: 'Laporan Saya', page: 'report', href: '/report' }],
+            items: [
+                { icon: 'file-alt', text: 'Laporan Saya', page: 'report', href: '/report' },
+                ...(canManageVouchers
+                    ? [{ icon: 'chart-bar', text: 'Laporan Voucher', page: 'voucher-report', href: '/admin/voucher-report' }]
+                    : []),
+            ],
         },
     ];
 

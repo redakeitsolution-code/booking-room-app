@@ -28,12 +28,15 @@ class StoreUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
-            'role' => ['required', 'in:admin,user'],
-            'events_access' => ['required_if:role,user', Rule::in(['none', 'view', 'participate', 'manage'])],
+            'role' => ['required', 'in:admin,sub_admin,user'],
+            'events_access' => [Rule::requiredIf(fn () => $this->role !== 'admin'), Rule::in(['none', 'view', 'participate', 'manage'])],
+            // Sub Admin wajib memegang minimal 1 departemen
+            'department_ids' => ['required_if:role,sub_admin', 'array'],
+            'department_ids.*' => ['integer', 'distinct', 'exists:departments,id'],
         ];
 
-        // If role is user, require personal_number instead of email
-        if ($this->role === 'user') {
+        // User & Sub Admin login dengan personal_number, bukan email
+        if (in_array($this->role, ['user', 'sub_admin'], true)) {
             $rules['personal_number'] = ['required', 'string', 'max:8', 'regex:/^\d+$/', 'unique:users,personal_number'];
             $rules['email'] = ['nullable', 'string', 'email', 'max:255'];
         }
@@ -52,7 +55,6 @@ class StoreUserRequest extends FormRequest
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
-            'personal_number.required' => 'Personal Number wajib diisi untuk user.',
             'personal_number.max' => 'Personal Number maksimal 8 digit.',
             'personal_number.regex' => 'Personal Number harus berupa angka.',
             'personal_number.unique' => 'Personal Number sudah terdaftar.',
@@ -60,7 +62,10 @@ class StoreUserRequest extends FormRequest
             'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'role.required' => 'Role wajib dipilih.',
-            'role.in' => 'Role harus admin atau user.',
+            'role.in' => 'Role harus Admin, Sub Admin, atau User.',
+            'personal_number.required' => 'Personal Number wajib diisi untuk User dan Sub Admin.',
+            'department_ids.required_if' => 'Pilih minimal 1 departemen untuk Sub Admin.',
+            'department_ids.*.exists' => 'Departemen yang dipilih tidak ditemukan.',
         ];
     }
 }

@@ -9,6 +9,10 @@ import {
     FaTimes,
     FaFileAlt,
     FaClipboardList,
+    FaBuilding,
+    FaTicketAlt,
+    FaCalendarCheck,
+    FaChartBar,
 } from 'react-icons/fa';
 import { useEffect } from 'react';
 
@@ -17,6 +21,8 @@ export interface SidebarMenuItem {
     text: string;
     page: string;
     href: string;
+    /** Angka kecil di kanan menu (misal jumlah request Pending). Disembunyikan bila 0/kosong. */
+    badge?: number | null;
 }
 
 export interface SidebarMenuGroup {
@@ -42,6 +48,10 @@ const iconMap: Record<string, typeof FaTachometerAlt> = {
     users: FaUsers,
     'file-alt': FaFileAlt,
     'clipboard-list': FaClipboardList,
+    building: FaBuilding,
+    ticket: FaTicketAlt,
+    'calendar-check': FaCalendarCheck,
+    'chart-bar': FaChartBar,
 };
 
 function normalizeGroups(groups?: SidebarMenuGroup[], items?: SidebarMenuItem[]): SidebarMenuGroup[] {
@@ -128,6 +138,14 @@ export default function Sidebar({ groups, items, isOpen = false, onClose }: Side
                                             >
                                                 <Icon className="w-4 h-4 mr-3 flex-shrink-0 opacity-90" />
                                                 <span className="text-sm leading-snug">{item.text}</span>
+                                                {!!item.badge && item.badge > 0 && (
+                                                    <span
+                                                        className="ml-auto min-w-[1.5rem] px-1.5 py-0.5 rounded-full bg-warning text-white text-xs font-bold text-center"
+                                                        aria-label={`${item.badge} menunggu`}
+                                                    >
+                                                        {item.badge > 99 ? '99+' : item.badge}
+                                                    </span>
+                                                )}
                                             </Link>
                                         </li>
                                     );

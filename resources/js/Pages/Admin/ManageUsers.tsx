@@ -3,25 +3,89 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
 import Pagination from '@/Components/Pagination';
-import { PageProps, User, Paginated } from '@/types';
+import { Department, PageProps, User, Paginated } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { FaPlus, FaEdit, FaTrash, FaSearch } from 'react-icons/fa';
 
+type UserRole = 'admin' | 'sub_admin' | 'user';
+
+interface UserRow extends User {
+    managed_departments?: { id: number; code: string }[];
+}
+
 interface ManageUsersProps extends PageProps {
-    users: Paginated<User>;
+    users: Paginated<UserRow>;
+    departments: Department[];
     filters: {
         search: string;
         role: string;
     };
 }
 
-export default function ManageUsers({ users, filters }: ManageUsersProps) {
+const ROLE_BADGE: Record<UserRole, { label: string; className: string }> = {
+    admin: { label: 'ADMIN', className: 'bg-orange-100 text-warning' },
+    sub_admin: { label: 'SUB ADMIN', className: 'bg-green-100 text-secondary' },
+    user: { label: 'USER', className: 'bg-blue-100 text-primary' },
+};
+
+const emptyForm = () => ({
+    name: '',
+    email: '',
+    personal_number: '',
+    password: '',
+    password_confirmation: '',
+    role: 'user' as UserRole,
+    events_access: 'participate' as 'none' | 'view' | 'participate' | 'manage',
+    department_ids: [] as number[],
+});
+
+/** Pilihan departemen untuk Sub Admin (minimal 1). */
+function DepartmentPicker({
+    departments,
+    selected,
+    onChange,
+    error,
+}: {
+    departments: Department[];
+    selected: number[];
+    onChange: (ids: number[]) => void;
+    error?: string;
+}) {
+    const toggle = (id: number) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+    const visible = departments.filter((d) => d.is_active || selected.includes(d.id));
+
+    return (
+        <div>
+            <label className="block font-semibold text-gray-700 mb-2">
+                Departemen yang dipegang <span className="text-danger">*</span>
+            </label>
+            <div className={`border rounded-lg divide-y divide-gray-100 max-h-48 overflow-y-auto ${error ? 'border-red-500' : 'border-gray-300'}`}>
+                {visible.map((d) => (
+                    <label key={d.id} className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-50">
+                        <input type="checkbox" checked={selected.includes(d.id)} onChange={() => toggle(d.id)} />
+                        <span className="text-sm">
+                            <span className="font-semibold">{d.code}</span>
+                            <span className="text-gray-500"> · {d.name}</span>
+                            {!d.is_active && <span className="text-xs text-gray-400"> (nonaktif)</span>}
+                        </span>
+                    </label>
+                ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+                Sub Admin bisa memvalidasi, cancel, mengisi form penyelesaian, dan melihat laporan voucher departemen ini.
+            </p>
+            {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
+        </div>
+    );
+}
+
+export default function ManageUsers({ users, filters, departments = [] }: ManageUsersProps) {
     const { errors } = usePage<any>().props;
     const [showAddModal, setShowAddModal] = useState(false);
     const [showEditModal, setShowEditModal] = useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-    const [selectedUser, setSelectedUser] = useState<User | null>(null);
-    const [userToDelete, setUserToDelete] = useState<User | null>(null);
+    const [selectedUser, setSelectedUser] = useState<UserRow | null>(null);
+    const [userToDelete, setUserToDelete] = useState<UserRow | null>(null);
     const [searchTerm, setSearchTerm] = useState(filters.search);
     const { flash } = usePage<any>().props;
     const [showSuccessNotice, setShowSuccessNotice] = useState(!!flash?.success);
@@ -30,15 +94,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
         setShowSuccessNotice(!!flash?.success);
     }, [flash?.success]);
 
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        personal_number: '',
-        password: '',
-        password_confirmation: '',
-        role: 'user' as 'admin' | 'user',
-        events_access: 'participate' as 'none' | 'view' | 'participate' | 'manage',
-    });
+    const [formData, setFormData] = useState(emptyForm());
 
     const eventsAccessLabel: Record<string, string> = {
         none: 'Tidak ada akses',
@@ -83,15 +139,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
         router.post(`/admin/users${buildListQueryString()}`, formData, {
             onSuccess: () => {
                 setShowAddModal(false);
-                setFormData({
-                    name: '',
-                    email: '',
-                    personal_number: '',
-                    password: '',
-                    password_confirmation: '',
-                    role: 'user',
-                    events_access: 'participate',
-                });
+                setFormData(emptyForm());
             },
             onError: (errors) => {
                 console.error('Validation errors:', errors);
@@ -99,7 +147,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
         });
     };
 
-    const handleEditUser = (user: User) => {
+    const handleEditUser = (user: UserRow) => {
         setSelectedUser(user);
         setFormData({
             name: user.name,
@@ -109,6 +157,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
             password_confirmation: '',
             role: user.role,
             events_access: user.events_access ?? 'participate',
+            department_ids: (user.managed_departments ?? []).map((d) => d.id),
         });
         setShowEditModal(true);
     };
@@ -121,15 +170,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
             onSuccess: () => {
                 setShowEditModal(false);
                 setSelectedUser(null);
-                setFormData({
-                    name: '',
-                    email: '',
-                    personal_number: '',
-                    password: '',
-                    password_confirmation: '',
-                    role: 'user',
-                    events_access: 'participate',
-                });
+                setFormData(emptyForm());
             },
             onError: (errors) => {
                 console.error('Validation errors:', errors);
@@ -137,7 +178,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
         });
     };
 
-    const handleDeleteUser = (user: User) => {
+    const handleDeleteUser = (user: UserRow) => {
         setUserToDelete(user);
         setShowDeleteDialog(true);
     };
@@ -237,6 +278,17 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                     </button>
                     <button
                         type="button"
+                        onClick={() => applyFilters({ role: 'sub_admin' })}
+                        className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
+                            filters.role === 'sub_admin'
+                                ? 'bg-secondary text-white'
+                                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        }`}
+                    >
+                        Sub Admin
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => applyFilters({ role: 'user' })}
                         className={`px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base font-semibold transition-colors ${
                             filters.role === 'user'
@@ -280,13 +332,16 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                                             {user.role === 'admin' ? user.email : (user.personal_number || user.email || '-')}
                                         </td>
                                         <td className="px-3 md:px-6 py-2 md:py-4">
-                                            <span className={`inline-flex px-2 md:px-3 py-0.5 md:py-1 rounded-full text-xs font-semibold ${
-                                                user.role === 'admin'
-                                                    ? 'bg-orange-100 text-warning'
-                                                    : 'bg-blue-100 text-primary'
+                                            <span className={`inline-flex px-2 md:px-3 py-0.5 md:py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
+                                                (ROLE_BADGE[user.role] ?? ROLE_BADGE.user).className
                                             }`}>
-                                                {user.role === 'admin' ? 'ADMIN' : 'USER'}
+                                                {(ROLE_BADGE[user.role] ?? ROLE_BADGE.user).label}
                                             </span>
+                                            {user.role === 'sub_admin' && (user.managed_departments?.length ?? 0) > 0 && (
+                                                <div className="text-xs text-gray-500 mt-1">
+                                                    {user.managed_departments!.map((d) => d.code).join(', ')}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-3 md:px-6 py-2 md:py-4 text-xs md:text-sm text-gray-600">
                                             {user.role === 'admin'
@@ -330,15 +385,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                 show={showAddModal}
                 onClose={() => {
                     setShowAddModal(false);
-                    setFormData({
-                        name: '',
-                        email: '',
-                        personal_number: '',
-                        password: '',
-                        password_confirmation: '',
-                        role: 'user',
-                        events_access: 'participate',
-                    });
+                    setFormData(emptyForm());
                 }}
                 title="Tambah User Baru"
                 maxWidth="xl"
@@ -449,19 +496,29 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                         </label>
                         <select
                             value={formData.role}
-                            onChange={(e) => setFormData({ ...formData, role: e.target.value as 'admin' | 'user' })}
+                            onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                             required
                         >
                             <option value="user">User</option>
+                            <option value="sub_admin">Sub Admin</option>
                             <option value="admin">Admin</option>
                         </select>
                         <p className="text-sm text-gray-500 mt-1">
-                            Admin dapat mengelola sistem, User hanya dapat booking ruangan
+                            Admin mengelola seluruh sistem. Sub Admin = User + kelola voucher departemen tertentu.
                         </p>
                     </div>
 
-                    {formData.role === 'user' && (
+                    {formData.role === 'sub_admin' && (
+                        <DepartmentPicker
+                            departments={departments}
+                            selected={formData.department_ids}
+                            onChange={(ids) => setFormData({ ...formData, department_ids: ids })}
+                            error={errors?.department_ids}
+                        />
+                    )}
+
+                    {formData.role !== 'admin' && (
                         <div>
                             <label className="block font-semibold text-gray-700 mb-2">
                                 Akses Events
@@ -489,15 +546,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                             type="button"
                             onClick={() => {
                                 setShowAddModal(false);
-                                setFormData({
-                                    name: '',
-                                    email: '',
-                                    personal_number: '',
-                                    password: '',
-                                    password_confirmation: '',
-                                    role: 'user',
-                                    events_access: 'participate',
-                                });
+                                setFormData(emptyForm());
                             }}
                             className="px-6 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 font-semibold transition-all hover:scale-105 active:scale-95"
                         >
@@ -520,15 +569,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                     onClose={() => {
                         setShowEditModal(false);
                         setSelectedUser(null);
-                        setFormData({
-                            name: '',
-                            email: '',
-                            personal_number: '',
-                            password: '',
-                            password_confirmation: '',
-                            role: 'user',
-                            events_access: 'participate',
-                        });
+                        setFormData(emptyForm());
                     }}
                     title={`Edit User: ${selectedUser.name}`}
                     maxWidth="xl"
@@ -634,16 +675,26 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                             </label>
                             <select
                                 value={formData.role}
-                                onChange={(e) => setFormData({ ...formData, role: e.target.value as 'admin' | 'user' })}
+                                onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
                                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                                 required
                             >
                                 <option value="user">User</option>
+                                <option value="sub_admin">Sub Admin</option>
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
 
-                        {formData.role === 'user' && (
+                        {formData.role === 'sub_admin' && (
+                            <DepartmentPicker
+                                departments={departments}
+                                selected={formData.department_ids}
+                                onChange={(ids) => setFormData({ ...formData, department_ids: ids })}
+                                error={errors?.department_ids}
+                            />
+                        )}
+
+                        {formData.role !== 'admin' && (
                             <div>
                                 <label className="block font-semibold text-gray-700 mb-2">Akses Events</label>
                                 <select
@@ -670,13 +721,7 @@ export default function ManageUsers({ users, filters }: ManageUsersProps) {
                                 onClick={() => {
                                     setShowEditModal(false);
                                     setSelectedUser(null);
-                                    setFormData({
-                                        name: '',
-                                        email: '',
-                                        password: '',
-                                        password_confirmation: '',
-                                        role: 'user',
-                                    });
+                                    setFormData(emptyForm());
                                 }}
                                 className="px-6 py-2 bg-gray-300 rounded-lg hover:bg-gray-400 font-semibold transition-all hover:scale-105 active:scale-95"
                             >

@@ -3,9 +3,22 @@ export interface User {
     name: string;
     email?: string;
     personal_number?: string;
-    role: 'admin' | 'user';
+    role: 'admin' | 'sub_admin' | 'user';
     events_access?: 'none' | 'view' | 'participate' | 'manage';
+    /** Hanya ada di auth.user (shared props) */
+    can_manage_vouchers?: boolean;
+    managed_department_ids?: number[];
 }
+
+export interface Department {
+    id: number;
+    code: string;
+    name: string;
+    is_active: boolean;
+}
+
+/** Departemen aktif yang dikirim ke dropdown form (tanpa id/status). */
+export type DepartmentOption = Pick<Department, 'code' | 'name'>;
 
 export interface Room {
     id: number;
@@ -113,3 +126,55 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
     appTimezoneLabel?: string;
 };
 
+
+// ---------------------------------------------------------------------------
+// Voucher
+// ---------------------------------------------------------------------------
+
+export type VoucherStatus = 'pending' | 'on_progress' | 'done' | 'cancelled';
+
+export interface VoucherRequestRow {
+    id: number;
+    status: VoucherStatus;
+    status_label: string;
+    period: { id: number; name: string };
+    department: { id: number; code: string; name: string };
+    user: { id: number; name: string; personal_number: string | null; email: string | null };
+    date_from: string;
+    date_to: string;
+    location_from: string;
+    location_to: string;
+    created_at: string | null;
+    validated_at: string | null;
+    validated_by_name: string | null;
+    nominal: number | null;
+    hull_number: string | null;
+    driver_name: string | null;
+    photo_url: string | null;
+    completed_at: string | null;
+    completed_by_name: string | null;
+    completed_by_owner: boolean;
+    cancelled_at: string | null;
+    cancelled_by_name: string | null;
+    cancelled_by_owner: boolean;
+    cancel_reason: string | null;
+}
+
+export interface VoucherPeriodSummary {
+    id: number;
+    name: string;
+    start_date: string;
+    end_date: string;
+}
+
+export interface VoucherQuotaUsage {
+    department_id: number;
+    code: string;
+    name: string;
+    quota: number;
+    pending: number;
+    on_progress: number;
+    done: number;
+    used: number;
+    remaining: number;
+}

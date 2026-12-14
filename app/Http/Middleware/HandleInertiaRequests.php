@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\VoucherRequest;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -76,8 +77,17 @@ class HandleInertiaRequests extends Middleware
                     'personal_number' => $user->personal_number,
                     'role' => $user->role ?? 'user',
                     'events_access' => $user->effectiveEventsAccess(),
+                    'can_manage_vouchers' => $user->canManageVouchers(),
+                    'managed_department_ids' => $user->managedDepartmentIds(),
                 ] : null,
             ],
+            // Badge menu kelola voucher: request Pending di departemen yang boleh dikelola
+            'voucherPendingCount' => fn () => $user && $user->canManageVouchers()
+                ? VoucherRequest::query()
+                    ->manageableBy($user)
+                    ->where('status', VoucherRequest::STATUS_PENDING)
+                    ->count()
+                : null,
             'panelMode' => $panelMode ?? 'user',
             'csrfToken' => $csrfToken,
             'flash' => [

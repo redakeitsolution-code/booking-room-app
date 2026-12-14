@@ -39,6 +39,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/calendar', [\App\Http\Controllers\User\CalendarController::class, 'index'])->name('user.calendar');
 
     Route::get('/report', [\App\Http\Controllers\User\ReportController::class, 'index'])->name('user.report');
+
+    // Voucher Saya (semua user). Form penyelesaian & foto juga dipakai Admin/Sub Admin; aksesnya dicek VoucherRequestPolicy.
+    Route::get('/vouchers', [\App\Http\Controllers\User\VoucherController::class, 'index'])->name('user.vouchers.index');
+    Route::post('/vouchers', [\App\Http\Controllers\User\VoucherController::class, 'store'])->name('user.vouchers.store');
+    Route::post('/vouchers/{voucherRequest}/cancel', [\App\Http\Controllers\User\VoucherController::class, 'cancel'])->name('user.vouchers.cancel');
+    Route::post('/vouchers/{voucherRequest}/complete', [\App\Http\Controllers\User\VoucherController::class, 'complete'])->name('user.vouchers.complete');
+    Route::get('/vouchers/{voucherRequest}/photo', [\App\Http\Controllers\User\VoucherController::class, 'photo'])->name('user.vouchers.photo');
 });
 
 // User Events Routes
@@ -80,6 +87,18 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'update'])->name('admin.users.update');
     Route::delete('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('admin.users.destroy');
 
+    // Department Master Routes
+    Route::get('/departments', [\App\Http\Controllers\Admin\DepartmentController::class, 'index'])->name('admin.departments.index');
+    Route::post('/departments', [\App\Http\Controllers\Admin\DepartmentController::class, 'store'])->name('admin.departments.store');
+    Route::put('/departments/{department}', [\App\Http\Controllers\Admin\DepartmentController::class, 'update'])->name('admin.departments.update');
+    Route::delete('/departments/{department}', [\App\Http\Controllers\Admin\DepartmentController::class, 'destroy'])->name('admin.departments.destroy');
+
+    // Voucher: periode & kuota (Admin saja)
+    Route::get('/voucher-periods', [\App\Http\Controllers\Admin\VoucherPeriodController::class, 'index'])->name('admin.voucher-periods.index');
+    Route::post('/voucher-periods', [\App\Http\Controllers\Admin\VoucherPeriodController::class, 'store'])->name('admin.voucher-periods.store');
+    Route::put('/voucher-periods/{voucherPeriod}', [\App\Http\Controllers\Admin\VoucherPeriodController::class, 'update'])->name('admin.voucher-periods.update');
+    Route::delete('/voucher-periods/{voucherPeriod}', [\App\Http\Controllers\Admin\VoucherPeriodController::class, 'destroy'])->name('admin.voucher-periods.destroy');
+
     // Booking Management Routes
     Route::post('/bookings/{booking}/cancel', [\App\Http\Controllers\Admin\BookingController::class, 'cancel'])->name('admin.bookings.cancel');
 });
@@ -103,6 +122,14 @@ Route::middleware(['auth', 'events.manage'])->prefix('admin')->group(function ()
     Route::put('/event-batches/{batch}', [\App\Http\Controllers\Admin\EventBatchController::class, 'update'])->name('admin.event-batches.update');
     Route::delete('/event-batches/{batch}', [\App\Http\Controllers\Admin\EventBatchController::class, 'destroy'])->name('admin.event-batches.destroy');
     Route::post('/event-enrollments/{event_enrollment}/cancel', [\App\Http\Controllers\Admin\EventEnrollmentAdminController::class, 'cancel'])->name('admin.event-enrollments.cancel');
+});
+
+// Voucher management - Admin (semua departemen) OR Sub Admin (departemen yang dipegang)
+Route::middleware(['auth', 'voucher.manage'])->prefix('admin')->group(function () {
+    Route::get('/voucher-requests', [\App\Http\Controllers\Admin\VoucherRequestController::class, 'index'])->name('admin.voucher-requests.index');
+    Route::post('/voucher-requests/{voucherRequest}/validate', [\App\Http\Controllers\Admin\VoucherRequestController::class, 'approve'])->name('admin.voucher-requests.validate');
+    Route::post('/voucher-requests/{voucherRequest}/cancel', [\App\Http\Controllers\Admin\VoucherRequestController::class, 'cancel'])->name('admin.voucher-requests.cancel');
+    Route::get('/voucher-report', [\App\Http\Controllers\Admin\VoucherReportController::class, 'index'])->name('admin.voucher-report');
 });
 
 // Booking actions for users - Protected by auth middleware

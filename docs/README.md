@@ -13,6 +13,7 @@ Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
 | Dokumen | Deskripsi |
 |---------|-----------|
 | [plans/events-enhancement-roadmap.md](plans/events-enhancement-roadmap.md) | Roadmap eksekusi bertahap modul Events (6 fase) |
+| [plans/voucher-feature-plan.md](plans/voucher-feature-plan.md) | Rencana fitur Voucher: kuota per departemen, request, validasi, penyelesaian, report (6 fase) |
 
 ## Panduan fitur
 
@@ -27,6 +28,7 @@ Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
 | [guides/animations.md](guides/animations.md) | Animasi UI dan transisi |
 | [guides/responsive.md](guides/responsive.md) | Layout responsif (mobile/desktop) |
 | [guides/cache-clear.md](guides/cache-clear.md) | Membersihkan cache Laravel & Vite |
+| [guides/voucher.md](guides/voucher.md) | Modul Voucher: departemen, Sub Admin, periode & kuota, request, validasi, penyelesaian, laporan |
 | [guides/events-user-testing.md](guides/events-user-testing.md) | Panduan menguji modul Events (sisi user, bahasa sederhana) |
 | [guides/reading-documentation.md](guides/reading-documentation.md) | Cara membaca file dokumentasi (VS Code, GitHub, PDF, dll.) |
 

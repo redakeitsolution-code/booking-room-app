@@ -2,12 +2,13 @@ import { useState, FormEvent, useEffect } from 'react';
 import UserLayout from '@/Layouts/UserLayout';
 import RoomCard from '@/Components/RoomCard';
 import Modal from '@/Components/Modal';
-import { PageProps, Room } from '@/types';
+import { DepartmentOption, PageProps, Room } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { FaSearch, FaExclamationCircle, FaUsers, FaPlusCircle, FaStickyNote, FaTimes } from 'react-icons/fa';
 
 interface RoomsProps extends PageProps {
     rooms: Room[];
+    departments: DepartmentOption[];
 }
 
 interface AdditionalItem {
@@ -17,7 +18,7 @@ interface AdditionalItem {
     notes?: string;
 }
 
-export default function Rooms({ rooms = [] }: RoomsProps) {
+export default function Rooms({ rooms = [], departments = [] }: RoomsProps) {
     const { errors, flash } = usePage<any>().props;
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
@@ -241,13 +242,9 @@ export default function Rooms({ rooms = [] }: RoomsProps) {
     // Get today's date in YYYY-MM-DD format
     const today = new Date().toISOString().split('T')[0];
 
-    const departments = [
+    const departmentOptions = [
         { value: '', label: '-- Pilih Departemen --' },
-        { value: 'SED', label: 'Strategic Funding Ecosystem Department (SED)' },
-        { value: 'FPD', label: 'Retail Funding Product Development Department (FPD)' },
-        { value: 'PPC', label: 'Partnership, Program, & Campaign Department (PPC)' },
-        { value: 'FGP', label: 'Funding Strategy & Performance Department (FGP)' },
-        { value: 'BCS', label: 'Business Cluster & Sales Development Department (BCS)' },
+        ...departments.map((dept) => ({ value: dept.code, label: `${dept.name} (${dept.code})` })),
     ];
 
     return (
@@ -373,7 +370,7 @@ export default function Rooms({ rooms = [] }: RoomsProps) {
                                 }`}
                                 required
                             >
-                                {departments.map((dept) => (
+                                {departmentOptions.map((dept) => (
                                     <option key={dept.value} value={dept.value}>
                                         {dept.label}
                                     </option>

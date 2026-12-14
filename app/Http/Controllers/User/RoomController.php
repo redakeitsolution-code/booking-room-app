@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Models\Department;
 use App\Models\Room;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,8 +25,13 @@ class RoomController extends Controller
                 return $room;
             });
 
+        $departments = Department::active()
+            ->orderBy('code')
+            ->get(['code', 'name']);
+
         return Inertia::render('User/Rooms', [
             'rooms' => $rooms,
+            'departments' => $departments,
         ]);
     }
 }

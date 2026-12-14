@@ -198,6 +198,40 @@ _________________________________________
 
 ---
 
+### 🎟️ **VOUCHER** (25 min)
+
+Panduan lengkap: [../guides/voucher.md](../guides/voucher.md). Akun Sub Admin contoh: subadmin@kantor.com / password (SED, FPD).
+
+#### Admin
+- [ ] Kelola Departemen: tambah, edit, nonaktifkan; departemen nonaktif hilang dari form booking & request voucher
+- [ ] Kelola User: buat Sub Admin dengan 1+ departemen; tanpa departemen → error
+- [ ] Periode & Kuota: buat periode + kuota; periode bertabrakan tanggal → error
+- [ ] Edit kuota di bawah jumlah terpakai → error
+- [ ] Periode yang sudah punya request tidak bisa dihapus
+
+#### User
+- [ ] Voucher Saya: periode aktif & sisa kuota tampil
+- [ ] Request voucher → status Pending, sisa kuota berkurang 1
+- [ ] Request kedua ke departemen yang sama di periode yang sama → ditolak
+- [ ] Batalkan request Pending → status Cancel, kuota kembali, boleh request ulang
+- [ ] Setelah divalidasi: isi form penyelesaian (nominal, nomor lambung, driver, foto) → Done
+- [ ] User biasa tidak bisa membuka `/admin/voucher-requests`
+
+#### Sub Admin
+- [ ] Menu Kelola Request Voucher tampil dengan badge jumlah Pending
+- [ ] Hanya melihat request departemen yang dipegang
+- [ ] Validasi → On Progress; Cancel wajib alasan
+- [ ] Isi form penyelesaian atas nama user → Done, tercatat "diisi oleh"
+- [ ] Tidak bisa membuka Periode & Kuota / Kelola User
+- [ ] Laporan Voucher & export CSV hanya berisi departemennya
+
+#### Laporan (Admin)
+- [ ] Ringkasan per departemen: kuota, terpakai, sisa sesuai data
+- [ ] Filter periode / departemen / status berfungsi
+- [ ] Export CSV mengikuti filter; foto bisa dibuka dari laporan
+
+---
+
 **Quick Access:**
 - Full UAT Doc: [uat-guide.md](uat-guide.md)
 - Implementation: [../implementation.md](../implementation.md)
