@@ -1,6 +1,6 @@
 import Modal from '@/Components/Modal';
 import { VoucherRequestRow } from '@/types';
-import { formatDateRange, formatRupiah } from '@/utils/voucher';
+import { formatDateOnly, formatRupiah } from '@/utils/voucher';
 import { useForm } from '@inertiajs/react';
 import { FormEvent, useEffect, useState } from 'react';
 
@@ -26,6 +26,7 @@ const inputClass = (hasError: boolean) =>
 
 /**
  * Form penyelesaian voucher: nominal, nomor lambung, nama driver, 1 foto.
+ * Voucher Elektrik tidak mengisi nominal: nominal otomatis = pecahan.
  */
 export default function CompleteVoucherModal({ request, onClose, onBehalf = false }: CompleteVoucherModalProps) {
     const form = useForm<CompleteForm>({ nominal: '', hull_number: '', driver_name: '', photo: null });
@@ -65,13 +66,15 @@ export default function CompleteVoucherModal({ request, onClose, onBehalf = fals
     };
 
     const nominalNumber = Number(form.data.nominal);
+    const isElectric = request.type === 'electric';
 
     return (
         <Modal show={!!request} onClose={onClose} title="Form Penyelesaian Voucher" maxWidth="lg">
             <div className="mb-4 rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-gray-700">
                 <p className="font-semibold text-primary">
-                    {request.department.code} · {formatDateRange(request.date_from, request.date_to)}
+                    {request.type_label} · {request.department.code} · {formatDateOnly(request.usage_date)}
                 </p>
+                {request.serial_number && <p>Nomor seri: <span className="font-semibold">{request.serial_number}</span></p>}
                 <p>
                     {request.location_from} → {request.location_to}
                 </p>
@@ -83,24 +86,34 @@ export default function CompleteVoucherModal({ request, onClose, onBehalf = fals
             </div>
 
             <form onSubmit={submit} className="space-y-4">
-                <div>
-                    <label className="block font-semibold text-gray-700 mb-1">
-                        Nominal (Rp) <span className="text-danger">*</span>
-                    </label>
-                    <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        step={1}
-                        value={form.data.nominal}
-                        onChange={(e) => form.setData('nominal', e.target.value)}
-                        className={inputClass(!!form.errors.nominal)}
-                        placeholder="Contoh: 150000"
-                        required
-                    />
-                    {nominalNumber > 0 && <p className="text-xs text-gray-500 mt-1">{formatRupiah(nominalNumber)}</p>}
-                    {form.errors.nominal && <p className="text-red-500 text-sm mt-1">{form.errors.nominal}</p>}
-                </div>
+                {isElectric ? (
+                    <div>
+                        <p className="block font-semibold text-gray-700 mb-1">Nominal</p>
+                        <p className="px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-900 font-semibold">
+                            {formatRupiah(request.denomination)}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">Otomatis sesuai pecahan voucher elektrik.</p>
+                    </div>
+                ) : (
+                    <div>
+                        <label className="block font-semibold text-gray-700 mb-1">
+                            Nominal (Rp) <span className="text-danger">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            step={1}
+                            value={form.data.nominal}
+                            onChange={(e) => form.setData('nominal', e.target.value)}
+                            className={inputClass(!!form.errors.nominal)}
+                            placeholder="Contoh: 150000"
+                            required
+                        />
+                        {nominalNumber > 0 && <p className="text-xs text-gray-500 mt-1">{formatRupiah(nominalNumber)}</p>}
+                        {form.errors.nominal && <p className="text-red-500 text-sm mt-1">{form.errors.nominal}</p>}
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>

@@ -4,6 +4,8 @@ Rencana implementasi modul Voucher: admin membagikan kuota voucher per departeme
 
 Status dokumen: **disetujui 9 Desember 2026** (termasuk semua asumsi). Progres: **Fase 1–6 selesai** (9 Desember 2026). Panduan pemakaian: [../guides/voucher.md](../guides/voucher.md).
 
+> **Diperbarui 16 Desember 2026** oleh feedback klien ([voucher-feedback-elektrik-plan.md](voucher-feedback-elektrik-plan.md)): ada jenis Voucher Elektrik (budget Rupiah + pecahan), periode tidak lagi punya tanggal selesai, request cukup satu tanggal, nomor seri saat validasi, aturan 1x menjadi per jenis per departemen, dan laporan memakai Excel + total nominal. Bagian dokumen ini yang bertentangan sudah digantikan oleh dokumen tersebut.
+
 ## Alur
 
 ```
@@ -305,9 +307,7 @@ Fase 1 Master Departemen → Fase 2 Role Sub Admin → Fase 3 Periode & Kuota
   php artisan test
   ```
 
-- Test lama yang sudah gagal sebelum fitur ini dikerjakan (bukan regresi):
-  - `EventEnrollmentTest` (8 test, 403): middleware `EnsureEventsAccess` menganggap `events_access` kosong sebagai `none`, sedangkan `User::effectiveEventsAccess()` menganggapnya `participate`. User dari factory belum memuat default kolom dari database, jadi ditolak. Di aplikasi yang berjalan normal ini tidak terjadi, karena user selalu dimuat dari database.
-  - `ExampleTest`: masih mengharapkan `/` membalas 200, padahal sekarang `/` redirect ke `/login`.
+- Sembilan test lama yang dulu gagal (8 `EventEnrollmentTest`, 1 `ExampleTest`) sudah dibetulkan 22 Desember 2026. Penyebabnya di sisi test: user dari factory belum memuat default `events_access`, dan `ExampleTest` masih mengharapkan `/` membalas 200 padahal sekarang redirect ke `/login`.
 - UAT manual: tambahkan skenario voucher ke `docs/testing/uat-checklist.md` setelah Fase 6.
 
 ## Di luar cakupan

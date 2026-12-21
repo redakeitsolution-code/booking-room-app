@@ -14,6 +14,7 @@ Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
 |---------|-----------|
 | [plans/events-enhancement-roadmap.md](plans/events-enhancement-roadmap.md) | Roadmap eksekusi bertahap modul Events (6 fase) |
 | [plans/voucher-feature-plan.md](plans/voucher-feature-plan.md) | Rencana fitur Voucher: kuota per departemen, request, validasi, penyelesaian, report (6 fase) |
+| [plans/voucher-feedback-elektrik-plan.md](plans/voucher-feedback-elektrik-plan.md) | Feedback klien: Voucher Elektrik (budget & pecahan), periode tanpa tanggal selesai, nomor seri, laporan baru (grafik, kartu, Excel) |
 
 ## Panduan fitur
 
@@ -28,7 +29,7 @@ Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
 | [guides/animations.md](guides/animations.md) | Animasi UI dan transisi |
 | [guides/responsive.md](guides/responsive.md) | Layout responsif (mobile/desktop) |
 | [guides/cache-clear.md](guides/cache-clear.md) | Membersihkan cache Laravel & Vite |
-| [guides/voucher.md](guides/voucher.md) | Modul Voucher: departemen, Sub Admin, periode & kuota, request, validasi, penyelesaian, laporan |
+| [guides/voucher.md](guides/voucher.md) | Modul Voucher (Fisik & Elektrik): departemen, Sub Admin, periode & kuota, pecahan, request, validasi, penyelesaian, laporan |
 | [guides/voucher-tutorial.md](guides/voucher-tutorial.md) | Tutorial langkah demi langkah menguji Voucher di situs development (Admin, Sub Admin, User) + checklist |
 | [guides/events-user-testing.md](guides/events-user-testing.md) | Panduan menguji modul Events (sisi user, bahasa sederhana) |
 | [guides/reading-documentation.md](guides/reading-documentation.md) | Cara membaca file dokumentasi (VS Code, GitHub, PDF, dll.) |

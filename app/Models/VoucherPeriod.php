@@ -2,19 +2,24 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
+/**
+ * Periode voucher hanya punya tanggal mulai. Periode aktif sejak tanggal
+ * mulai sampai sehari sebelum periode berikutnya dimulai; periode terbaru
+ * aktif terus sampai Admin membuat periode baru. Tanggal mulai unik,
+ * sehingga paling banyak ada satu periode aktif.
+ */
 class VoucherPeriod extends Model
 {
     protected $fillable = [
         'name',
         'start_date',
-        'end_date',
         'created_by',
     ];
 
@@ -22,7 +27,6 @@ class VoucherPeriod extends Model
     {
         return [
             'start_date' => 'date',
-            'end_date' => 'date',
         ];
     }
 
@@ -42,46 +46,76 @@ class VoucherPeriod extends Model
     }
 
     /**
-     * Periode yang mencakup tanggal tertentu (default: hari ini).
+     * Periode yang berlaku pada tanggal tertentu (default: hari ini):
+     * periode dengan tanggal mulai terakhir yang sudah lewat.
      */
-    public function scopeActiveOn(Builder $query, ?CarbonInterface $date = null): Builder
+    public static function activeOn(?CarbonInterface $date = null): ?self
     {
         $day = ($date ?? now())->toDateString();
 
-        return $query->whereDate('start_date', '<=', $day)->whereDate('end_date', '>=', $day);
+        return static::query()
+            ->whereDate('start_date', '<=', $day)
+            ->orderByDesc('start_date')
+            ->first();
     }
 
     /**
-     * Periode aktif hari ini. Periode tidak boleh tumpang tindih,
-     * jadi paling banyak ada satu.
+     * Periode aktif hari ini.
      */
     public static function current(): ?self
     {
-        return static::query()->activeOn()->first();
+        return static::activeOn();
     }
 
     /**
-     * Periode lain yang tanggalnya bertabrakan dengan rentang ini.
+     * Periode yang mulai setelah periode ini (menentukan tanggal berakhirnya).
      */
-    public static function overlapping(string $startDate, string $endDate, ?int $exceptId = null): Builder
+    public function next(): ?self
     {
         return static::query()
-            ->whereDate('start_date', '<=', $endDate)
-            ->whereDate('end_date', '>=', $startDate)
-            ->when($exceptId, fn (Builder $q) => $q->whereKeyNot($exceptId));
+            ->whereDate('start_date', '>', $this->start_date->toDateString())
+            ->orderBy('start_date')
+            ->first();
+    }
+
+    /**
+     * Tanggal terakhir periode ini berlaku: sehari sebelum periode berikutnya,
+     * atau null bila belum ada periode berikutnya (masih berjalan).
+     */
+    public function endDate(): ?Carbon
+    {
+        return $this->next()?->start_date->copy()->subDay();
+    }
+
+    /**
+     * Tanggal berakhir semua periode sekaligus (tanpa query per periode).
+     *
+     * @return array<int, string|null> id periode => Y-m-d, atau null bila masih berjalan
+     */
+    public static function endDateMap(): array
+    {
+        $periods = static::query()->orderBy('start_date')->get(['id', 'start_date']);
+        $map = [];
+
+        foreach ($periods as $i => $period) {
+            $next = $periods[$i + 1] ?? null;
+            $map[$period->id] = $next ? $next->start_date->copy()->subDay()->toDateString() : null;
+        }
+
+        return $map;
     }
 
     /**
      * active | upcoming | ended (berdasarkan tanggal hari ini).
      */
-    public function phase(): string
+    public function phase(?int $currentId = null): string
     {
-        $today = now()->startOfDay();
-
-        if ($this->start_date->gt($today)) {
+        if ($this->start_date->gt(now()->startOfDay())) {
             return 'upcoming';
         }
 
-        return $this->end_date->lt($today) ? 'ended' : 'active';
+        $currentId ??= static::current()?->id;
+
+        return (int) $currentId === (int) $this->id ? 'active' : 'ended';
     }
 }

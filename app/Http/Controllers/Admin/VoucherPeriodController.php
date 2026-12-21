@@ -7,24 +7,41 @@ use App\Http\Requests\Admin\VoucherPeriodRequest;
 use App\Models\Department;
 use App\Models\VoucherPeriod;
 use App\Models\VoucherQuota;
+use App\Models\VoucherRequest;
+use App\Services\VoucherStockService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Admin: buat periode voucher dan isi kuota tiap departemen ("generate voucher").
+ * Admin: buat periode voucher dan bagikan jatah tiap departemen. Fisik: nomor seri per
+ * lembar (kuota = banyaknya nomor). Elektrik: budget dalam Rupiah.
  */
 class VoucherPeriodController extends Controller
 {
+    public function __construct(private readonly VoucherStockService $stock) {}
+
     public function index(): Response
     {
+        $currentId = VoucherPeriod::current()?->id;
+        $endDates = VoucherPeriod::endDateMap();
+
         $periods = VoucherPeriod::query()
-            ->with(['quotas' => fn ($q) => $q->withUsage()->with('department:id,code,name')])
+            ->with(['quotas' => fn ($q) => $q->withUsage()->with(['department:id,code,name', 'serials' => fn ($s) => $s->orderBy('id')])])
+            ->withCount('requests')
             ->orderByDesc('start_date')
-            ->get()
-            ->map(function (VoucherPeriod $p) {
+            ->get();
+
+        $physicalRequests = VoucherRequest::query()
+            ->ofType(VoucherRequest::TYPE_PHYSICAL)
+            ->where('status', '!=', VoucherRequest::STATUS_CANCELLED)
+            ->get(['voucher_quota_id', 'status', 'serial_number'])
+            ->groupBy('voucher_quota_id');
+
+        $periods = $periods
+            ->map(function (VoucherPeriod $p) use ($currentId, $endDates, $physicalRequests) {
                 $quotas = $p->quotas
                     ->sortBy(fn (VoucherQuota $q) => $q->department->code)
                     ->map(fn (VoucherQuota $q) => [
@@ -37,6 +54,11 @@ class VoucherPeriodController extends Controller
                         'on_progress' => (int) $q->on_progress_count,
                         'done' => (int) $q->done_count,
                         'remaining' => $q->remaining(),
+                        'electric_budget' => $q->electric_budget,
+                        'electric_used' => $q->electricUsed(),
+                        'electric_count' => (int) $q->electric_count,
+                        'electric_remaining' => $q->electricRemaining(),
+                        ...$this->serialProps($q, $physicalRequests->get($q->id, collect())),
                     ])
                     ->values();
 
@@ -44,11 +66,13 @@ class VoucherPeriodController extends Controller
                     'id' => $p->id,
                     'name' => $p->name,
                     'start_date' => $p->start_date->toDateString(),
-                    'end_date' => $p->end_date->toDateString(),
-                    'phase' => $p->phase(),
+                    'end_date' => $endDates[$p->id] ?? null,
+                    'phase' => $p->phase($currentId),
                     'total_quota' => $quotas->sum('quota'),
                     'total_used' => $quotas->sum('used'),
-                    'has_requests' => $p->requests()->exists(),
+                    'total_electric_budget' => $quotas->sum('electric_budget'),
+                    'total_electric_used' => $quotas->sum('electric_used'),
+                    'has_requests' => $p->requests_count > 0,
                     'quotas' => $quotas,
                 ];
             });
@@ -59,71 +83,43 @@ class VoucherPeriodController extends Controller
         ]);
     }
 
+    /**
+     * Nomor seri Fisik satu departemen, dan kuota lama yang belum punya nomor seri.
+     *
+     * @param  Collection<int, VoucherRequest>  $physicalRequests  request Fisik yang belum di-Cancel
+     * @return array<string, mixed>
+     */
+    private function serialProps(VoucherQuota $quota, Collection $physicalRequests): array
+    {
+        $numbers = $quota->serials->pluck('serial_number');
+        $unnumbered = $physicalRequests->where('status', '!=', VoucherRequest::STATUS_PENDING)->whereNull('serial_number')->count();
+
+        return [
+            'serials' => $numbers,
+            'used_serials' => $numbers->intersect($physicalRequests->pluck('serial_number')->filter())->values(),
+            'physical_missing' => max(0, $quota->quota - $numbers->count() - $unnumbered),
+        ];
+    }
+
     public function store(VoucherPeriodRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
             $period = VoucherPeriod::create([
-                ...$request->safe()->only(['name', 'start_date', 'end_date']),
+                ...$request->safe()->only(['name', 'start_date']),
                 'created_by' => $request->user()->id,
             ]);
 
-            foreach ($request->validated('quotas') as $row) {
-                if ((int) $row['quota'] > 0) {
-                    $period->quotas()->create([
-                        'department_id' => $row['department_id'],
-                        'quota' => (int) $row['quota'],
-                    ]);
-                }
-            }
+            $this->stock->sync($period, $request->validated('quotas'));
         });
 
-        return redirect()->route('admin.voucher-periods.index')->with('success', 'Periode voucher dibuat dan kuota sudah dibagikan ke departemen.');
+        return redirect()->route('admin.voucher-periods.index')->with('success', 'Periode voucher dibuat dan jatah sudah dibagikan ke departemen.');
     }
 
     public function update(VoucherPeriodRequest $request, VoucherPeriod $voucherPeriod): RedirectResponse
     {
         DB::transaction(function () use ($request, $voucherPeriod) {
-            $voucherPeriod->update($request->safe()->only(['name', 'start_date', 'end_date']));
-
-            // Kunci kuota periode ini supaya tidak balapan dengan request yang sedang masuk.
-            $existing = VoucherQuota::query()
-                ->where('voucher_period_id', $voucherPeriod->id)
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('department_id');
-
-            $errors = [];
-
-            foreach ($request->validated('quotas') as $i => $row) {
-                $newQuota = (int) $row['quota'];
-                $quota = $existing->get((int) $row['department_id']);
-
-                if (! $quota) {
-                    if ($newQuota > 0) {
-                        $voucherPeriod->quotas()->create(['department_id' => $row['department_id'], 'quota' => $newQuota]);
-                    }
-
-                    continue;
-                }
-
-                $used = $quota->usedRequests()->count();
-
-                if ($newQuota < $used) {
-                    $errors["quotas.{$i}.quota"] = "Tidak boleh kurang dari yang sudah terpakai ({$used}).";
-
-                    continue;
-                }
-
-                if ($newQuota === 0 && ! $quota->requests()->exists()) {
-                    $quota->delete();
-                } else {
-                    $quota->update(['quota' => $newQuota]);
-                }
-            }
-
-            if ($errors !== []) {
-                throw ValidationException::withMessages($errors);
-            }
+            $voucherPeriod->update($request->safe()->only(['name', 'start_date']));
+            $this->stock->sync($voucherPeriod, $request->validated('quotas'));
         });
 
         return redirect()->route('admin.voucher-periods.index')->with('success', 'Periode voucher diperbarui.');

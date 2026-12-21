@@ -4,12 +4,15 @@ namespace App\Services;
 
 use App\Exceptions\VoucherException;
 use App\Models\User;
+use App\Models\VoucherDenomination;
 use App\Models\VoucherPeriod;
 use App\Models\VoucherQuota;
 use App\Models\VoucherRequest;
+use App\Models\VoucherSerial;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -19,6 +22,11 @@ use Throwable;
  * (lockForUpdate) saat submit, sehingga dua request bersamaan tidak bisa
  * sama-sama mengambil voucher terakhir dan user tidak bisa dobel request.
  * Perubahan status lain mengunci baris request itu sendiri.
+ *
+ * Nomor seri ditentukan saat submit:
+ * - Fisik: dipilih user dari stok departemen yang disediakan Admin di Periode &
+ *   Kuota. Request yang di-Cancel mengembalikan nomornya ke stok.
+ * - Elektrik: digenerate sistem; jatahnya dipotong dari budget sebesar pecahan.
  */
 class VoucherRequestService
 {
@@ -26,16 +34,25 @@ class VoucherRequestService
     public const PHOTO_DISK = 'local';
 
     /**
-     * @param  array{department_id:int, date_from:string, date_to:string, location_from:string, location_to:string}  $data
+     * @param  array{type:string, department_id:int, denomination?:int|null, serial_number?:string|null, usage_date:string, location_from:string, location_to:string}  $data
+     *
+     * @throws VoucherException
+     * @throws ValidationException dengan key `serial_number` bila nomor yang dipilih tidak tersedia
      */
     public function submit(User $user, array $data): VoucherRequest
     {
-        return DB::transaction(function () use ($user, $data) {
-            $period = VoucherPeriod::current();
+        // Dibaca di luar transaksi: di MySQL (REPEATABLE READ) pembacaan biasa sebelum lock
+        // membuat hitungan sisa di bawah memakai data lama, sehingga lock jadi percuma.
+        $period = VoucherPeriod::current();
 
-            if (! $period) {
-                throw new VoucherException('Belum ada periode voucher yang aktif. Silakan hubungi Admin.');
-            }
+        if (! $period) {
+            throw new VoucherException('Belum ada periode voucher yang aktif. Silakan hubungi Admin.');
+        }
+
+        return DB::transaction(function () use ($user, $data, $period) {
+            $type = $data['type'];
+            $isElectric = $type === VoucherRequest::TYPE_ELECTRIC;
+            $typeLabel = VoucherRequest::TYPE_LABELS[$type];
 
             $quota = VoucherQuota::query()
                 ->where('voucher_period_id', $period->id)
@@ -44,42 +61,93 @@ class VoucherRequestService
                 ->lockForUpdate()
                 ->first();
 
-            if (! $quota || $quota->quota < 1) {
-                throw new VoucherException("Departemen ini tidak mendapat kuota voucher di periode {$period->name}.");
+            $allocation = $isElectric ? (int) $quota?->electric_budget : (int) $quota?->quota;
+
+            if (! $quota || $allocation < 1) {
+                throw new VoucherException("Departemen ini tidak mendapat jatah voucher {$typeLabel} di periode {$period->name}.");
             }
 
             if (! $quota->department->is_active) {
                 throw new VoucherException('Departemen ini sudah tidak aktif.');
             }
 
-            $alreadyRequested = $quota->usedRequests()->where('user_id', $user->id)->exists();
+            // Aturan 1x: per jenis, lalu per departemen, dalam satu periode.
+            $alreadyRequested = $quota->usedRequests($type)->where('user_id', $user->id)->exists();
 
             if ($alreadyRequested) {
-                throw new VoucherException("Anda sudah mengajukan voucher ke {$quota->department->code} pada periode {$period->name}. Tiap user hanya boleh 1x per departemen.");
+                throw new VoucherException("Anda sudah mengajukan voucher {$typeLabel} ke {$quota->department->code} pada periode {$period->name}. Tiap user hanya boleh 1x per jenis per departemen.");
             }
 
-            if ($quota->usedRequests()->count() >= $quota->quota) {
-                throw new VoucherException("Kuota voucher {$quota->department->code} untuk periode {$period->name} sudah habis.");
+            $denomination = null;
+            $serialNumber = null;
+
+            if ($isElectric) {
+                $denomination = (int) ($data['denomination'] ?? 0);
+
+                if (! in_array($denomination, VoucherDenomination::activeAmounts(), true)) {
+                    throw new VoucherException('Pecahan voucher elektrik tidak tersedia. Silakan pilih pecahan lain.');
+                }
+
+                $remaining = $quota->electricRemaining();
+
+                if ($denomination > $remaining) {
+                    throw new VoucherException("Sisa budget Elektrik {$quota->department->code} ({$this->rupiah($remaining)}) tidak cukup untuk pecahan {$this->rupiah($denomination)}.");
+                }
+            } else {
+                if ($quota->remaining() < 1) {
+                    throw new VoucherException("Kuota voucher Fisik {$quota->department->code} untuk periode {$period->name} sudah habis.");
+                }
+
+                $wanted = VoucherSerial::normalize($data['serial_number'] ?? null);
+                $serialNumber = $quota->serials()->available()->where('serial_number', $wanted)->value('serial_number');
+
+                if ($serialNumber === null) {
+                    // Error di field supaya form tetap terbuka dan user tinggal memilih nomor lain.
+                    throw ValidationException::withMessages([
+                        'serial_number' => "Nomor seri {$wanted} sudah tidak tersedia di {$quota->department->code}. Silakan pilih nomor lain.",
+                    ]);
+                }
             }
 
-            return VoucherRequest::create([
+            $request = VoucherRequest::create([
                 'user_id' => $user->id,
                 'voucher_quota_id' => $quota->id,
-                'date_from' => $data['date_from'],
-                'date_to' => $data['date_to'],
+                'type' => $type,
+                'denomination' => $denomination,
+                'usage_date' => $data['usage_date'],
                 'location_from' => $data['location_from'],
                 'location_to' => $data['location_to'],
                 'status' => VoucherRequest::STATUS_PENDING,
+                'serial_number' => $serialNumber,
             ]);
+
+            if ($isElectric) {
+                $request->update(['serial_number' => $this->electricSerial($request)]);
+            }
+
+            return $request;
         });
+    }
+
+    /** Contoh: EV-202612-000042. Unik karena memakai ID request. */
+    private function electricSerial(VoucherRequest $request): string
+    {
+        return sprintf('EV-%s-%06d', $request->created_at->format('Ym'), $request->id);
     }
 
     /**
      * Pending → On Progress, oleh Admin / Sub Admin departemen terkait.
+     *
+     * Nomor seri sudah ditentukan saat submit. `$serialNumber` hanya dipakai request
+     * Fisik lama yang belum punya nomor; tanpa pilihan, dipakai nomor tersedia yang
+     * pertama didaftarkan Admin.
      */
-    public function approve(User $actor, VoucherRequest $request): VoucherRequest
+    public function approve(User $actor, VoucherRequest $request, ?string $serialNumber = null): VoucherRequest
     {
-        return DB::transaction(function () use ($actor, $request) {
+        return DB::transaction(function () use ($actor, $request, $serialNumber) {
+            // Kunci jatahnya dulu (urutan sama dengan submit), supaya dua validasi
+            // bersamaan di departemen yang sama tidak mengambil nomor yang sama.
+            VoucherQuota::query()->whereKey($request->voucher_quota_id)->lockForUpdate()->first();
             $locked = $this->lock($request);
 
             if (! $locked->isPending()) {
@@ -88,12 +156,34 @@ class VoucherRequestService
 
             $locked->update([
                 'status' => VoucherRequest::STATUS_ON_PROGRESS,
+                'serial_number' => $locked->serial_number ?? ($locked->isElectric()
+                    ? $this->electricSerial($locked)
+                    : $this->pickSerial($locked, VoucherSerial::normalize($serialNumber))),
                 'validated_by' => $actor->id,
                 'validated_at' => now(),
             ]);
 
             return $locked;
         });
+    }
+
+    private function pickSerial(VoucherRequest $request, string $wanted): string
+    {
+        $serial = $request->quota->serials()
+            ->available()
+            ->when($wanted !== '', fn ($q) => $q->where('serial_number', $wanted))
+            ->orderBy('id')
+            ->value('serial_number');
+
+        if ($serial !== null) {
+            return $serial;
+        }
+
+        $code = $request->quota->department->code;
+
+        throw new VoucherException($wanted !== ''
+            ? "Nomor seri {$wanted} tidak tersedia untuk voucher Fisik {$code}. Pilih nomor lain."
+            : "Belum ada nomor seri Fisik yang tersedia untuk {$code}. Admin perlu menambahkannya di Periode & Kuota.");
     }
 
     /**
@@ -138,8 +228,9 @@ class VoucherRequestService
 
     /**
      * On Progress → Done. Diisi pemilik, atau Admin / Sub Admin atas nama user.
+     * Elektrik: nominal otomatis sama dengan pecahan yang dipilih.
      *
-     * @param  array{nominal:int, hull_number:string, driver_name:string}  $data
+     * @param  array{nominal?:int|null, hull_number:string, driver_name:string}  $data
      */
     public function complete(User $actor, VoucherRequest $request, array $data, UploadedFile $photo): VoucherRequest
     {
@@ -161,7 +252,7 @@ class VoucherRequestService
 
                 $locked->update([
                     'status' => VoucherRequest::STATUS_DONE,
-                    'nominal' => $data['nominal'],
+                    'nominal' => $locked->isElectric() ? $locked->denomination : (int) $data['nominal'],
                     'hull_number' => $data['hull_number'],
                     'driver_name' => $data['driver_name'],
                     'photo_path' => $path,
@@ -179,6 +270,11 @@ class VoucherRequestService
 
             throw $e;
         }
+    }
+
+    private function rupiah(int $value): string
+    {
+        return 'Rp '.number_format($value, 0, ',', '.');
     }
 
     private function lock(VoucherRequest $request): VoucherRequest

@@ -2,11 +2,13 @@
 
 namespace App\Http\Requests\User;
 
+use App\Models\VoucherRequest;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Form penyelesaian voucher. Dipakai pemilik request maupun Admin / Sub Admin
  * (otorisasi lewat VoucherRequestPolicy::complete di controller).
+ * Voucher Elektrik tidak mengisi nominal: nominal otomatis = pecahan.
  */
 class CompleteVoucherRequest extends FormRequest
 {
@@ -25,8 +27,12 @@ class CompleteVoucherRequest extends FormRequest
 
     public function rules(): array
     {
+        /** @var VoucherRequest|null $voucher */
+        $voucher = $this->route('voucherRequest');
+        $isElectric = $voucher instanceof VoucherRequest && $voucher->isElectric();
+
         return [
-            'nominal' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'nominal' => $isElectric ? ['nullable'] : ['required', 'integer', 'min:1', 'max:100000000'],
             'hull_number' => ['required', 'string', 'max:50'],
             'driver_name' => ['required', 'string', 'max:100'],
             'photo' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],

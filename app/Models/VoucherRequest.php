@@ -30,14 +30,32 @@ class VoucherRequest extends Model
         self::STATUS_CANCELLED => 'Cancel',
     ];
 
+    /** Voucher kertas: user memilih satu nomor seri dari stok departemen. */
+    public const TYPE_PHYSICAL = 'physical';
+
+    /** Voucher elektrik: memotong budget sebesar pecahan yang dipilih; nomor serinya digenerate. */
+    public const TYPE_ELECTRIC = 'electric';
+
+    public const TYPES = [
+        self::TYPE_PHYSICAL,
+        self::TYPE_ELECTRIC,
+    ];
+
+    public const TYPE_LABELS = [
+        self::TYPE_PHYSICAL => 'Fisik',
+        self::TYPE_ELECTRIC => 'Elektrik',
+    ];
+
     protected $fillable = [
         'user_id',
         'voucher_quota_id',
-        'date_from',
-        'date_to',
+        'type',
+        'denomination',
+        'usage_date',
         'location_from',
         'location_to',
         'status',
+        'serial_number',
         'validated_by',
         'validated_at',
         'nominal',
@@ -51,15 +69,19 @@ class VoucherRequest extends Model
         'cancel_reason',
     ];
 
+    protected $attributes = [
+        'type' => self::TYPE_PHYSICAL,
+    ];
+
     protected function casts(): array
     {
         return [
-            'date_from' => 'date',
-            'date_to' => 'date',
+            'usage_date' => 'date',
             'validated_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'nominal' => 'integer',
+            'denomination' => 'integer',
         ];
     }
 
@@ -103,6 +125,21 @@ class VoucherRequest extends Model
         return $this->status === self::STATUS_ON_PROGRESS;
     }
 
+    public function isElectric(): bool
+    {
+        return $this->type === self::TYPE_ELECTRIC;
+    }
+
+    public function isPhysical(): bool
+    {
+        return $this->type === self::TYPE_PHYSICAL;
+    }
+
+    public function typeLabel(): string
+    {
+        return self::TYPE_LABELS[$this->type] ?? $this->type;
+    }
+
     /**
      * Batasi ke departemen yang boleh dikelola user (Admin: semua).
      */
@@ -123,5 +160,34 @@ class VoucherRequest extends Model
     public function scopeInDepartment(Builder $query, int $departmentId): Builder
     {
         return $query->whereHas('quota', fn (Builder $q) => $q->where('department_id', $departmentId));
+    }
+
+    public function scopeOfType(Builder $query, string $type): Builder
+    {
+        return $query->where('type', $type);
+    }
+
+    /**
+     * Rentang tanggal voucher (`usage_date`); batas yang kosong diabaikan.
+     */
+    public function scopeUsageBetween(Builder $query, ?string $from, ?string $to): Builder
+    {
+        return $query
+            ->when($from, fn (Builder $q) => $q->whereDate('usage_date', '>=', $from))
+            ->when($to, fn (Builder $q) => $q->whereDate('usage_date', '<=', $to));
+    }
+
+    /**
+     * Cari nama / Personal Number pemohon atau nomor seri voucher.
+     */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        $like = '%'.$term.'%';
+
+        return $query->where(fn (Builder $w) => $w
+            ->where('serial_number', 'like', $like)
+            ->orWhereHas('user', fn (Builder $u) => $u->where(fn (Builder $x) => $x
+                ->where('name', 'like', $like)
+                ->orWhere('personal_number', 'like', $like))));
     }
 }

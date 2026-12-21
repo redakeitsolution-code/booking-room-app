@@ -1,12 +1,12 @@
 import ManagerLayout from '@/Layouts/ManagerLayout';
 import Modal from '@/Components/Modal';
-import ConfirmDialog from '@/Components/ConfirmDialog';
 import Pagination from '@/Components/Pagination';
 import CompleteVoucherModal from '@/Components/Voucher/CompleteVoucherModal';
 import VoucherRequestDetails from '@/Components/Voucher/VoucherRequestDetails';
 import VoucherStatusBadge from '@/Components/Voucher/VoucherStatusBadge';
-import { PageProps, Paginated, VoucherRequestRow, VoucherStatus } from '@/types';
-import { formatDateRange, VOUCHER_STATUS_LABELS, VOUCHER_STATUSES } from '@/utils/voucher';
+import VoucherTypeBadge from '@/Components/Voucher/VoucherTypeBadge';
+import { PageProps, Paginated, VoucherRequestRow, VoucherStatus, VoucherType } from '@/types';
+import { formatDateOnly, formatRupiah, VOUCHER_STATUS_LABELS, VOUCHER_STATUSES, VOUCHER_TYPE_LABELS, VOUCHER_TYPES } from '@/utils/voucher';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { FaCheck, FaChevronDown, FaChevronUp, FaClipboardCheck, FaSearch, FaTimes } from 'react-icons/fa';
@@ -17,6 +17,7 @@ interface Filters {
     status: StatusFilter;
     period_id: string;
     department_id: string;
+    type: 'all' | VoucherType;
     search: string;
 }
 
@@ -26,9 +27,11 @@ interface RequestsProps extends PageProps {
     statusCounts: Record<StatusFilter, number>;
     periods: { id: number; name: string }[];
     departments: { id: number; code: string; name: string }[];
+    /** Nomor seri yang bisa dipilih, per id request Fisik Pending yang belum punya nomor. */
+    availableSerials: Record<number, string[]>;
 }
 
-export default function VoucherRequests({ requests, filters, statusCounts, periods = [], departments = [] }: RequestsProps) {
+export default function VoucherRequests({ requests, filters, statusCounts, periods = [], departments = [], availableSerials = {} }: RequestsProps) {
     const { auth } = usePage<RequestsProps>().props;
     const isAdmin = auth.user.role === 'admin';
     const rows = requests?.data ?? [];
@@ -40,6 +43,7 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
     const [toComplete, setToComplete] = useState<VoucherRequestRow | null>(null);
 
     const cancelForm = useForm({ cancel_reason: '' });
+    const validateForm = useForm({ serial_number: '' });
 
     const applyFilters = (overrides: Partial<Filters> = {}) => {
         router.get(
@@ -47,6 +51,26 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
             { ...filters, search: searchTerm, ...overrides },
             { preserveState: true, preserveScroll: true, replace: true },
         );
+    };
+
+    // Request baru sudah punya nomor seri; hanya request Fisik lama yang nomornya dipilih di sini.
+    const needsSerial = !!toValidate && toValidate.type === 'physical' && !toValidate.serial_number;
+    const serialOptions = toValidate ? (availableSerials[toValidate.id] ?? []) : [];
+
+    const openValidate = (r: VoucherRequestRow) => {
+        // Nomor tersedia yang pertama langsung terpilih; bisa diganti.
+        validateForm.setData('serial_number', availableSerials[r.id]?.[0] ?? '');
+        validateForm.clearErrors();
+        setToValidate(r);
+    };
+
+    const submitValidate = (e: FormEvent) => {
+        e.preventDefault();
+        if (!toValidate) return;
+        validateForm.post(`/admin/voucher-requests/${toValidate.id}/validate`, {
+            preserveScroll: true,
+            onSuccess: () => setToValidate(null),
+        });
     };
 
     const openCancel = (r: VoucherRequestRow) => {
@@ -94,7 +118,7 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                         </button>
                     ))}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <select
                         value={filters.period_id}
                         onChange={(e) => applyFilters({ period_id: e.target.value })}
@@ -121,6 +145,19 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                             </option>
                         ))}
                     </select>
+                    <select
+                        value={filters.type}
+                        onChange={(e) => applyFilters({ type: e.target.value as Filters['type'] })}
+                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                        aria-label="Filter jenis voucher"
+                    >
+                        <option value="all">Semua jenis</option>
+                        {VOUCHER_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                                {VOUCHER_TYPE_LABELS[t]}
+                            </option>
+                        ))}
+                    </select>
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
@@ -133,7 +170,8 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="Cari nama / personal number, Enter"
+                            placeholder="Cari nama / PN / nomor seri"
+                            aria-label="Cari nama, personal number, atau nomor seri"
                             className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </form>
@@ -153,22 +191,31 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                                     <div className="flex-1 min-w-0">
                                         <div className="flex flex-wrap items-center gap-2 mb-1">
                                             <VoucherStatusBadge status={r.status} />
+                                            <VoucherTypeBadge type={r.type} />
                                             <span className="font-semibold text-gray-900">{r.user.name}</span>
                                             {r.user.personal_number && <span className="text-sm text-gray-500">{r.user.personal_number}</span>}
                                         </div>
                                         <p className="text-sm text-gray-700">
-                                            <span className="font-semibold">{r.department.code}</span> · {r.period.name} ·{' '}
-                                            {formatDateRange(r.date_from, r.date_to)}
+                                            <span className="font-semibold">{r.department.code}</span> · {r.period.name} · {formatDateOnly(r.usage_date)}
+                                            {r.type === 'electric' && r.denomination !== null && <> · {formatRupiah(r.denomination)}</>}
                                         </p>
                                         <p className="text-sm text-gray-600">
                                             {r.location_from} → {r.location_to}
+                                        </p>
+                                        <p className="text-sm text-gray-600">
+                                            Nomor seri:{' '}
+                                            {r.serial_number ? (
+                                                <span className="font-semibold text-gray-900">{r.serial_number}</span>
+                                            ) : (
+                                                <span className="text-gray-400">belum ada</span>
+                                            )}
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
                                         {r.status === 'pending' && (
                                             <button
                                                 type="button"
-                                                onClick={() => setToValidate(r)}
+                                                onClick={() => openValidate(r)}
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-white text-sm rounded-lg font-semibold hover:bg-primary-dark"
                                             >
                                                 <FaCheck /> Validasi
@@ -217,33 +264,81 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                 </div>
             )}
 
-            <ConfirmDialog
-                show={!!toValidate}
-                title="Validasi request voucher?"
-                message={
-                    toValidate
-                        ? `${toValidate.user.name} · ${toValidate.department.code} · ${formatDateRange(toValidate.date_from, toValidate.date_to)}. Status akan menjadi On Progress.`
-                        : ''
-                }
-                confirmText="Ya, Validasi"
-                type="success"
-                onConfirm={() => {
-                    if (toValidate) {
-                        router.post(`/admin/voucher-requests/${toValidate.id}/validate`, {}, {
-                            preserveScroll: true,
-                            onFinish: () => setToValidate(null),
-                        });
-                    }
-                }}
-                onCancel={() => setToValidate(null)}
-            />
+            <Modal show={!!toValidate} onClose={() => setToValidate(null)} title="Validasi request voucher" maxWidth="md">
+                {toValidate && (
+                    <form onSubmit={submitValidate} className="space-y-4">
+                        <p className="text-sm text-gray-700">
+                            {toValidate.user.name} · {toValidate.type_label} · {toValidate.department.code} · {formatDateOnly(toValidate.usage_date)}
+                            {toValidate.type === 'electric' && toValidate.denomination !== null && <> · {formatRupiah(toValidate.denomination)}</>}. Status
+                            akan menjadi On Progress.
+                        </p>
+                        {!needsSerial ? (
+                            <p className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm text-gray-800">
+                                Nomor seri:{' '}
+                                {toValidate.serial_number ? (
+                                    <span className="font-semibold">{toValidate.serial_number}</span>
+                                ) : (
+                                    'dibuat otomatis saat divalidasi'
+                                )}
+                                {toValidate.type === 'physical' && (
+                                    <span className="block text-xs text-gray-500 mt-0.5">Dipilih user. Serahkan lembar voucher dengan nomor ini.</span>
+                                )}
+                            </p>
+                        ) : serialOptions.length > 0 ? (
+                            <div>
+                                <label htmlFor="serial_number" className="block font-semibold text-gray-700 mb-1">
+                                    Nomor seri <span className="text-danger">*</span>
+                                </label>
+                                <select
+                                    id="serial_number"
+                                    value={validateForm.data.serial_number}
+                                    onChange={(e) => validateForm.setData('serial_number', e.target.value)}
+                                    autoFocus
+                                    className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
+                                        validateForm.errors.serial_number ? 'border-red-500' : 'border-gray-300'
+                                    }`}
+                                    required
+                                >
+                                    {!serialOptions.includes(validateForm.data.serial_number) && <option value="">-- Pilih nomor seri --</option>}
+                                    {serialOptions.map((n) => (
+                                        <option key={n} value={n}>
+                                            {n}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-xs text-gray-500 mt-1">
+                                    {serialOptions.length} nomor tersedia untuk {toValidate.department.code}. Pilih sesuai nomor di lembar yang diserahkan.
+                                </p>
+                            </div>
+                        ) : (
+                            <p className="rounded-lg bg-orange-50 border border-orange-200 px-3 py-2 text-sm text-gray-800">
+                                Belum ada nomor seri yang tersedia untuk request ini.{' '}
+                                {isAdmin ? 'Tambahkan dulu di menu Periode & Kuota.' : 'Minta Admin menambahkannya di menu Periode & Kuota.'}
+                            </p>
+                        )}
+                        {validateForm.errors.serial_number && <p className="text-red-500 text-sm">{validateForm.errors.serial_number}</p>}
+                        <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setToValidate(null)} className="px-4 py-2 border border-gray-300 rounded-lg font-semibold">
+                                Kembali
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={validateForm.processing || (needsSerial && serialOptions.length === 0)}
+                                className="px-4 py-2 bg-secondary text-white rounded-lg font-semibold hover:bg-green-600 disabled:opacity-60"
+                            >
+                                Ya, Validasi
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </Modal>
 
             <Modal show={!!toCancel} onClose={() => setToCancel(null)} title="Cancel request voucher" maxWidth="md">
                 {toCancel && (
                     <form onSubmit={submitCancel} className="space-y-4">
                         <p className="text-sm text-gray-700">
-                            {toCancel.user.name} · {toCancel.department.code} · {formatDateRange(toCancel.date_from, toCancel.date_to)}. Kuota akan
-                            dikembalikan ke departemen.
+                            {toCancel.user.name} · {toCancel.type_label} · {toCancel.department.code} · {formatDateOnly(toCancel.usage_date)}.{' '}
+                            {toCancel.type === 'electric' ? 'Budget' : 'Kuota'} akan dikembalikan ke departemen.
                         </p>
                         <div>
                             <label className="block font-semibold text-gray-700 mb-1">

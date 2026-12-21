@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\VoucherPeriod;
 use App\Models\VoucherQuota;
 use App\Models\VoucherRequest;
+use App\Models\VoucherSerial;
 
 /**
  * Helper data untuk test modul voucher. Departemen SED, FPD, PPC, FGP, BCS
@@ -41,27 +42,69 @@ trait CreatesVoucherData
     }
 
     /**
-     * Periode yang mencakup hari ini.
+     * Periode yang sedang aktif (mulai 3 hari lalu, belum ada periode berikutnya).
      *
-     * @param  array<string, int>  $quotas  kode departemen => kuota
+     * @param  array<string, int>  $quotas  kode departemen => kuota Fisik (lembar)
+     * @param  array<string, int>  $budgets  kode departemen => budget Elektrik (Rupiah)
      */
-    protected function activePeriod(array $quotas = ['SED' => 2, 'FPD' => 1], string $name = 'Periode Aktif'): VoucherPeriod
+    protected function activePeriod(array $quotas = ['SED' => 2, 'FPD' => 1], string $name = 'Periode Aktif', array $budgets = []): VoucherPeriod
     {
-        return $this->periodBetween(now()->subDays(3)->toDateString(), now()->addDays(3)->toDateString(), $quotas, $name);
+        return $this->periodStarting(now()->subDays(3)->toDateString(), $quotas, $name, $budgets);
     }
 
     /**
+     * Nomor seri Fisik yang dibuat: `SED-001` ….
+     *
      * @param  array<string, int>  $quotas
+     * @param  array<string, int>  $budgets
      */
-    protected function periodBetween(string $start, string $end, array $quotas, string $name = 'Periode'): VoucherPeriod
+    protected function periodStarting(string $start, array $quotas, string $name = 'Periode', array $budgets = []): VoucherPeriod
     {
-        $period = VoucherPeriod::create(['name' => $name, 'start_date' => $start, 'end_date' => $end]);
+        $period = VoucherPeriod::create(['name' => $name, 'start_date' => $start]);
 
-        foreach ($quotas as $code => $quota) {
-            $period->quotas()->create(['department_id' => $this->dept($code)->id, 'quota' => $quota]);
+        foreach (array_unique([...array_keys($quotas), ...array_keys($budgets)]) as $code) {
+            $quota = $period->quotas()->create([
+                'department_id' => $this->dept($code)->id,
+                'quota' => $quotas[$code] ?? 0,
+                'electric_budget' => $budgets[$code] ?? 0,
+            ]);
+
+            $this->addSerials($quota, $this->serials($code, $quotas[$code] ?? 0));
         }
 
         return $period;
+    }
+
+    /**
+     * @return list<string> contoh: SED-001, SED-002
+     */
+    protected function serials(string $prefix, int $count): array
+    {
+        return $count < 1 ? [] : array_map(fn (int $n) => sprintf('%s-%03d', $prefix, $n), range(1, $count));
+    }
+
+    /**
+     * @param  list<string>  $numbers
+     */
+    protected function addSerials(VoucherQuota $quota, array $numbers): void
+    {
+        foreach ($numbers as $number) {
+            VoucherSerial::create([
+                'voucher_period_id' => $quota->voucher_period_id,
+                'voucher_quota_id' => $quota->id,
+                'serial_number' => $number,
+            ]);
+        }
+    }
+
+    /**
+     * Satu baris `quotas` untuk form Periode & Kuota.
+     *
+     * @param  list<string>  $numbers  nomor seri Fisik
+     */
+    protected function quotaRow(string $code, array $numbers = [], int|string|null $budget = null): array
+    {
+        return ['department_id' => $this->dept($code)->id, 'numbers' => $numbers, 'electric_budget' => $budget];
     }
 
     protected function quotaFor(VoucherPeriod $period, string $code): VoucherQuota
@@ -69,31 +112,69 @@ trait CreatesVoucherData
         return $period->quotas()->where('department_id', $this->dept($code)->id)->firstOrFail();
     }
 
+    /**
+     * Request Fisik dengan nomor seri pertama yang tersedia di departemen itu.
+     */
     protected function submitPayload(string $code, array $overrides = []): array
     {
+        $serial = VoucherSerial::query()
+            ->available()
+            ->whereRelation('quota', 'department_id', $this->dept($code)->id)
+            ->orderByDesc('voucher_period_id')
+            ->orderBy('id')
+            ->value('serial_number');
+
         return [
+            'type' => VoucherRequest::TYPE_PHYSICAL,
             'department_id' => $this->dept($code)->id,
-            'date_from' => now()->toDateString(),
-            'date_to' => now()->addDay()->toDateString(),
+            'serial_number' => $serial ?? "{$code}-001",
+            'usage_date' => now()->toDateString(),
             'location_from' => 'Kantor Pusat',
             'location_to' => 'Bandara Soekarno-Hatta',
             ...$overrides,
         ];
     }
 
-    /**
-     * Buat request langsung di database (tanpa lewat aturan service).
-     */
-    protected function makeVoucherRequest(User $user, VoucherPeriod $period, string $code, string $status = VoucherRequest::STATUS_PENDING): VoucherRequest
+    protected function electricPayload(string $code, int $denomination = 100000, array $overrides = []): array
     {
+        return $this->submitPayload($code, ['type' => VoucherRequest::TYPE_ELECTRIC, 'denomination' => $denomination, 'serial_number' => null, ...$overrides]);
+    }
+
+    /**
+     * Buat request langsung di database (tanpa lewat aturan service). Tanpa
+     * `serial_number`, bentuknya sama dengan request lama dari sebelum ada nomor seri.
+     */
+    protected function makeVoucherRequest(
+        User $user,
+        VoucherPeriod $period,
+        string $code,
+        string $status = VoucherRequest::STATUS_PENDING,
+        array $attributes = [],
+    ): VoucherRequest {
         return VoucherRequest::create([
             'user_id' => $user->id,
             'voucher_quota_id' => $this->quotaFor($period, $code)->id,
-            'date_from' => now()->toDateString(),
-            'date_to' => now()->addDay()->toDateString(),
+            'type' => VoucherRequest::TYPE_PHYSICAL,
+            'usage_date' => now()->toDateString(),
             'location_from' => 'Kantor Pusat',
             'location_to' => 'Bandara',
             'status' => $status,
+            ...$attributes,
+        ]);
+    }
+
+    protected function makeElectricRequest(
+        User $user,
+        VoucherPeriod $period,
+        string $code,
+        int $denomination,
+        string $status = VoucherRequest::STATUS_PENDING,
+        array $attributes = [],
+    ): VoucherRequest {
+        return $this->makeVoucherRequest($user, $period, $code, $status, [
+            'type' => VoucherRequest::TYPE_ELECTRIC,
+            'denomination' => $denomination,
+            ...$attributes,
         ]);
     }
 }

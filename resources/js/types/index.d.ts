@@ -133,15 +133,21 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
 
 export type VoucherStatus = 'pending' | 'on_progress' | 'done' | 'cancelled';
 
+export type VoucherType = 'physical' | 'electric';
+
 export interface VoucherRequestRow {
     id: number;
     status: VoucherStatus;
     status_label: string;
+    type: VoucherType;
+    type_label: string;
+    /** Pecahan voucher elektrik (Rupiah); null untuk Fisik. */
+    denomination: number | null;
+    serial_number: string | null;
     period: { id: number; name: string };
     department: { id: number; code: string; name: string };
     user: { id: number; name: string; personal_number: string | null; email: string | null };
-    date_from: string;
-    date_to: string;
+    usage_date: string;
     location_from: string;
     location_to: string;
     created_at: string | null;
@@ -164,7 +170,8 @@ export interface VoucherPeriodSummary {
     id: number;
     name: string;
     start_date: string;
-    end_date: string;
+    /** Sehari sebelum periode berikutnya; null = masih berjalan. */
+    end_date: string | null;
 }
 
 export interface VoucherQuotaUsage {
@@ -177,4 +184,14 @@ export interface VoucherQuotaUsage {
     done: number;
     used: number;
     remaining: number;
+    electric_budget: number;
+    electric_used: number;
+    electric_count: number;
+    electric_remaining: number;
+    /** Nomor seri voucher Fisik yang disediakan Admin. */
+    serials: string[];
+    /** Nomor yang sudah dipakai request yang masih berlaku. */
+    used_serials: string[];
+    /** Kuota Fisik lama yang belum punya nomor seri (lembar). */
+    physical_missing: number;
 }

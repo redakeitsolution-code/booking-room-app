@@ -39,11 +39,12 @@ class VoucherWorkflowTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)
-            ->post(route('admin.voucher-requests.validate', $request))
+            ->post(route('admin.voucher-requests.validate', $request), ['serial_number' => ' sed-001 '])
             ->assertSessionHas('success');
 
         $fresh = $request->fresh();
         $this->assertSame('on_progress', $fresh->status);
+        $this->assertSame('SED-001', $fresh->serial_number);
         $this->assertSame((int) $admin->id, (int) $fresh->validated_by);
         $this->assertNotNull($fresh->validated_at);
     }
@@ -54,7 +55,7 @@ class VoucherWorkflowTest extends TestCase
         $request = $this->makeVoucherRequest($this->regularUser(), $period, 'SED', VoucherRequest::STATUS_CANCELLED);
 
         $this->actingAs($this->admin())
-            ->post(route('admin.voucher-requests.validate', $request))
+            ->post(route('admin.voucher-requests.validate', $request), ['serial_number' => 'SED-001'])
             ->assertSessionHas('error');
 
         $this->assertSame('cancelled', $request->fresh()->status);
@@ -67,8 +68,8 @@ class VoucherWorkflowTest extends TestCase
         $fpd = $this->makeVoucherRequest($this->regularUser(), $period, 'FPD');
         $subAdmin = $this->subAdmin(['SED']);
 
-        $this->actingAs($subAdmin)->post(route('admin.voucher-requests.validate', $sed))->assertSessionHas('success');
-        $this->actingAs($subAdmin)->post(route('admin.voucher-requests.validate', $fpd))->assertForbidden();
+        $this->actingAs($subAdmin)->post(route('admin.voucher-requests.validate', $sed), ['serial_number' => 'SED-001'])->assertSessionHas('success');
+        $this->actingAs($subAdmin)->post(route('admin.voucher-requests.validate', $fpd), ['serial_number' => 'FPD-001'])->assertForbidden();
         $this->actingAs($subAdmin)
             ->post(route('admin.voucher-requests.cancel', $fpd), ['cancel_reason' => 'x'])
             ->assertForbidden();

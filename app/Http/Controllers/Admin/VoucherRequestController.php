@@ -9,6 +9,7 @@ use App\Models\Department;
 use App\Models\User;
 use App\Models\VoucherPeriod;
 use App\Models\VoucherRequest;
+use App\Models\VoucherSerial;
 use App\Services\VoucherRequestService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -36,18 +37,15 @@ class VoucherRequestController extends Controller
         $periodId = $request->query('period_id', VoucherPeriod::current()?->id ?? 'all');
         $periodId = ($periodId === '' || $periodId === null) ? 'all' : $periodId;
         $departmentId = $request->query('department_id') ?: 'all';
+        $type = in_array($request->query('type'), VoucherRequest::TYPES, true) ? $request->query('type') : 'all';
         $search = trim((string) $request->query('search', ''));
 
         $base = VoucherRequest::query()
             ->manageableBy($user)
             ->when($periodId !== 'all', fn (Builder $q) => $q->inPeriod((int) $periodId))
             ->when($departmentId !== 'all', fn (Builder $q) => $q->inDepartment((int) $departmentId))
-            ->when($search !== '', function (Builder $q) use ($search) {
-                $term = '%'.$search.'%';
-                $q->whereHas('user', fn (Builder $u) => $u->where(fn (Builder $w) => $w
-                    ->where('name', 'like', $term)
-                    ->orWhere('personal_number', 'like', $term)));
-            });
+            ->when($type !== 'all', fn (Builder $q) => $q->ofType($type))
+            ->when($search !== '', fn (Builder $q) => $q->search($search));
 
         $statusCounts = (clone $base)
             ->selectRaw('status, COUNT(*) as total')
@@ -61,15 +59,19 @@ class VoucherRequestController extends Controller
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'on_progress' THEN 1 WHEN 'done' THEN 2 ELSE 3 END")
             ->latest('id')
             ->paginate(15)
-            ->withQueryString()
-            ->through(fn (VoucherRequest $r) => $this->formatVoucherRequest($r));
+            ->withQueryString();
+
+        $availableSerials = $this->availableSerials($requests->getCollection());
+        $requests->through(fn (VoucherRequest $r) => $this->formatVoucherRequest($r));
 
         return Inertia::render('Admin/Vouchers/Requests', [
             'requests' => $requests,
+            'availableSerials' => $availableSerials,
             'filters' => [
                 'status' => $status,
                 'period_id' => (string) $periodId,
                 'department_id' => (string) $departmentId,
+                'type' => $type,
                 'search' => $search,
             ],
             'statusCounts' => [
@@ -81,17 +83,43 @@ class VoucherRequestController extends Controller
         ]);
     }
 
+    /**
+     * Nomor seri yang bisa dipilih saat validasi, untuk request Fisik lama di halaman
+     * ini yang masih Pending tanpa nomor (diajukan sebelum user memilih nomor sendiri).
+     *
+     * @param  \Illuminate\Support\Collection<int, VoucherRequest>  $requests
+     * @return array<int, list<string>> id request => nomor seri tersedia
+     */
+    protected function availableSerials($requests): array
+    {
+        $unnumbered = $requests->filter(fn (VoucherRequest $r) => $r->isPending() && $r->isPhysical() && $r->serial_number === null);
+
+        if ($unnumbered->isEmpty()) {
+            return [];
+        }
+
+        $available = VoucherSerial::availableByQuota($unnumbered->pluck('voucher_quota_id')->unique()->values()->all());
+
+        return $unnumbered->mapWithKeys(fn (VoucherRequest $r) => [$r->id => $available[$r->voucher_quota_id] ?? []])->all();
+    }
+
     public function approve(Request $request, VoucherRequest $voucherRequest): RedirectResponse
     {
         Gate::authorize('manage', $voucherRequest);
 
+        $data = $request->validate(
+            ['serial_number' => ['nullable', 'string', 'max:50']],
+            ['serial_number.max' => 'Nomor seri maksimal 50 karakter.'],
+        );
+
         try {
-            $this->service->approve($request->user(), $voucherRequest);
+            $validated = $this->service->approve($request->user(), $voucherRequest, $data['serial_number'] ?? null);
         } catch (VoucherException $e) {
-            return back()->with('error', $e->getMessage());
+            // Pesan di field supaya tampil di modal validasi (mis. nomor seri baru saja dipakai).
+            return back()->withErrors(['serial_number' => $e->getMessage()])->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Request voucher divalidasi. Status: On Progress.');
+        return back()->with('success', "Request voucher divalidasi dengan nomor seri {$validated->serial_number}. Status: On Progress.");
     }
 
     public function cancel(Request $request, VoucherRequest $voucherRequest): RedirectResponse

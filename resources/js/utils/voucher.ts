@@ -1,4 +1,4 @@
-import { VoucherStatus } from '@/types';
+import { VoucherStatus, VoucherType } from '@/types';
 
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -14,12 +14,17 @@ export function formatDateOnly(value: string | null | undefined): string {
     return `${d} ${monthNames[m - 1]} ${y}`;
 }
 
-/** Rentang tanggal: "9 – 10 Des 2026", atau satu tanggal bila sama. */
-export function formatDateRange(from: string, to: string): string {
-    if (from === to) {
-        return formatDateOnly(from);
-    }
-    return `${formatDateOnly(from)} – ${formatDateOnly(to)}`;
+/** "2026-12-01" → "Des 2026". */
+export function formatMonth(value: string): string {
+    return formatDateOnly(value).replace(/^\d+ /, '');
+}
+
+/**
+ * Masa berlaku periode: "1 Des 2026 – 31 Des 2026", atau "mulai 1 Des 2026 (berjalan)"
+ * bila belum ada periode berikutnya.
+ */
+export function formatPeriodRange(start: string, end: string | null | undefined): string {
+    return end ? `${formatDateOnly(start)} – ${formatDateOnly(end)}` : `mulai ${formatDateOnly(start)} (berjalan)`;
 }
 
 export function formatRupiah(value: number | null | undefined): string {
@@ -28,6 +33,67 @@ export function formatRupiah(value: number | null | undefined): string {
     }
     return `Rp ${value.toLocaleString('id-ID')}`;
 }
+
+/** Rupiah ringkas untuk label sempit: Rp 1,5 jt / Rp 250 rb. */
+export function formatRupiahCompact(value: number): string {
+    if (value >= 1_000_000_000) {
+        return `Rp ${(value / 1_000_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} M`;
+    }
+    if (value >= 1_000_000) {
+        return `Rp ${(value / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
+    }
+    if (value >= 1_000) {
+        return `Rp ${(value / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb`;
+    }
+    return `Rp ${value.toLocaleString('id-ID')}`;
+}
+
+/** Nomor seri disimpan tanpa spasi di ujung dan huruf besar (sama dengan di server). */
+export function normalizeSerial(value: string): string {
+    return value.trim().toUpperCase();
+}
+
+/** Pisahkan teks tempelan (baris baru, koma, titik koma, atau tab) menjadi daftar nomor seri. */
+export function parseSerials(text: string): string[] {
+    return text
+        .split(/[\n\r\t,;]+/)
+        .map(normalizeSerial)
+        .filter(Boolean);
+}
+
+/** "SED-008", 3 → SED-008, SED-009, SED-010. Kosong bila nomor awal tidak diakhiri angka. */
+export function serialSequence(start: string, count: number): string[] {
+    const match = start.trim().toUpperCase().match(/^(.*?)(\d+)$/);
+    if (!match || !Number.isInteger(count) || count < 1 || count > 1000) {
+        return [];
+    }
+    const [, prefix, digits] = match;
+    // BigInt: nomor seri bisa lebih panjang dari batas angka aman JavaScript.
+    return Array.from({ length: count }, (_, i) => prefix + (BigInt(digits) + BigInt(i)).toString().padStart(digits.length, '0'));
+}
+
+/** Satu lembar voucher Fisik di tabel nomor seri. */
+export interface SerialRow {
+    /** Penanda baris di layar, tidak dikirim ke server. */
+    key: number;
+    value: string;
+    /** Sudah dipakai request: tidak bisa diubah atau dihapus. */
+    used: boolean;
+}
+
+let lastKey = 0;
+
+export const serialRow = (value = '', used = false): SerialRow => ({ key: ++lastKey, value, used });
+
+/** Nomor yang terisi di tabel, siap dikirim. */
+export const serialValues = (rows: SerialRow[]): string[] => rows.map((r) => normalizeSerial(r.value)).filter(Boolean);
+
+export const VOUCHER_TYPES: VoucherType[] = ['physical', 'electric'];
+
+export const VOUCHER_TYPE_LABELS: Record<VoucherType, string> = {
+    physical: 'Fisik',
+    electric: 'Elektrik',
+};
 
 export const VOUCHER_STATUS_LABELS: Record<VoucherStatus, string> = {
     pending: 'Pending',

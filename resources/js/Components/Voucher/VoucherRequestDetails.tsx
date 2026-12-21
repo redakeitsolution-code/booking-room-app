@@ -1,6 +1,6 @@
 import { VoucherRequestRow } from '@/types';
 import { formatDateTimeInAppTimezone } from '@/utils/appTimezone';
-import { formatDateRange, formatRupiah } from '@/utils/voucher';
+import { formatDateOnly, formatRupiah } from '@/utils/voucher';
 import { ReactNode } from 'react';
 import { FaExternalLinkAlt } from 'react-icons/fa';
 
@@ -14,7 +14,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Rincian satu request voucher (tanggal, rute, validasi, penyelesaian, cancel).
+ * Rincian satu request voucher (jenis, nomor seri, tanggal, rute, validasi, penyelesaian, cancel).
  * Dipakai di halaman Voucher Saya, Kelola Request, dan Laporan.
  */
 export default function VoucherRequestDetails({ request, showRequester = false }: { request: VoucherRequestRow; showRequester?: boolean }) {
@@ -32,7 +32,16 @@ export default function VoucherRequestDetails({ request, showRequester = false }
                 {r.department.name} ({r.department.code})
             </Item>
             <Item label="Periode">{r.period.name}</Item>
-            <Item label="Tanggal">{formatDateRange(r.date_from, r.date_to)}</Item>
+            <Item label="Jenis">
+                {r.type_label}
+                {r.type === 'electric' && r.denomination !== null && <span className="text-gray-500"> · pecahan {formatRupiah(r.denomination)}</span>}
+            </Item>
+            <Item label="Nomor Seri">
+                {r.serial_number ?? (
+                    <span className="text-gray-500">{r.type === 'electric' ? 'Dibuat otomatis saat validasi' : 'Dipilih Admin saat validasi'}</span>
+                )}
+            </Item>
+            <Item label="Tanggal">{formatDateOnly(r.usage_date)}</Item>
             <Item label="Rute">
                 {r.location_from} → {r.location_to}
             </Item>
