@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Form penyelesaian voucher. Dipakai pemilik request maupun Admin / Sub Admin
  * (otorisasi lewat VoucherRequestPolicy::complete di controller).
- * Voucher Elektrik tidak mengisi nominal: nominal otomatis = pecahan.
+ * Voucher Elektrik tidak mengisi nominal: nominal otomatis = nominal yang diajukan.
  */
 class CompleteVoucherRequest extends FormRequest
 {

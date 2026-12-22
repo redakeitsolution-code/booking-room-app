@@ -68,23 +68,21 @@ class VoucherReportService
                 $u = $usage->where('department_id', $d->id);
                 $full = $fullUsage->where('department_id', $d->id);
 
-                $count = fn (Collection $set, ?string $t, array $statuses) => (int) $set
-                    ->when($t, fn ($c) => $c->where('type', $t))
-                    ->whereIn('status', $statuses)
-                    ->sum('cnt');
                 $amount = fn (Collection $set, string $column, ?string $t, array $statuses) => (int) $set
                     ->when($t, fn ($c) => $c->where('type', $t))
                     ->whereIn('status', $statuses)
                     ->sum($column);
+                // Jumlah request; untuk Fisik pakai $sheets (satu request bisa beberapa lembar).
+                $count = fn (Collection $set, ?string $t, array $statuses) => $amount($set, 'cnt', $t, $statuses);
+                $sheets = fn (Collection $set, array $statuses) => $amount($set, 'qty', VoucherRequest::TYPE_PHYSICAL, $statuses);
 
                 $active = [VoucherRequest::STATUS_PENDING, VoucherRequest::STATUS_ON_PROGRESS, VoucherRequest::STATUS_DONE];
-                $physical = VoucherRequest::TYPE_PHYSICAL;
                 $electric = VoucherRequest::TYPE_ELECTRIC;
 
                 $quota = $includePhysical ? (int) ($alloc->quota_sum ?? 0) : 0;
                 $budget = $includeElectric ? (int) ($alloc->budget_sum ?? 0) : 0;
-                $physicalUsedTotal = $count($full, $physical, $active);
-                $electricUsedTotal = $amount($full, 'denom', $electric, $active);
+                $physicalUsedTotal = $sheets($full, $active);
+                $electricUsedTotal = $amount($full, 'amount', $electric, $active);
 
                 return [
                     'department_id' => $d->id,
@@ -92,19 +90,19 @@ class VoucherReportService
                     'name' => $d->name,
 
                     'physical_quota' => $quota,
-                    'physical_pending' => $count($u, $physical, [VoucherRequest::STATUS_PENDING]),
-                    'physical_on_progress' => $count($u, $physical, [VoucherRequest::STATUS_ON_PROGRESS]),
-                    'physical_done' => $count($u, $physical, [VoucherRequest::STATUS_DONE]),
-                    'physical_used' => $count($u, $physical, $active),
+                    'physical_pending' => $sheets($u, [VoucherRequest::STATUS_PENDING]),
+                    'physical_on_progress' => $sheets($u, [VoucherRequest::STATUS_ON_PROGRESS]),
+                    'physical_done' => $sheets($u, [VoucherRequest::STATUS_DONE]),
+                    'physical_used' => $sheets($u, $active),
                     'physical_used_total' => $physicalUsedTotal,
                     'physical_remaining' => max(0, $quota - $physicalUsedTotal),
 
                     'electric_budget' => $budget,
                     'electric_count' => $count($u, $electric, $active),
-                    'electric_pending' => $amount($u, 'denom', $electric, [VoucherRequest::STATUS_PENDING]),
-                    'electric_on_progress' => $amount($u, 'denom', $electric, [VoucherRequest::STATUS_ON_PROGRESS]),
-                    'electric_done' => $amount($u, 'denom', $electric, [VoucherRequest::STATUS_DONE]),
-                    'electric_used' => $amount($u, 'denom', $electric, $active),
+                    'electric_pending' => $amount($u, 'amount', $electric, [VoucherRequest::STATUS_PENDING]),
+                    'electric_on_progress' => $amount($u, 'amount', $electric, [VoucherRequest::STATUS_ON_PROGRESS]),
+                    'electric_done' => $amount($u, 'amount', $electric, [VoucherRequest::STATUS_DONE]),
+                    'electric_used' => $amount($u, 'amount', $electric, $active),
                     'electric_used_total' => $electricUsedTotal,
                     'electric_remaining' => max(0, $budget - $electricUsedTotal),
 
@@ -191,20 +189,22 @@ class VoucherReportService
     }
 
     /**
-     * Jumlah request, pecahan, dan nominal per departemen × jenis × status.
+     * Jumlah request, lembar Fisik, nominal Elektrik yang diajukan, dan nominal Done
+     * per departemen × jenis × status.
      */
     private function usage(?array $periodIds, ?array $departmentIds, string $type, ?string $from, ?string $to): Collection
     {
         return $this->requestQuery($periodIds, $departmentIds, $type, $from, $to)
             ->groupBy('q.department_id', 'r.type', 'r.status')
-            ->selectRaw('q.department_id, r.type, r.status, COUNT(*) as cnt, COALESCE(SUM(r.denomination), 0) as denom, COALESCE(SUM(r.nominal), 0) as nominal')
+            ->selectRaw('q.department_id, r.type, r.status, COUNT(*) as cnt, COALESCE(SUM(r.quantity), 0) as qty, COALESCE(SUM(r.amount), 0) as amount, COALESCE(SUM(r.nominal), 0) as nominal')
             ->get()
             ->map(fn ($row) => (object) [
                 'department_id' => (int) $row->department_id,
                 'type' => $row->type,
                 'status' => $row->status,
                 'cnt' => (int) $row->cnt,
-                'denom' => (int) $row->denom,
+                'qty' => (int) $row->qty,
+                'amount' => (int) $row->amount,
                 'nominal' => (int) $row->nominal,
             ]);
     }

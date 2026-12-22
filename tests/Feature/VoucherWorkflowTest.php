@@ -44,7 +44,8 @@ class VoucherWorkflowTest extends TestCase
 
         $fresh = $request->fresh();
         $this->assertSame('on_progress', $fresh->status);
-        $this->assertSame('SED-001', $fresh->serial_number);
+        $this->assertSame(['SED-001'], $fresh->voucherNumbers());
+        $this->assertNull($fresh->serial_number);
         $this->assertSame((int) $admin->id, (int) $fresh->validated_by);
         $this->assertNotNull($fresh->validated_at);
     }

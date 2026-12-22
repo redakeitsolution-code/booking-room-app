@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Satu nomor seri lembar voucher Fisik yang disediakan Admin di Periode & Kuota
- * untuk satu departemen. Voucher Elektrik tidak punya stok nomor; nomornya
+ * untuk satu departemen. Voucher Elektrik tidak punya stok nomor; Nomor Request-nya
  * digenerate saat request diajukan.
  *
  * Status terpakai tidak disimpan: nomor terpakai bila ada request yang belum
- * di-Cancel dengan nomor itu. Jadi nomor dari request yang di-Cancel otomatis
- * tersedia lagi.
+ * di-Cancel memegang nomor itu (VoucherRequestSerial). Jadi nomor dari request
+ * yang di-Cancel otomatis tersedia lagi.
  */
 class VoucherSerial extends Model
 {
@@ -38,9 +38,10 @@ class VoucherSerial extends Model
     public function scopeAvailable(Builder $query): Builder
     {
         return $query->whereNotExists(fn ($q) => $q
-            ->from('voucher_requests')
-            ->whereColumn('voucher_requests.serial_number', 'voucher_serials.serial_number')
-            ->where('voucher_requests.status', '!=', VoucherRequest::STATUS_CANCELLED));
+            ->from('voucher_request_serials as held')
+            ->join('voucher_requests as held_request', 'held_request.id', '=', 'held.voucher_request_id')
+            ->whereColumn('held.serial_number', 'voucher_serials.serial_number')
+            ->where('held_request.status', '!=', VoucherRequest::STATUS_CANCELLED));
     }
 
     /**

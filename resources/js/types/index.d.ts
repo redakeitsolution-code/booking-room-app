@@ -141,9 +141,14 @@ export interface VoucherRequestRow {
     status_label: string;
     type: VoucherType;
     type_label: string;
-    /** Pecahan voucher elektrik (Rupiah); null untuk Fisik. */
-    denomination: number | null;
-    serial_number: string | null;
+    /** Jumlah lembar (Fisik); Elektrik selalu 1. */
+    quantity: number;
+    /** Nominal voucher elektrik yang diajukan (Rupiah); null untuk Fisik. */
+    amount: number | null;
+    /** Nomor seri tiap lembar Fisik; kosong untuk Elektrik dan request lama yang belum bernomor. */
+    serial_numbers: string[];
+    /** Nomor Request voucher Elektrik; null untuk Fisik. */
+    request_number: string | null;
     period: { id: number; name: string };
     department: { id: number; code: string; name: string };
     user: { id: number; name: string; personal_number: string | null; email: string | null };

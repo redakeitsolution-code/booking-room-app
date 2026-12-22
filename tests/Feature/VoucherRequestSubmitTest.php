@@ -28,10 +28,63 @@ class VoucherRequestSubmitTest extends TestCase
             'user_id' => $user->id,
             'voucher_quota_id' => $this->quotaFor($period, 'SED')->id,
             'status' => 'pending',
-            'serial_number' => 'SED-001',
+            'quantity' => 1,
+            'serial_number' => null,
             'location_to' => 'Bandara Soekarno-Hatta',
         ]);
+        $this->assertSame(['SED-001'], VoucherRequest::firstOrFail()->voucherNumbers());
         $this->assertSame(1, $this->quotaFor($period, 'SED')->remaining());
+    }
+
+    public function test_user_can_request_several_sheets_at_once(): void
+    {
+        $period = $this->activePeriod(['SED' => 5]);
+        $user = $this->regularUser();
+
+        $this->actingAs($user)
+            ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['serial_numbers' => ['SED-003', ' sed-001 ', 'SED-004']]))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', fn (string $m) => str_contains($m, '(3 lembar)') && str_contains($m, 'SED-003, SED-001, SED-004'));
+
+        $request = VoucherRequest::firstOrFail();
+        $this->assertSame(3, $request->quantity);
+        $this->assertSame(['SED-003', 'SED-001', 'SED-004'], $request->voucherNumbers());
+        $this->assertSame(2, $this->quotaFor($period, 'SED')->remaining());
+
+        $this->actingAs($this->regularUser())
+            ->get(route('user.vouchers.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('departmentOptions.0.physical.used', 3)
+                ->where('departmentOptions.0.physical.remaining', 2)
+                ->where('departmentOptions.0.physical.serials', ['SED-002', 'SED-005']));
+
+        // Cancel mengembalikan semua lembarnya
+        $this->actingAs($user)->post(route('user.vouchers.cancel', $request))->assertSessionHas('success');
+        $this->assertSame(5, $this->quotaFor($period, 'SED')->remaining());
+        $this->actingAs($user)
+            ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['serial_numbers' => $this->serials('SED', 5)]))
+            ->assertSessionHas('success');
+        $this->assertSame(0, $this->quotaFor($period, 'SED')->remaining());
+    }
+
+    public function test_sheets_must_fit_remaining_quota_and_be_available(): void
+    {
+        $period = $this->activePeriod(['SED' => 3]);
+        $this->makeVoucherRequest($this->regularUser(), $period, 'SED', attributes: ['serial_number' => 'SED-002']);
+        $user = $this->regularUser();
+        $submit = fn (array $serials) => $this->actingAs($user)
+            ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['serial_numbers' => $serials]));
+
+        $submit(['SED-001', 'SED-003', 'SED-004'])->assertSessionHasErrors(['serial_numbers' => 'Sisa kuota Fisik SED tinggal 2 lembar. Kurangi jumlah lembarnya.']);
+        // Satu nomor sudah dipegang request lain: seluruh request ditolak
+        $submit(['SED-001', 'SED-002'])->assertSessionHasErrors(['serial_numbers' => 'Nomor seri SED-002 sudah tidak tersedia di SED. Silakan pilih nomor lain.']);
+        $submit(['SED-001', 'sed-001'])->assertSessionHasErrors('serial_numbers.1');
+        $submit([])->assertSessionHasErrors('serial_numbers');
+        $submit(['SED-001', ''])->assertSessionHasErrors('serial_numbers.1');
+
+        $this->assertSame(1, VoucherRequest::count());
+        $submit(['SED-003', 'SED-001'])->assertSessionHas('success');
+        $this->assertSame(0, $this->quotaFor($period, 'SED')->remaining());
     }
 
     public function test_user_chooses_an_available_serial_of_the_department(): void
@@ -40,16 +93,16 @@ class VoucherRequestSubmitTest extends TestCase
         $submit = fn (?string $serial) => $this->actingAs($this->regularUser())
             ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['serial_number' => $serial]));
 
-        $submit(null)->assertSessionHasErrors('serial_number');
+        $submit(null)->assertSessionHasErrors('serial_numbers');
         // Nomor yang tidak disediakan, atau milik departemen lain
-        $submit('BEBAS-1')->assertSessionHasErrors('serial_number');
-        $submit('FPD-001')->assertSessionHasErrors('serial_number');
+        $submit('BEBAS-1')->assertSessionHasErrors('serial_numbers');
+        $submit('FPD-001')->assertSessionHasErrors('serial_numbers');
         $this->assertSame(0, VoucherRequest::count());
 
         $submit('SED-002')->assertSessionHas('success');
         // Nomor yang sudah dipilih user lain ditolak dan tidak ditawarkan lagi, walau masih Pending
-        $submit('SED-002')->assertSessionHasErrors('serial_number');
-        $this->assertSame(['SED-002'], VoucherRequest::pluck('serial_number')->all());
+        $submit('SED-002')->assertSessionHasErrors('serial_numbers');
+        $this->assertSame(['SED-002'], VoucherRequest::firstOrFail()->voucherNumbers());
 
         $this->actingAs($this->regularUser())
             ->get(route('user.vouchers.index'))
@@ -71,7 +124,7 @@ class VoucherRequestSubmitTest extends TestCase
                 ->where('departmentOptions.0.physical.remaining', 10)
                 ->where('departmentOptions.0.physical.serials', []));
 
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('SED'))->assertSessionHasErrors('serial_number');
+        $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('SED'))->assertSessionHasErrors('serial_numbers');
         $this->assertSame(0, VoucherRequest::count());
     }
 
@@ -87,7 +140,7 @@ class VoucherRequestSubmitTest extends TestCase
         $this->assertSame(1, VoucherRequest::count());
     }
 
-    public function test_user_can_request_only_once_per_department_per_period(): void
+    public function test_user_can_request_again_after_previous_request_is_done(): void
     {
         $this->activePeriod(['SED' => 5, 'FPD' => 5]);
         $user = $this->regularUser();
@@ -97,7 +150,15 @@ class VoucherRequestSubmitTest extends TestCase
         // Departemen lain tetap boleh
         $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('FPD'))->assertSessionHas('success');
 
-        $this->assertSame(2, VoucherRequest::where('user_id', $user->id)->count());
+        $first = VoucherRequest::orderBy('id')->firstOrFail();
+        $first->update(['status' => VoucherRequest::STATUS_ON_PROGRESS]);
+        $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('SED'))->assertSessionHas('error');
+
+        $first->update(['status' => VoucherRequest::STATUS_DONE]);
+        $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('SED'))->assertSessionHas('success');
+
+        $this->assertSame(3, VoucherRequest::where('user_id', $user->id)->count());
+        $this->assertSame(3, $this->quotaFor(VoucherRequest::firstOrFail()->quota->period, 'SED')->remaining());
     }
 
     public function test_once_per_department_rule_resets_in_a_new_period(): void
@@ -172,7 +233,7 @@ class VoucherRequestSubmitTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['type' => 'electric']))
-            ->assertSessionHasErrors('denomination');
+            ->assertSessionHasErrors('amount');
     }
 
     public function test_user_cannot_cancel_request_after_validation_or_others_request(): void
@@ -205,11 +266,11 @@ class VoucherRequestSubmitTest extends TestCase
                 ->has('departmentOptions', 2)
                 ->where('departmentOptions.0.code', 'FPD')
                 ->where('departmentOptions.0.physical.remaining', 1)
-                ->where('departmentOptions.0.physical.already_requested', false)
+                ->where('departmentOptions.0.physical.has_active', false)
                 ->where('departmentOptions.1.code', 'SED')
                 ->where('departmentOptions.1.physical.remaining', 2)
-                ->where('departmentOptions.1.physical.already_requested', true)
-                ->where('departmentOptions.1.electric.already_requested', false)
+                ->where('departmentOptions.1.physical.has_active', true)
+                ->where('departmentOptions.1.electric.has_active', false)
                 ->has('requests.data', 1)
                 ->where('requests.data.0.department.code', 'SED')
                 ->where('requests.data.0.status_label', 'Pending'));

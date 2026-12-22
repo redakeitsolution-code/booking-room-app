@@ -10,10 +10,10 @@ Ringkasan aturan dan peran ada di [voucher.md](voucher.md); rencana teknis ada d
 
 Voucher (misalnya voucher taksi) dibagikan ke departemen per **periode**. Ada dua jenis:
 
-- **Fisik**: voucher kertas, jatahnya berupa jumlah lembar.
-- **Elektrik**: jatahnya berupa budget Rupiah. User memilih pecahan (contoh Rp 100.000) yang memotong budget itu.
+- **Fisik**: voucher kertas, jatahnya berupa jumlah lembar. Satu request boleh beberapa lembar.
+- **Elektrik**: jatahnya berupa budget Rupiah. User mengisi nominal sendiri, yang memotong budget itu.
 
-Nomor seri Fisik disediakan Admin per lembar saat membuat periode, lalu dipilih user saat request. Nomor seri Elektrik dibuat otomatis saat request diajukan.
+Nomor seri Fisik disediakan Admin per lembar saat membuat periode, lalu dipilih user untuk tiap lembar saat request. Voucher Elektrik mendapat **Nomor Request** yang dibuat otomatis saat request diajukan.
 
 User memilih jenis lalu departemen, Admin atau Sub Admin departemen itu memvalidasi, lalu setelah perjalanan user mengisi form penyelesaian.
 
@@ -25,16 +25,16 @@ Pending  →  On Progress  →  Done
    └──── Cancel ─┘
 ```
 
-- **Pending**: baru diajukan, menunggu validasi. Jatah departemen langsung terpotong (Fisik 1 lembar, Elektrik sebesar pecahan).
+- **Pending**: baru diajukan, menunggu validasi. Jatah departemen langsung terpotong (Fisik sebanyak lembar yang dipilih, Elektrik sebesar nominal yang diisi).
 - **On Progress**: sudah divalidasi, menunggu form penyelesaian.
-- **Done**: form penyelesaian (nominal, nomor lambung, driver, foto) sudah diisi. Untuk Elektrik, nominal otomatis sama dengan pecahan.
+- **Done**: form penyelesaian (nominal, nomor lambung, driver, foto) sudah diisi. Untuk Elektrik, nominal otomatis sama dengan yang diajukan.
 - **Cancel**: dibatalkan. Jatahnya kembali ke departemen.
 
 Tiga peran:
 
 - **User**: mengajukan request, membatalkan selama masih Pending, mengisi form penyelesaian.
 - **Sub Admin**: semua kemampuan User, ditambah mengelola request dan melihat laporan **hanya untuk departemen yang dipegangnya**.
-- **Admin**: mengelola semua departemen, periode & kuota, pecahan elektrik, kartu laporan, serta menentukan siapa yang menjadi Sub Admin.
+- **Admin**: mengelola semua departemen, periode & kuota, kartu laporan, serta menentukan siapa yang menjadi Sub Admin.
 
 ---
 
@@ -84,17 +84,7 @@ Masih sebagai **Admin**.
 
 Catatan: mengubah role Sub Admin kembali menjadi User otomatis melepas semua departemennya.
 
-### Alur 3: Cek pecahan elektrik (±1 menit)
-
-Masih sebagai **Admin**.
-
-1. Buka **Voucher → Pecahan Elektrik**.
-2. Pastikan ada pecahan berstatus **Aktif**. Bawaan sistem: Rp 100.000, Rp 200.000, Rp 300.000.
-3. Untuk menambah, klik **Tambah Pecahan**, isi nilainya (contoh `50000`), lalu **Simpan**. Klik label **Aktif / Nonaktif** untuk menyembunyikan pecahan dari form user.
-
-**Berhasil jika:** minimal satu pecahan berstatus Aktif.
-
-### Alur 3b: Membuat periode & kuota (±3 menit)
+### Alur 3: Membuat periode & kuota (±3 menit)
 
 Masih sebagai **Admin**.
 
@@ -102,14 +92,14 @@ Masih sebagai **Admin**.
 2. Isi **Nama periode**, contoh `Uji Desember 2026`.
 3. Isi **Tanggal mulai** hari ini (atau sebelumnya) supaya periodenya langsung **Aktif**. Tidak ada tanggal selesai: periode berlaku sampai periode berikutnya dimulai.
 4. Di **Jatah per departemen**, klik departemennya lalu isi sedikit agar mudah diuji, misalnya:
-   - SED: **Nomor seri voucher Fisik** `SED-001` dan `SED-002`, **Budget Elektrik** `300000`
+   - SED: **Nomor seri voucher Fisik** `SED-001` sampai `SED-003` (di **Tambah banyak sekaligus**: Nomor awal `SED-001`, Jumlah lembar `3`), **Budget Elektrik** `300000`
    - FPD: **Nomor seri voucher Fisik** `FPD-001`
    - departemen lain: kosongkan (tidak mendapat voucher)
 
-   Nomor seri diisi di tabel, satu baris untuk satu lembar voucher. Klik **Tambah baris** untuk mengisi satu per satu, atau pakai **Tambah banyak sekaligus** di atas tabel (isi **Nomor awal** dan **Jumlah lembar**, lalu klik **Tambahkan**) untuk nomor berurutan.
+   Nomor seri diisi di tabel, satu baris untuk satu lembar voucher. Klik **Tambah baris** untuk mengisi satu per satu, atau pakai **Tambah banyak sekaligus** di atas tabel (isi **Nomor awal** dan **Jumlah lembar**, lalu klik **Tambahkan**) untuk nomor berurutan. Jumlah lembarnya tidak dibatasi.
 5. Klik **Buat & Bagikan Jatah**.
 
-**Berhasil jika:** muncul pesan *"Periode voucher dibuat dan jatah sudah dibagikan ke departemen."* dan periode berlabel **Aktif** dengan keterangan *"mulai … (berjalan)"*, serta tabel Fisik dan Elektrik per departemen. SED mendapat kuota Fisik `2` (dihitung dari banyaknya nomor) dan budget Elektrik `Rp 300.000`.
+**Berhasil jika:** muncul pesan *"Periode voucher dibuat dan jatah sudah dibagikan ke departemen."* dan periode berlabel **Aktif** dengan keterangan *"mulai … (berjalan)"*, serta tabel Fisik dan Elektrik per departemen. SED mendapat kuota Fisik `3` (dihitung dari banyaknya nomor) dan budget Elektrik `Rp 300.000`.
 
 Hal yang perlu diketahui:
 
@@ -127,12 +117,12 @@ Hal yang perlu diketahui:
 Login sebagai **User**.
 
 1. Buka **Voucher → Voucher Saya**.
-2. Di kotak periode terlihat nama periode dan, per departemen, sisa Fisik dan sisa Elektrik, contoh `SED · Fisik: sisa 2/2 lembar · Elektrik: sisa Rp 300.000`.
+2. Di kotak periode terlihat nama periode dan, per departemen, sisa Fisik dan sisa Elektrik, contoh `SED · Fisik: sisa 3/3 lembar · Elektrik: sisa Rp 300.000`.
 3. Klik **Request Voucher**.
 4. Isi form:
    - **Jenis voucher**: pilih **Fisik**.
    - **Departemen**: pilih SED.
-   - **Nomor seri voucher**: muncul daftar nomor SED yang belum dipakai. Pilih `SED-001`.
+   - **Jumlah lembar**: isi `2`. Muncul dua dropdown **nomor seri**, otomatis terisi `SED-001` dan `SED-002`. Nomor bisa diganti dengan nomor SED lain yang belum dipakai; nomor yang sudah dipilih di lembar lain tidak ditawarkan lagi.
    - **Tanggal**: hari ini atau setelahnya.
    - **Location From**: contoh `Kantor Pusat`.
    - **Location To**: contoh `Bandara Soekarno-Hatta`.
@@ -140,19 +130,19 @@ Login sebagai **User**.
 
 **Berhasil jika:**
 
-- muncul pesan *"Request voucher Fisik ke SED berhasil diajukan dengan nomor seri SED-001. Status: Pending, menunggu validasi."*;
+- muncul pesan *"Request voucher Fisik (2 lembar) ke SED berhasil diajukan dengan nomor seri SED-001, SED-002. Status: Pending, menunggu validasi."*;
 - request tampil dengan label **Pending** dan **Fisik**, serta keterangan *"Menunggu validasi Admin / Sub Admin departemen."*;
-- sisa Fisik langsung berkurang (`Fisik: sisa 1/2 lembar · sudah diajukan`).
+- sisa Fisik langsung berkurang 2 lembar (`Fisik: sisa 1/3 lembar · request aktif`).
 
 ### Alur 4b: User mengajukan request voucher Elektrik (±2 menit)
 
 Masih sebagai **User** yang sama.
 
-1. Klik **Request Voucher**, pilih jenis **Elektrik**, lalu departemen **SED**. Fisik ke SED sudah diajukan di Alur 4, tapi Elektrik ke SED masih boleh (aturan 1x berlaku per jenis).
-2. Muncul pilihan **Pecahan** dan sisa budget SED. Pilih `Rp 200.000`. Pecahan yang melebihi sisa budget tidak bisa dipilih. Tidak ada pilihan nomor seri.
+1. Klik **Request Voucher**, pilih jenis **Elektrik**, lalu departemen **SED**. Fisik ke SED masih aktif dari Alur 4, tapi Elektrik ke SED tetap boleh (Fisik dan Elektrik dihitung terpisah).
+2. Isi **Nominal (Rp)** `175000`, angka saja tanpa titik. Di bawahnya tampil `Rp 175.000` dan sisa budget SED. Nominal tidak boleh melebihi sisa budget. Tidak ada pilihan nomor seri.
 3. Isi Tanggal dan lokasi, lalu **Ajukan**.
 
-**Berhasil jika:** request berlabel **Elektrik** dengan nilai `Rp 200.000` dan nomor seri otomatis (contoh `EV-202612-000042`) tampil, dan sisa Elektrik SED menjadi `Rp 100.000`.
+**Berhasil jika:** request berlabel **Elektrik** dengan nilai `Rp 175.000` dan **Nomor Request** otomatis (contoh `EV-202612-000042`) tampil, dan sisa Elektrik SED menjadi `Rp 125.000`.
 
 ### Alur 5: Sub Admin memvalidasi request (±2 menit)
 
@@ -161,18 +151,18 @@ Login sebagai **Sub Admin** (departemen SED).
 1. Di menu kiri, bagian **Voucher**, ada menu **Kelola Request Voucher** dengan angka oranye, yaitu jumlah request Pending.
 2. Buka menu itu. Di bawah judul tertulis *"Departemen yang Anda pegang: SED"*.
 3. Pilih tab **Pending**, lalu temukan request **Fisik** dari Alur 4. Klik **Detail** untuk melihat rinciannya.
-4. Klik **Validasi**. Tampil nomor seri yang dipilih user, yaitu `SED-001`. Serahkan lembar dengan nomor itu, lalu klik **Ya, Validasi**.
-5. Validasi juga request **Elektrik** dari Alur 4b.
+4. Klik **Validasi**. Tampil nomor seri yang dipilih user, yaitu `SED-001, SED-002`. Serahkan 2 lembar dengan nomor itu, lalu klik **Ya, Validasi**.
+5. Validasi juga request **Elektrik** dari Alur 4b. Yang tampil di sini adalah **Nomor Request**-nya.
 
 **Berhasil jika:**
 
-- muncul pesan *"Request voucher divalidasi dengan nomor seri SED-001. Status: On Progress."*;
-- nomor seri kedua request tidak berubah dari saat diajukan;
+- muncul pesan *"Request voucher divalidasi dengan nomor seri SED-001, SED-002. Status: On Progress."*;
+- nomor seri dan Nomor Request kedua request tidak berubah dari saat diajukan;
 - angka oranye di menu berkurang.
 
 Admin melakukan hal yang sama lewat **Voucher → Request Voucher**, dan bisa melihat request dari semua departemen.
 
-Filter yang tersedia di halaman ini: tab status, periode, departemen, jenis, serta pencarian nama, Personal Number, atau **nomor seri** (tekan Enter). Coba cari `SED-001`.
+Filter yang tersedia di halaman ini: tab status, periode, departemen, jenis, serta pencarian nama, Personal Number, **nomor seri**, atau **Nomor Request** (tekan Enter). Coba cari `SED-002`.
 
 ### Alur 6: User mengisi form penyelesaian (±3 menit)
 
@@ -181,13 +171,13 @@ Login kembali sebagai **User**.
 1. Buka **Voucher → Voucher Saya**. Request tadi sekarang berstatus **On Progress** dengan keterangan *"Sudah divalidasi. Setelah perjalanan, isi form penyelesaian."*
 2. Klik **Isi Form Penyelesaian**.
 3. Isi form:
-   - **Nominal (Rp)**: angka saja tanpa titik, contoh `150000`. Untuk voucher **Elektrik** kolom ini tidak ada; nominal otomatis sama dengan pecahan.
+   - **Nominal (Rp)**: total untuk semua lembar, angka saja tanpa titik, contoh `150000`. Untuk voucher **Elektrik** kolom ini tidak ada; nominal otomatis sama dengan yang diajukan.
    - **Nomor Lambung**: contoh `BB 1234`.
    - **Nama Driver**.
    - **Foto**: JPG, PNG, atau WEBP, maksimal 2 MB.
 4. Klik **Simpan & Selesai**. Ulangi untuk request Elektrik.
 
-**Berhasil jika:** muncul pesan *"Form penyelesaian tersimpan. Status voucher: Done."* Di **Detail** terlihat jenis, nomor seri, nominal, nomor lambung, nama driver, dan tautan **Lihat foto**. Nominal request Elektrik = `Rp 200.000`.
+**Berhasil jika:** muncul pesan *"Form penyelesaian tersimpan. Status voucher: Done."* Di **Detail** terlihat jenis, nomor seri, nominal, nomor lambung, nama driver, dan tautan **Lihat foto**. Nominal request Elektrik = `Rp 175.000`.
 
 Foto disimpan secara private. Hanya pemohon, Admin, dan Sub Admin departemen terkait yang bisa membukanya.
 
@@ -215,7 +205,7 @@ Login sebagai **Admin** (semua departemen) atau **Sub Admin** (hanya departemen 
 
 ## Bagian C: Skenario tambahan
 
-User sudah memakai jatah Fisik dan Elektrik SED di Alur 4 dan 4b (tiap user hanya 1 request per jenis per departemen per periode). Karena itu, skenario di bawah memakai **FPD**. FPD tidak dipegang Sub Admin, jadi validasi dan cancel di sini dilakukan oleh **Admin**. Sub Admin bisa melakukan hal yang sama untuk departemen yang dipegangnya.
+Skenario di bawah memakai **FPD** supaya terpisah dari request SED di Alur 4–6. FPD tidak dipegang Sub Admin, jadi validasi dan cancel di sini dilakukan oleh **Admin**. Sub Admin bisa melakukan hal yang sama untuk departemen yang dipegangnya.
 
 ### Alur 8: Pembatalan (±5 menit)
 
@@ -226,7 +216,7 @@ User sudah memakai jatah Fisik dan Elektrik SED di Alur 4 dan 4b (tiap user hany
 3. Kembali sebagai **User**, klik **Batalkan** pada request FPD, lalu **Ya, Batalkan**.
 4. Muncul pesan *"Request voucher dibatalkan. Kuota dikembalikan ke departemen."*, status menjadi **Cancel**, dan sisa Fisik FPD kembali `1/1`.
 
-Request yang dibatalkan tidak dihitung, jadi User boleh mengajukan lagi ke FPD. Setelah request divalidasi (On Progress), tombol **Batalkan** tidak muncul lagi bagi User.
+Request yang dibatalkan tidak dihitung, jadi User boleh langsung mengajukan lagi ke FPD. Setelah request divalidasi (On Progress), tombol **Batalkan** tidak muncul lagi bagi User.
 
 **b. Admin membatalkan dengan alasan (saat Pending atau On Progress)**
 
@@ -244,15 +234,16 @@ Dipakai bila user sibuk dan tidak sempat mengisi sendiri.
 2. Sebagai **Admin**, **Validasi** request itu (nomor seri `FPD-001` tersedia lagi karena request sebelumnya sudah di-Cancel), lalu klik **Isi Form Penyelesaian**. Isi semua kolom dan foto, lalu klik **Simpan & Selesai**.
 3. Buka **Detail**: di baris **Diselesaikan** tertulis *"diisi oleh (nama Admin)"*. Keterangan ini hanya muncul bila form diisi orang lain, bukan pemohonnya sendiri.
 
-Setelah alur ini, User sudah memakai semua jatah yang tersedia (SED Fisik & Elektrik, FPD Fisik; FPD tidak punya budget Elektrik), sehingga tombol **Request Voucher** miliknya nonaktif. Ini memang perilaku yang diharapkan.
+Setelah alur ini, semua request User sudah Done. FPD tidak punya sisa lembar, tapi SED masih punya 1 lembar Fisik dan `Rp 125.000` Elektrik, jadi User masih bisa mengajukan lagi ke SED.
 
 ### Alur 10: Uji batasan (±10 menit)
 
 Coba hal-hal berikut. Hasil yang diharapkan ditulis setelah tanda panah.
 
-- User mengajukan jenis yang sama kedua kalinya ke departemen yang sama di periode yang sama → departemen itu tidak bisa dipilih lagi untuk jenis tersebut (ditandai *sudah Anda ajukan*).
-- Kuota Fisik atau budget Elektrik departemen habis → departemen tidak bisa dipilih untuk jenis itu. Jika semua jenis di semua departemen habis atau sudah diajukan, tombol **Request Voucher** nonaktif.
-- Elektrik: sisa budget lebih kecil dari pecahan → pecahan itu tidak bisa dipilih.
+- User mengajukan jenis yang sama ke departemen yang sama selagi request sebelumnya masih Pending / On Progress → departemen itu tidak bisa dipilih untuk jenis tersebut (ditandai *request Anda belum selesai*). Setelah request itu Done atau dibatalkan → bisa diajukan lagi.
+- Kuota Fisik atau budget Elektrik departemen habis → departemen tidak bisa dipilih untuk jenis itu. Jika semua jenis di semua departemen habis atau masih punya request aktif, tombol **Request Voucher** nonaktif.
+- Fisik: **Jumlah lembar** melebihi sisa kuota → *"Isi angka 1 sampai …"* dan tombol **Ajukan** nonaktif.
+- Elektrik: **Nominal** melebihi sisa budget → *"Nominal Rp … melebihi sisa budget Elektrik …"*.
 - Fisik: dua user membuka form bersamaan dan memilih nomor yang sama → user kedua mendapat *"Nomor seri … sudah tidak tersedia di …. Silakan pilih nomor lain."*, isian lainnya tetap ada.
 - **Tanggal** diisi kemarin → *"Tanggal tidak boleh sebelum hari ini."*
 - Admin mengisi nomor seri yang sama dua kali, juga di departemen berbeda → *"Nomor seri … diisi lebih dari sekali."*
@@ -262,13 +253,12 @@ Coba hal-hal berikut. Hasil yang diharapkan ditulis setelah tanda panah.
 - Admin membuat periode tanpa nomor seri dan tanpa budget sama sekali → *"Isi nomor seri Fisik atau budget Elektrik minimal untuk 1 departemen."*
 - Admin menghapus nomor seri yang sudah dipakai → *"Nomor seri … sudah dipakai request, jadi tidak bisa dihapus atau dipindah."*
 - Admin menurunkan budget Elektrik di bawah yang sudah terpakai → *"Budget Elektrik tidak boleh kurang dari Rp …, karena sudah dipakai request."*
-- Admin menambah pecahan yang nilainya sudah ada → *"Pecahan dengan nilai ini sudah ada."*
+- Admin menambah lebih dari 1000 nomor seri sekaligus untuk satu departemen → berhasil, tidak ada batas jumlah.
 - Admin mencoba menghapus periode yang sudah punya request → tombol hapus nonaktif dengan keterangan *"Sudah ada request voucher di periode ini"*.
 - Admin mencoba menghapus departemen yang sudah dipakai → tombol **Hapus** nonaktif dengan keterangan *"Sudah dipakai. Nonaktifkan lewat Edit."*
 - Tidak ada periode aktif → User melihat *"Belum ada periode voucher yang aktif…"* dan tombol **Request Voucher** nonaktif.
 - User biasa membuka alamat `/admin/voucher-requests` langsung di browser → akses ditolak (*"Akses ditolak. Hanya Admin dan Sub Admin yang dapat mengelola voucher."*).
 - Sub Admin SED membuka **Laporan Voucher** → hanya data SED yang tampil, termasuk di file Export Excel. Tombol **Atur Kartu** tidak muncul.
-- Sub Admin membuka alamat `/admin/voucher-denominations` → akses ditolak (hanya Admin).
 
 ---
 
@@ -279,11 +269,10 @@ Salin ke catatan Anda dan beri tanda `x` pada yang berhasil.
 ```
 [ ] Alur 1  Departemen yang dibutuhkan berstatus Aktif
 [ ] Alur 2  Akun uji berlabel SUB ADMIN dengan departemen SED
-[ ] Alur 3  Ada pecahan elektrik yang Aktif
-[ ] Alur 3b Periode dibuat (hanya tanggal mulai), berlabel Aktif, nomor seri Fisik & budget Elektrik terbagi
-[ ] Alur 4  User request Fisik ke SED dengan memilih nomor seri, status Pending, sisa Fisik berkurang
-[ ] Alur 4b User request Elektrik Rp 200.000 ke SED, nomor seri otomatis, sisa budget berkurang
-[ ] Alur 5  Validasi Fisik & Elektrik, nomor seri sesuai request; cari nomor seri berhasil
+[ ] Alur 3  Periode dibuat (hanya tanggal mulai), berlabel Aktif, nomor seri Fisik & budget Elektrik terbagi
+[ ] Alur 4  User request Fisik 2 lembar ke SED dengan memilih nomor seri, status Pending, sisa Fisik berkurang 2
+[ ] Alur 4b User request Elektrik Rp 175.000 ke SED, Nomor Request otomatis, sisa budget berkurang
+[ ] Alur 5  Validasi Fisik & Elektrik, nomor sesuai request; cari nomor seri berhasil
 [ ] Alur 6  Form penyelesaian, status Done, nominal Elektrik otomatis, foto bisa dibuka
 [ ] Alur 7  Kartu, grafik, ringkasan & rincian cocok; Atur Kartu tersimpan; Export Excel bisa dibuka
 [ ] Alur 8a Sub Admin SED tidak melihat request FPD; User membatalkan saat Pending, kuota kembali

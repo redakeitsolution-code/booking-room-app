@@ -223,7 +223,7 @@ class VoucherReportTest extends TestCase
         $this->seedUsage();
         $period = \App\Models\VoucherPeriod::current();
         $withPhoto = $this->makeVoucherRequest($this->regularUser(), $period, 'FPD', VoucherRequest::STATUS_DONE, [
-            'serial_number' => '00123',
+            'serial_numbers' => ['00123', '00124'],
             'nominal' => 150000,
             'photo_path' => 'voucher-photos/2026/12/foto.jpg',
         ]);
@@ -238,8 +238,10 @@ class VoucherReportTest extends TestCase
         $details = $book->getSheetByName('Rincian');
 
         $this->assertNotNull($summary);
-        $this->assertSame('Nomor Seri', $details->getCell('N1')->getValue());
-        $this->assertSame('Link Foto', $details->getCell('W1')->getValue());
+        $this->assertSame('Jumlah Lembar', $details->getCell('M1')->getValue());
+        $this->assertSame('Nominal Elektrik', $details->getCell('N1')->getValue());
+        $this->assertSame('Nomor Seri / Nomor Request', $details->getCell('O1')->getValue());
+        $this->assertSame('Link Foto', $details->getCell('X1')->getValue());
         $this->assertSame(7, $details->getHighestDataRow()); // header + 6 request
 
         $photoRow = null;
@@ -249,8 +251,9 @@ class VoucherReportTest extends TestCase
             }
         }
         $this->assertNotNull($photoRow);
-        $this->assertSame('00123', $details->getCell("N{$photoRow}")->getValue());
-        $this->assertSame(route('user.vouchers.photo', $withPhoto), $details->getCell("W{$photoRow}")->getHyperlink()->getUrl());
+        $this->assertSame(2, (int) $details->getCell("M{$photoRow}")->getValue());
+        $this->assertSame('00123, 00124', $details->getCell("O{$photoRow}")->getValue());
+        $this->assertSame(route('user.vouchers.photo', $withPhoto), $details->getCell("X{$photoRow}")->getHyperlink()->getUrl());
 
         $subAdminBook = $this->readXlsx(
             $this->actingAs($this->subAdmin(['FPD']))->get(route('admin.voucher-report', ['export' => '1']))->streamedContent()
@@ -326,7 +329,7 @@ class VoucherReportTest extends TestCase
             ->streamedContent())->getSheetByName('Rincian');
         $this->assertSame(2, $filtered->getHighestDataRow());
         $this->assertSame('SED', $filtered->getCell('E2')->getValue());
-        $this->assertSame('Done', $filtered->getCell('O2')->getValue());
+        $this->assertSame('Done', $filtered->getCell('P2')->getValue());
 
         // Sub Admin tetap dibatasi ke departemennya, walau meminta departemen lain
         $subAdmin = $this->subAdmin(['FPD']);
@@ -358,7 +361,36 @@ class VoucherReportTest extends TestCase
         $this->assertSame('s', $sheet->getCell('K2')->getDataType());
         $this->assertSame('=HYPERLINK("http://contoh.test","klik")', $sheet->getCell('K2')->getValue());
         $this->assertSame('=rusak(', $sheet->getCell('L2')->getValue());
-        $this->assertSame('1E5', $sheet->getCell('S2')->getValue());
+        $this->assertSame('1E5', $sheet->getCell('T2')->getValue());
+    }
+
+    /** Satu request Fisik bisa beberapa lembar: kuota dihitung per lembar, request tetap 1. */
+    public function test_report_counts_physical_sheets_not_requests(): void
+    {
+        $period = $this->activePeriod(['SED' => 10], budgets: ['SED' => 1000000]);
+        $this->makeVoucherRequest($this->regularUser(), $period, 'SED', attributes: ['serial_numbers' => ['SED-001', 'SED-002', 'SED-003']]);
+        $this->makeVoucherRequest($this->regularUser(), $period, 'SED', VoucherRequest::STATUS_DONE, ['serial_number' => 'SED-004', 'nominal' => 50000]);
+        $this->makeVoucherRequest($this->regularUser(), $period, 'SED', VoucherRequest::STATUS_CANCELLED, ['serial_numbers' => ['SED-005', 'SED-006']]);
+        $this->makeElectricRequest($this->regularUser(), $period, 'SED', 125000);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.voucher-report'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.0.physical_pending', 3)
+                ->where('summary.0.physical_done', 1)
+                ->where('summary.0.physical_used', 4)
+                ->where('summary.0.physical_remaining', 6)
+                ->where('summary.0.electric_used', 125000)
+                ->where('summary.0.request_count', 3)
+                ->where('summary.0.cancelled', 1));
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.voucher-periods.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('periods.0.quotas.0.used', 4)
+                ->where('periods.0.quotas.0.pending', 3)
+                ->where('periods.0.quotas.0.remaining', 6)
+                ->where('periods.0.quotas.0.used_serials', ['SED-001', 'SED-002', 'SED-003', 'SED-004']));
     }
 
     private function readXlsx(string $content): \PhpOffice\PhpSpreadsheet\Spreadsheet

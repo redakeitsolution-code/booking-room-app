@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\VoucherPeriod;
 use App\Models\VoucherQuota;
 use App\Models\VoucherRequest;
+use App\Models\VoucherRequestSerial;
 use App\Models\VoucherSerial;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  * - Fisik: daftar nomor seri lembarnya; kuota = banyaknya nomor. Request lama yang
  *   sudah divalidasi tanpa nomor seri ikut dihitung, supaya kuota tidak kurang dari
  *   yang sudah terpakai.
- * - Elektrik: budget dalam Rupiah; nomor serinya digenerate saat request diajukan.
+ * - Elektrik: budget dalam Rupiah; Nomor Request-nya digenerate saat request diajukan.
  *
  * Kuota Fisik dibiarkan apa adanya bila daftar nomornya tidak berubah. Dengan begitu
  * kuota dari sebelum ada stok nomor tidak hilang saat Admin hanya mengganti nama
@@ -77,8 +78,8 @@ class VoucherStockService
     private function guard(array $changes, Collection $current): void
     {
         $changed = collect($changes);
-        $usedElsewhere = VoucherRequest::query()
-            ->where('status', '!=', VoucherRequest::STATUS_CANCELLED)
+        $usedElsewhere = VoucherRequestSerial::query()
+            ->whereRelation('request', 'status', '!=', VoucherRequest::STATUS_CANCELLED)
             ->whereIn('serial_number', $changed->flatMap(fn ($c) => $c['added']->values())->all())
             ->pluck('serial_number');
         $kept = $current->whereNotIn('id', $changed->flatMap(fn ($c) => $c['removed']->pluck('id'))->all())->pluck('serial_number');
@@ -105,7 +106,9 @@ class VoucherStockService
 
         $lockedNumbers = $removed->isEmpty()
             ? collect()
-            : $quota->usedRequests()->whereIn('serial_number', $removed->pluck('serial_number')->all())->pluck('serial_number');
+            : $quota->heldSerials()
+                ->whereIn('voucher_request_serials.serial_number', $removed->pluck('serial_number')->all())
+                ->pluck('voucher_request_serials.serial_number');
 
         if ($lockedNumbers->isNotEmpty()) {
             return "Nomor seri {$this->list($lockedNumbers)} sudah dipakai request, jadi tidak bisa dihapus atau dipindah.";
@@ -120,8 +123,8 @@ class VoucherStockService
         }
 
         // Request Pending lama belum punya nomor; sisakan satu nomor untuk masing-masing.
-        if ($removed->isNotEmpty() && $wanted->count() < ($reserved = $quota->reservingRequests()->count())) {
-            return "Nomor seri Fisik tidak boleh kurang dari {$reserved}, karena sudah dipesan {$reserved} request.";
+        if ($removed->isNotEmpty() && $wanted->count() < ($reserved = $quota->reservedSheets())) {
+            return "Nomor seri Fisik tidak boleh kurang dari {$reserved}, karena sudah dipesan {$reserved} lembar.";
         }
 
         return null;
@@ -166,7 +169,7 @@ class VoucherStockService
         }
 
         if ($added->isNotEmpty() || $removed->isNotEmpty()) {
-            $quota->quota = $wanted->count() + $quota->unnumberedRequests()->count();
+            $quota->quota = $wanted->count() + (int) $quota->unnumberedRequests()->sum('quantity');
         }
 
         $quota->electric_budget = $change['budget'];

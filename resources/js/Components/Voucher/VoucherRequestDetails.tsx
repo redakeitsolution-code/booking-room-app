@@ -1,6 +1,6 @@
 import { VoucherRequestRow } from '@/types';
 import { formatDateTimeInAppTimezone } from '@/utils/appTimezone';
-import { formatDateOnly, formatRupiah } from '@/utils/voucher';
+import { formatDateOnly, formatRupiah, voucherNumberLabel, voucherNumbers } from '@/utils/voucher';
 import { ReactNode } from 'react';
 import { FaExternalLinkAlt } from 'react-icons/fa';
 
@@ -34,10 +34,11 @@ export default function VoucherRequestDetails({ request, showRequester = false }
             <Item label="Periode">{r.period.name}</Item>
             <Item label="Jenis">
                 {r.type_label}
-                {r.type === 'electric' && r.denomination !== null && <span className="text-gray-500"> · pecahan {formatRupiah(r.denomination)}</span>}
+                {r.type === 'physical' && <span className="text-gray-500"> · {r.quantity} lembar</span>}
+                {r.type === 'electric' && r.amount !== null && <span className="text-gray-500"> · nominal {formatRupiah(r.amount)}</span>}
             </Item>
-            <Item label="Nomor Seri">
-                {r.serial_number ?? (
+            <Item label={voucherNumberLabel(r.type)}>
+                {voucherNumbers(r) || (
                     <span className="text-gray-500">{r.type === 'electric' ? 'Dibuat otomatis saat validasi' : 'Dipilih Admin saat validasi'}</span>
                 )}
             </Item>

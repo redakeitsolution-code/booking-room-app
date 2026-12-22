@@ -99,11 +99,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::put('/voucher-periods/{voucherPeriod}', [\App\Http\Controllers\Admin\VoucherPeriodController::class, 'update'])->name('admin.voucher-periods.update');
     Route::delete('/voucher-periods/{voucherPeriod}', [\App\Http\Controllers\Admin\VoucherPeriodController::class, 'destroy'])->name('admin.voucher-periods.destroy');
 
-    // Voucher: pecahan elektrik & pilihan kartu laporan (Admin saja)
-    Route::get('/voucher-denominations', [\App\Http\Controllers\Admin\VoucherDenominationController::class, 'index'])->name('admin.voucher-denominations.index');
-    Route::post('/voucher-denominations', [\App\Http\Controllers\Admin\VoucherDenominationController::class, 'store'])->name('admin.voucher-denominations.store');
-    Route::put('/voucher-denominations/{voucherDenomination}', [\App\Http\Controllers\Admin\VoucherDenominationController::class, 'update'])->name('admin.voucher-denominations.update');
-    Route::delete('/voucher-denominations/{voucherDenomination}', [\App\Http\Controllers\Admin\VoucherDenominationController::class, 'destroy'])->name('admin.voucher-denominations.destroy');
+    // Voucher: pilihan kartu laporan (Admin saja)
     Route::put('/voucher-report/cards', [\App\Http\Controllers\Admin\VoucherReportController::class, 'updateCards'])->name('admin.voucher-report.cards');
 
     // Booking Management Routes

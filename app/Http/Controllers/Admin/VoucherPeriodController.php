@@ -37,7 +37,8 @@ class VoucherPeriodController extends Controller
         $physicalRequests = VoucherRequest::query()
             ->ofType(VoucherRequest::TYPE_PHYSICAL)
             ->where('status', '!=', VoucherRequest::STATUS_CANCELLED)
-            ->get(['voucher_quota_id', 'status', 'serial_number'])
+            ->with('serials:id,voucher_request_id,serial_number')
+            ->get(['id', 'voucher_quota_id', 'status', 'quantity'])
             ->groupBy('voucher_quota_id');
 
         $periods = $periods
@@ -92,11 +93,13 @@ class VoucherPeriodController extends Controller
     private function serialProps(VoucherQuota $quota, Collection $physicalRequests): array
     {
         $numbers = $quota->serials->pluck('serial_number');
-        $unnumbered = $physicalRequests->where('status', '!=', VoucherRequest::STATUS_PENDING)->whereNull('serial_number')->count();
+        $unnumbered = $physicalRequests
+            ->filter(fn (VoucherRequest $r) => $r->status !== VoucherRequest::STATUS_PENDING && $r->serials->isEmpty())
+            ->sum('quantity');
 
         return [
             'serials' => $numbers,
-            'used_serials' => $numbers->intersect($physicalRequests->pluck('serial_number')->filter())->values(),
+            'used_serials' => $numbers->intersect($physicalRequests->flatMap(fn (VoucherRequest $r) => $r->serials->pluck('serial_number')))->values(),
             'physical_missing' => max(0, $quota->quota - $numbers->count() - $unnumbered),
         ];
     }

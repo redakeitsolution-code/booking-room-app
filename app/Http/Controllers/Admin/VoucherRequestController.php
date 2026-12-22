@@ -92,7 +92,7 @@ class VoucherRequestController extends Controller
      */
     protected function availableSerials($requests): array
     {
-        $unnumbered = $requests->filter(fn (VoucherRequest $r) => $r->isPending() && $r->isPhysical() && $r->serial_number === null);
+        $unnumbered = $requests->filter(fn (VoucherRequest $r) => $r->isPending() && $r->isPhysical() && $r->serials->isEmpty());
 
         if ($unnumbered->isEmpty()) {
             return [];
@@ -119,7 +119,7 @@ class VoucherRequestController extends Controller
             return back()->withErrors(['serial_number' => $e->getMessage()])->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "Request voucher divalidasi dengan nomor seri {$validated->serial_number}. Status: On Progress.");
+        return back()->with('success', "Request voucher divalidasi dengan {$validated->voucherNumbersLabel()}. Status: On Progress.");
     }
 
     public function cancel(Request $request, VoucherRequest $voucherRequest): RedirectResponse

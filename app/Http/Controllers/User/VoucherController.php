@@ -7,7 +7,6 @@ use App\Http\Concerns\FormatsVoucherRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\CompleteVoucherRequest;
 use App\Http\Requests\User\SubmitVoucherRequest;
-use App\Models\VoucherDenomination;
 use App\Models\VoucherPeriod;
 use App\Models\VoucherQuota;
 use App\Models\VoucherRequest;
@@ -38,10 +37,10 @@ class VoucherController extends Controller
         $departmentOptions = [];
 
         if ($period) {
-            // [voucher_quota_id => [jenis yang sudah diajukan]] untuk aturan 1x per jenis per departemen
-            $requested = VoucherRequest::query()
+            // [voucher_quota_id => [jenis yang masih Pending / On Progress]]: jenis itu belum bisa diajukan lagi
+            $active = VoucherRequest::query()
                 ->where('user_id', $user->id)
-                ->where('status', '!=', VoucherRequest::STATUS_CANCELLED)
+                ->whereIn('status', VoucherRequest::ACTIVE_STATUSES)
                 ->get(['voucher_quota_id', 'type'])
                 ->groupBy('voucher_quota_id')
                 ->map(fn ($rows) => $rows->pluck('type')->all());
@@ -67,13 +66,13 @@ class VoucherController extends Controller
                         'used' => $q->usedCount(),
                         'remaining' => $q->remaining(),
                         'serials' => $availableSerials[$q->id] ?? [],
-                        'already_requested' => in_array(VoucherRequest::TYPE_PHYSICAL, $requested[$q->id] ?? [], true),
+                        'has_active' => in_array(VoucherRequest::TYPE_PHYSICAL, $active[$q->id] ?? [], true),
                     ],
                     'electric' => [
                         'budget' => $q->electric_budget,
                         'used' => $q->electricUsed(),
                         'remaining' => $q->electricRemaining(),
-                        'already_requested' => in_array(VoucherRequest::TYPE_ELECTRIC, $requested[$q->id] ?? [], true),
+                        'has_active' => in_array(VoucherRequest::TYPE_ELECTRIC, $active[$q->id] ?? [], true),
                     ],
                 ])
                 ->values()
@@ -96,7 +95,6 @@ class VoucherController extends Controller
                 'end_date' => $period->endDate()?->toDateString(),
             ] : null,
             'departmentOptions' => $departmentOptions,
-            'denominations' => VoucherDenomination::activeAmounts(),
             'requests' => $requests,
         ]);
     }
@@ -109,9 +107,11 @@ class VoucherController extends Controller
             return back()->with('error', $e->getMessage())->withInput();
         }
 
+        $sheets = $voucher->isPhysical() ? " ({$voucher->quantity} lembar)" : '';
+
         return redirect()
             ->route('user.vouchers.index')
-            ->with('success', "Request voucher {$voucher->typeLabel()} ke {$voucher->quota->department->code} berhasil diajukan dengan nomor seri {$voucher->serial_number}. Status: Pending, menunggu validasi.");
+            ->with('success', "Request voucher {$voucher->typeLabel()}{$sheets} ke {$voucher->quota->department->code} berhasil diajukan dengan {$voucher->voucherNumbersLabel()}. Status: Pending, menunggu validasi.");
     }
 
     public function cancel(Request $request, VoucherRequest $voucherRequest): RedirectResponse

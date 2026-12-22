@@ -13,7 +13,6 @@ import {
     FaTicketAlt,
     FaCalendarCheck,
     FaChartBar,
-    FaBolt,
 } from 'react-icons/fa';
 import { useEffect } from 'react';
 
@@ -53,7 +52,6 @@ const iconMap: Record<string, typeof FaTachometerAlt> = {
     ticket: FaTicketAlt,
     'calendar-check': FaCalendarCheck,
     'chart-bar': FaChartBar,
-    bolt: FaBolt,
 };
 
 function normalizeGroups(groups?: SidebarMenuGroup[], items?: SidebarMenuItem[]): SidebarMenuGroup[] {

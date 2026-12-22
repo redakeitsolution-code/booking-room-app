@@ -1,6 +1,6 @@
 import Modal from '@/Components/Modal';
 import { VoucherRequestRow } from '@/types';
-import { formatDateOnly, formatRupiah } from '@/utils/voucher';
+import { formatDateOnly, formatRupiah, voucherNumberLabel, voucherNumbers } from '@/utils/voucher';
 import { useForm } from '@inertiajs/react';
 import { FormEvent, useEffect, useState } from 'react';
 
@@ -26,7 +26,7 @@ const inputClass = (hasError: boolean) =>
 
 /**
  * Form penyelesaian voucher: nominal, nomor lambung, nama driver, 1 foto.
- * Voucher Elektrik tidak mengisi nominal: nominal otomatis = pecahan.
+ * Voucher Elektrik tidak mengisi nominal: nominal otomatis = nominal yang diajukan.
  */
 export default function CompleteVoucherModal({ request, onClose, onBehalf = false }: CompleteVoucherModalProps) {
     const form = useForm<CompleteForm>({ nominal: '', hull_number: '', driver_name: '', photo: null });
@@ -74,7 +74,12 @@ export default function CompleteVoucherModal({ request, onClose, onBehalf = fals
                 <p className="font-semibold text-primary">
                     {request.type_label} · {request.department.code} · {formatDateOnly(request.usage_date)}
                 </p>
-                {request.serial_number && <p>Nomor seri: <span className="font-semibold">{request.serial_number}</span></p>}
+                {voucherNumbers(request) && (
+                    <p>
+                        {voucherNumberLabel(request.type)}: <span className="font-semibold">{voucherNumbers(request)}</span>
+                        {request.type === 'physical' && <span className="text-gray-500"> ({request.quantity} lembar)</span>}
+                    </p>
+                )}
                 <p>
                     {request.location_from} → {request.location_to}
                 </p>
@@ -90,14 +95,15 @@ export default function CompleteVoucherModal({ request, onClose, onBehalf = fals
                     <div>
                         <p className="block font-semibold text-gray-700 mb-1">Nominal</p>
                         <p className="px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-gray-900 font-semibold">
-                            {formatRupiah(request.denomination)}
+                            {formatRupiah(request.amount)}
                         </p>
-                        <p className="text-xs text-gray-500 mt-1">Otomatis sesuai pecahan voucher elektrik.</p>
+                        <p className="text-xs text-gray-500 mt-1">Otomatis sesuai nominal yang diajukan.</p>
                     </div>
                 ) : (
                     <div>
                         <label className="block font-semibold text-gray-700 mb-1">
                             Nominal (Rp) <span className="text-danger">*</span>
+                            {request.quantity > 1 && <span className="font-normal text-gray-500"> · total {request.quantity} lembar</span>}
                         </label>
                         <input
                             type="number"

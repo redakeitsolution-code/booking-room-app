@@ -126,3 +126,27 @@ Keputusan teknis (tidak ditanyakan ke klien):
 - **Pecahan bisa dipilih** selama tidak melebihi sisa budget departemen. Budget tidak bisa diturunkan di bawah yang sudah terpakai.
 - **Data lama**: request Pending yang belum punya nomor tetap bisa divalidasi (Fisik: nomor dipilih Admin saat validasi, Elektrik: digenerate). Kuota Fisik lama tanpa nomor seri belum bisa diajukan sampai Admin mengisi nomornya.
 - **Migrasi** `2026_12_21_000001_limit_voucher_serials_to_physical`: menghapus stok nomor Elektrik serta kolom `type` dan `denomination` dari `voucher_serials`. Nomor Elektrik yang sudah dipakai tetap ada di request-nya; budget tidak berubah.
+
+## Perubahan 22 Desember 2026: beberapa lembar per request, nominal Elektrik bebas
+
+Feedback klien (menggantikan bagian yang bertentangan di atas):
+
+1. Request Fisik boleh **lebih dari satu lembar**: user mengisi **Jumlah lembar**, lalu muncul satu dropdown nomor seri per lembar.
+2. Di Kelola Request, nomor seri ditampilkan **dipisah koma** (`SED-001, SED-002`).
+3. Setelah request **Done**, user boleh mengajukan lagi ke jenis & departemen yang sama.
+4. Periode & Kuota: **tidak ada batas jumlah** nomor seri (sebelumnya 1–1000 per departemen dan per klik "Tambah banyak sekaligus").
+5. Nomor Elektrik disebut **Nomor Request**.
+6. Nominal Elektrik **diisi bebas** oleh user, bukan pecahan. Menu *Pecahan Elektrik* dihapus.
+
+Keputusan teknis (tidak ditanyakan ke klien):
+
+- **Aturan request ulang**: yang menahan hanya request **Pending / On Progress** dengan jenis & departemen yang sama. Request Done atau Cancel tidak menahan. Fisik dan Elektrik tetap dihitung terpisah.
+- **Batas lembar per request** = sisa kuota departemen (dan nomor yang tersedia). Tidak ada batas lain.
+- **Dropdown nomor**: lembar baru otomatis terisi nomor tersedia berikutnya; nomor yang sudah dipilih di lembar lain tidak ditawarkan. Bila nomor baru saja dipakai user lain, seluruh request ditolak dengan pesan di field dan lembar itu dikosongkan untuk dipilih ulang.
+- **Hitungan**: kuota, terpakai, dan sisa Fisik dihitung per **lembar** (`voucher_requests.quantity`); "jumlah request" tetap per request. Grafik tren tetap per request.
+- **Nominal Elektrik**: bilangan bulat Rupiah, minimal 1, maksimal sisa budget. Nominal di form penyelesaian otomatis sama.
+- **Skema**: tabel baru `voucher_request_serials` (nomor seri tiap lembar, disimpan sebagai teks supaya riwayat request Cancel tetap utuh); kolom `voucher_requests.quantity`; `denomination` diganti nama menjadi `amount`; `voucher_requests.serial_number` sekarang hanya untuk Nomor Request Elektrik. Tabel `voucher_denominations` dihapus.
+- **Data lama**: migrasi `2026_12_22_000001_allow_multiple_serials_per_voucher_request` memindahkan nomor seri request Fisik lama ke tabel baru (1 lembar per request). `down()` mengembalikan nomor pertama saja. Migrasi `2026_12_22_000002_drop_voucher_denominations_table` menghapus tabel pecahan; `down()` membuatnya lagi dengan pecahan bawaan.
+- **Export Excel** (sheet Rincian): kolom *Pecahan* diganti *Jumlah Lembar* dan *Nominal Elektrik*, kolom nomor menjadi *Nomor Seri / Nomor Request*.
+
+File: `VoucherRequestSerial` (model baru), `VoucherRequest`, `VoucherQuota`, `VoucherSerial`, `VoucherRequestService`, `VoucherStockService`, `VoucherReportService`, `VoucherReportExport`, `SubmitVoucherRequest`, `VoucherPeriodRequest`, controller voucher User & Admin, `User/Vouchers/Index.tsx`, `Admin/Vouchers/Requests.tsx`, `Report.tsx`, `VoucherRequestDetails.tsx`, `CompleteVoucherModal.tsx`, `SerialNumbersInput.tsx`. Dihapus: `VoucherDenomination`, `VoucherDenominationController`, `VoucherDenominationRequest`, `Admin/Vouchers/Denominations.tsx`.

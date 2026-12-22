@@ -16,6 +16,7 @@ import {
     VOUCHER_STATUSES,
     VOUCHER_TYPE_LABELS,
     VOUCHER_TYPES,
+    voucherNumbers,
 } from '@/utils/voucher';
 import { router, usePage } from '@inertiajs/react';
 import { KeyboardEvent, useState } from 'react';
@@ -676,7 +677,7 @@ export default function VoucherReport({
                                                 <th className="px-3 py-2 text-left font-semibold">Pemohon</th>
                                                 <th className="px-3 py-2 text-left font-semibold">Dept</th>
                                                 <th className="px-3 py-2 text-left font-semibold">Jenis</th>
-                                                <th className="px-3 py-2 text-left font-semibold whitespace-nowrap">Nomor Seri</th>
+                                                <th className="px-3 py-2 text-left font-semibold whitespace-nowrap">Nomor Seri / Request</th>
                                                 <th className="px-3 py-2 text-left font-semibold">Tanggal & Rute</th>
                                                 <th className="px-3 py-2 text-left font-semibold">Status</th>
                                                 <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Nominal</th>
@@ -696,11 +697,12 @@ export default function VoucherReport({
                                                     <td className="px-3 py-2.5 font-semibold">{r.department.code}</td>
                                                     <td className="px-3 py-2.5">
                                                         <VoucherTypeBadge type={r.type} />
-                                                        {r.type === 'electric' && r.denomination !== null && (
-                                                            <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{formatRupiah(r.denomination)}</div>
+                                                        {r.type === 'physical' && <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{r.quantity} lembar</div>}
+                                                        {r.type === 'electric' && r.amount !== null && (
+                                                            <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{formatRupiah(r.amount)}</div>
                                                         )}
                                                     </td>
-                                                    <td className="px-3 py-2.5 whitespace-nowrap">{r.serial_number ?? '-'}</td>
+                                                    <td className="px-3 py-2.5 min-w-[9rem] max-w-[16rem] break-words">{voucherNumbers(r) || '-'}</td>
                                                     <td className="px-3 py-2.5">
                                                         <div className="whitespace-nowrap">{formatDateOnly(r.usage_date)}</div>
                                                         <div className="text-xs text-gray-500">

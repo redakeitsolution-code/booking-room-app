@@ -6,7 +6,16 @@ import VoucherRequestDetails from '@/Components/Voucher/VoucherRequestDetails';
 import VoucherStatusBadge from '@/Components/Voucher/VoucherStatusBadge';
 import VoucherTypeBadge from '@/Components/Voucher/VoucherTypeBadge';
 import { PageProps, Paginated, VoucherRequestRow, VoucherStatus, VoucherType } from '@/types';
-import { formatDateOnly, formatRupiah, VOUCHER_STATUS_LABELS, VOUCHER_STATUSES, VOUCHER_TYPE_LABELS, VOUCHER_TYPES } from '@/utils/voucher';
+import {
+    formatDateOnly,
+    formatRupiah,
+    VOUCHER_STATUS_LABELS,
+    VOUCHER_STATUSES,
+    VOUCHER_TYPE_LABELS,
+    VOUCHER_TYPES,
+    voucherNumberLabel,
+    voucherNumbers,
+} from '@/utils/voucher';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { FaCheck, FaChevronDown, FaChevronUp, FaClipboardCheck, FaSearch, FaTimes } from 'react-icons/fa';
@@ -54,7 +63,7 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
     };
 
     // Request baru sudah punya nomor seri; hanya request Fisik lama yang nomornya dipilih di sini.
-    const needsSerial = !!toValidate && toValidate.type === 'physical' && !toValidate.serial_number;
+    const needsSerial = !!toValidate && toValidate.type === 'physical' && toValidate.serial_numbers.length === 0;
     const serialOptions = toValidate ? (availableSerials[toValidate.id] ?? []) : [];
 
     const openValidate = (r: VoucherRequestRow) => {
@@ -170,8 +179,8 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="Cari nama / PN / nomor seri"
-                            aria-label="Cari nama, personal number, atau nomor seri"
+                            placeholder="Cari nama / PN / nomor seri / request"
+                            aria-label="Cari nama, personal number, nomor seri, atau Nomor Request"
                             className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </form>
@@ -197,15 +206,16 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                                         </div>
                                         <p className="text-sm text-gray-700">
                                             <span className="font-semibold">{r.department.code}</span> · {r.period.name} · {formatDateOnly(r.usage_date)}
-                                            {r.type === 'electric' && r.denomination !== null && <> · {formatRupiah(r.denomination)}</>}
+                                            {r.type === 'physical' && <> · {r.quantity} lembar</>}
+                                            {r.type === 'electric' && r.amount !== null && <> · {formatRupiah(r.amount)}</>}
                                         </p>
                                         <p className="text-sm text-gray-600">
                                             {r.location_from} → {r.location_to}
                                         </p>
-                                        <p className="text-sm text-gray-600">
-                                            Nomor seri:{' '}
-                                            {r.serial_number ? (
-                                                <span className="font-semibold text-gray-900">{r.serial_number}</span>
+                                        <p className="text-sm text-gray-600 break-words">
+                                            {voucherNumberLabel(r.type)}:{' '}
+                                            {voucherNumbers(r) ? (
+                                                <span className="font-semibold text-gray-900">{voucherNumbers(r)}</span>
                                             ) : (
                                                 <span className="text-gray-400">belum ada</span>
                                             )}
@@ -269,19 +279,18 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                     <form onSubmit={submitValidate} className="space-y-4">
                         <p className="text-sm text-gray-700">
                             {toValidate.user.name} · {toValidate.type_label} · {toValidate.department.code} · {formatDateOnly(toValidate.usage_date)}
-                            {toValidate.type === 'electric' && toValidate.denomination !== null && <> · {formatRupiah(toValidate.denomination)}</>}. Status
+                            {toValidate.type === 'physical' && <> · {toValidate.quantity} lembar</>}
+                            {toValidate.type === 'electric' && toValidate.amount !== null && <> · {formatRupiah(toValidate.amount)}</>}. Status
                             akan menjadi On Progress.
                         </p>
                         {!needsSerial ? (
-                            <p className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm text-gray-800">
-                                Nomor seri:{' '}
-                                {toValidate.serial_number ? (
-                                    <span className="font-semibold">{toValidate.serial_number}</span>
-                                ) : (
-                                    'dibuat otomatis saat divalidasi'
-                                )}
+                            <p className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm text-gray-800 break-words">
+                                {voucherNumberLabel(toValidate.type)}:{' '}
+                                {voucherNumbers(toValidate) ? <span className="font-semibold">{voucherNumbers(toValidate)}</span> : 'dibuat otomatis saat divalidasi'}
                                 {toValidate.type === 'physical' && (
-                                    <span className="block text-xs text-gray-500 mt-0.5">Dipilih user. Serahkan lembar voucher dengan nomor ini.</span>
+                                    <span className="block text-xs text-gray-500 mt-0.5">
+                                        Dipilih user. Serahkan {toValidate.quantity > 1 ? `${toValidate.quantity} lembar voucher` : 'lembar voucher'} dengan nomor ini.
+                                    </span>
                                 )}
                             </p>
                         ) : serialOptions.length > 0 ? (

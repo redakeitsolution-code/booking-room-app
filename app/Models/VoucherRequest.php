@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VoucherRequest extends Model
 {
@@ -30,10 +31,22 @@ class VoucherRequest extends Model
         self::STATUS_CANCELLED => 'Cancel',
     ];
 
-    /** Voucher kertas: user memilih satu nomor seri dari stok departemen. */
+    /** Belum selesai: selama masih ada, user belum bisa mengajukan request jenis yang sama ke departemen itu. */
+    public const ACTIVE_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_ON_PROGRESS,
+    ];
+
+    /**
+     * Voucher kertas: user memilih satu atau beberapa lembar (`quantity`) dari stok
+     * nomor seri departemen. Nomornya ada di relasi `serials`.
+     */
     public const TYPE_PHYSICAL = 'physical';
 
-    /** Voucher elektrik: memotong budget sebesar pecahan yang dipilih; nomor serinya digenerate. */
+    /**
+     * Voucher elektrik: nominal (`amount`) diisi user dan memotong budget departemen.
+     * Nomor Request-nya digenerate ke kolom `serial_number`.
+     */
     public const TYPE_ELECTRIC = 'electric';
 
     public const TYPES = [
@@ -50,7 +63,8 @@ class VoucherRequest extends Model
         'user_id',
         'voucher_quota_id',
         'type',
-        'denomination',
+        'quantity',
+        'amount',
         'usage_date',
         'location_from',
         'location_to',
@@ -81,7 +95,8 @@ class VoucherRequest extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'nominal' => 'integer',
-            'denomination' => 'integer',
+            'quantity' => 'integer',
+            'amount' => 'integer',
         ];
     }
 
@@ -93,6 +108,32 @@ class VoucherRequest extends Model
     public function quota(): BelongsTo
     {
         return $this->belongsTo(VoucherQuota::class, 'voucher_quota_id');
+    }
+
+    /** Nomor seri lembar voucher Fisik, urut sesuai pilihan user. */
+    public function serials(): HasMany
+    {
+        return $this->hasMany(VoucherRequestSerial::class)->orderBy('id');
+    }
+
+    /**
+     * Nomor yang tercetak / dikirim ke user: nomor seri Fisik, atau Nomor Request Elektrik.
+     *
+     * @return list<string>
+     */
+    public function voucherNumbers(): array
+    {
+        if ($this->isElectric()) {
+            return $this->serial_number ? [$this->serial_number] : [];
+        }
+
+        return $this->serials->pluck('serial_number')->all();
+    }
+
+    /** Contoh: "nomor seri SED-001, SED-002" atau "Nomor Request EV-202612-000042". */
+    public function voucherNumbersLabel(): string
+    {
+        return ($this->isElectric() ? 'Nomor Request ' : 'nomor seri ').implode(', ', $this->voucherNumbers());
     }
 
     public function validator(): BelongsTo
@@ -178,7 +219,7 @@ class VoucherRequest extends Model
     }
 
     /**
-     * Cari nama / Personal Number pemohon atau nomor seri voucher.
+     * Cari nama / Personal Number pemohon, nomor seri Fisik, atau Nomor Request Elektrik.
      */
     public function scopeSearch(Builder $query, string $term): Builder
     {
@@ -186,6 +227,7 @@ class VoucherRequest extends Model
 
         return $query->where(fn (Builder $w) => $w
             ->where('serial_number', 'like', $like)
+            ->orWhereHas('serials', fn (Builder $s) => $s->where('serial_number', 'like', $like))
             ->orWhereHas('user', fn (Builder $u) => $u->where(fn (Builder $x) => $x
                 ->where('name', 'like', $like)
                 ->orWhere('personal_number', 'like', $like))));

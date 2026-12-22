@@ -56,6 +56,20 @@ class VoucherPeriodTest extends TestCase
         );
     }
 
+    /** Banyaknya nomor seri per departemen tidak dibatasi (dulu maksimal 1000). */
+    public function test_period_accepts_more_than_a_thousand_serials_per_department(): void
+    {
+        $numbers = array_map(fn (int $n) => sprintf('SED-%05d', $n), range(1, 2500));
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.voucher-periods.store'), $this->payload(['quotas' => [$this->quotaRow('SED', $numbers)]]))
+            ->assertSessionHasNoErrors();
+
+        $quota = $this->quotaFor(VoucherPeriod::where('name', 'Januari 2027')->firstOrFail(), 'SED');
+        $this->assertSame(2500, $quota->quota);
+        $this->assertSame(2500, $quota->serials()->count());
+    }
+
     public function test_period_list_shows_usage_per_department(): void
     {
         $period = $this->activePeriod(['SED' => 3]);

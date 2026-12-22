@@ -113,10 +113,17 @@ trait CreatesVoucherData
     }
 
     /**
-     * Request Fisik dengan nomor seri pertama yang tersedia di departemen itu.
+     * Request Fisik 1 lembar dengan nomor seri pertama yang tersedia di departemen itu.
+     * `serial_number` di $overrides = singkatan untuk satu lembar dengan nomor itu.
      */
     protected function submitPayload(string $code, array $overrides = []): array
     {
+        if (array_key_exists('serial_number', $overrides)) {
+            $single = $overrides['serial_number'];
+            unset($overrides['serial_number']);
+            $overrides['serial_numbers'] ??= $single === null ? null : [$single];
+        }
+
         $serial = VoucherSerial::query()
             ->available()
             ->whereRelation('quota', 'department_id', $this->dept($code)->id)
@@ -127,7 +134,7 @@ trait CreatesVoucherData
         return [
             'type' => VoucherRequest::TYPE_PHYSICAL,
             'department_id' => $this->dept($code)->id,
-            'serial_number' => $serial ?? "{$code}-001",
+            'serial_numbers' => [$serial ?? "{$code}-001"],
             'usage_date' => now()->toDateString(),
             'location_from' => 'Kantor Pusat',
             'location_to' => 'Bandara Soekarno-Hatta',
@@ -135,14 +142,15 @@ trait CreatesVoucherData
         ];
     }
 
-    protected function electricPayload(string $code, int $denomination = 100000, array $overrides = []): array
+    protected function electricPayload(string $code, int $amount = 100000, array $overrides = []): array
     {
-        return $this->submitPayload($code, ['type' => VoucherRequest::TYPE_ELECTRIC, 'denomination' => $denomination, 'serial_number' => null, ...$overrides]);
+        return $this->submitPayload($code, ['type' => VoucherRequest::TYPE_ELECTRIC, 'amount' => $amount, 'serial_numbers' => null, ...$overrides]);
     }
 
     /**
-     * Buat request langsung di database (tanpa lewat aturan service). Tanpa
-     * `serial_number`, bentuknya sama dengan request lama dari sebelum ada nomor seri.
+     * Buat request langsung di database (tanpa lewat aturan service). Fisik: nomor seri
+     * lewat `serial_numbers` (list) atau `serial_number` (satu lembar). Tanpa nomor,
+     * bentuknya sama dengan request lama dari sebelum ada nomor seri.
      */
     protected function makeVoucherRequest(
         User $user,
@@ -151,29 +159,44 @@ trait CreatesVoucherData
         string $status = VoucherRequest::STATUS_PENDING,
         array $attributes = [],
     ): VoucherRequest {
-        return VoucherRequest::create([
+        $physical = ($attributes['type'] ?? VoucherRequest::TYPE_PHYSICAL) === VoucherRequest::TYPE_PHYSICAL;
+        $serials = $attributes['serial_numbers'] ?? ($physical && isset($attributes['serial_number']) ? [$attributes['serial_number']] : []);
+        unset($attributes['serial_numbers']);
+
+        if ($physical) {
+            unset($attributes['serial_number']);
+        }
+
+        $request = VoucherRequest::create([
             'user_id' => $user->id,
             'voucher_quota_id' => $this->quotaFor($period, $code)->id,
             'type' => VoucherRequest::TYPE_PHYSICAL,
+            'quantity' => max(1, count($serials)),
             'usage_date' => now()->toDateString(),
             'location_from' => 'Kantor Pusat',
             'location_to' => 'Bandara',
             'status' => $status,
             ...$attributes,
         ]);
+
+        foreach ($serials as $number) {
+            $request->serials()->create(['serial_number' => $number]);
+        }
+
+        return $request;
     }
 
     protected function makeElectricRequest(
         User $user,
         VoucherPeriod $period,
         string $code,
-        int $denomination,
+        int $amount,
         string $status = VoucherRequest::STATUS_PENDING,
         array $attributes = [],
     ): VoucherRequest {
         return $this->makeVoucherRequest($user, $period, $code, $status, [
             'type' => VoucherRequest::TYPE_ELECTRIC,
-            'denomination' => $denomination,
+            'amount' => $amount,
             ...$attributes,
         ]);
     }

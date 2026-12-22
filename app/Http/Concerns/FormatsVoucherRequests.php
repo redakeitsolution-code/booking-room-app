@@ -14,6 +14,7 @@ trait FormatsVoucherRequests
     {
         return [
             'user:id,name,email,personal_number',
+            'serials:id,voucher_request_id,serial_number',
             'quota.department:id,code,name',
             'quota.period:id,name',
             'validator:id,name',
@@ -32,8 +33,10 @@ trait FormatsVoucherRequests
             'status_label' => VoucherRequest::STATUS_LABELS[$r->status] ?? $r->status,
             'type' => $r->type,
             'type_label' => $r->typeLabel(),
-            'denomination' => $r->denomination,
-            'serial_number' => $r->serial_number,
+            'quantity' => $r->quantity,
+            'amount' => $r->amount,
+            'serial_numbers' => $r->isPhysical() ? $r->voucherNumbers() : [],
+            'request_number' => $r->isElectric() ? $r->serial_number : null,
             'period' => ['id' => $r->quota->period->id, 'name' => $r->quota->period->name],
             'department' => [
                 'id' => $r->quota->department->id,

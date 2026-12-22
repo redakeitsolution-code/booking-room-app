@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 /**
  * Jatah voucher satu departemen di satu periode:
@@ -16,8 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * "Terpakai" dihitung dari request berstatus selain cancelled
  * (Pending + On Progress + Done), bukan disimpan sebagai kolom,
  * sehingga hanya ada satu sumber kebenaran:
- * - Fisik: jumlah request Fisik,
- * - Elektrik: jumlah pecahan request Elektrik.
+ * - Fisik: jumlah lembar (`quantity`) request Fisik,
+ * - Elektrik: jumlah nominal (`amount`) request Elektrik.
  */
 class VoucherQuota extends Model
 {
@@ -64,48 +65,60 @@ class VoucherQuota extends Model
             ->when($type, fn (Builder $q) => $q->where('type', $type));
     }
 
-    /**
-     * Request Fisik yang memegang satu nomor dari stok: sudah punya nomor, atau
-     * request lama yang masih Pending (nomornya baru dipilih saat validasi).
-     */
-    public function reservingRequests(): HasMany
+    /** Nomor seri yang sedang dipegang request yang belum di-Cancel. */
+    public function heldSerials(): HasManyThrough
     {
-        return $this->usedRequests(VoucherRequest::TYPE_PHYSICAL)
-            ->where(fn (Builder $q) => $q->where('status', VoucherRequest::STATUS_PENDING)->orWhereNotNull('serial_number'));
+        return $this->hasManyThrough(VoucherRequestSerial::class, VoucherRequest::class)
+            ->where('voucher_requests.status', '!=', VoucherRequest::STATUS_CANCELLED);
     }
 
-    /** Request Fisik lama yang sudah divalidasi sebelum ada nomor seri. */
+    /** Request Fisik lama yang sudah divalidasi sebelum ada nomor seri (masing-masing 1 lembar). */
     public function unnumberedRequests(): HasMany
     {
         return $this->usedRequests(VoucherRequest::TYPE_PHYSICAL)
             ->where('status', '!=', VoucherRequest::STATUS_PENDING)
-            ->whereNull('serial_number');
+            ->doesntHave('serials');
+    }
+
+    /**
+     * Lembar yang sudah memegang nomor dari stok: nomor milik request yang belum di-Cancel,
+     * ditambah request Fisik lama yang masih Pending tanpa nomor (nomornya dipilih saat validasi).
+     */
+    public function reservedSheets(): int
+    {
+        return $this->heldSerials()->count() + (int) $this->usedRequests(VoucherRequest::TYPE_PHYSICAL)
+            ->where('status', VoucherRequest::STATUS_PENDING)
+            ->doesntHave('serials')
+            ->sum('quantity');
     }
 
     /**
      * Tambahkan hitungan pemakaian:
-     * - Fisik: `used_count`, `pending_count`, `on_progress_count`, `done_count`,
-     * - Elektrik: `electric_count`, `electric_used` (Rupiah).
+     * - Fisik (lembar): `used_count`, `pending_count`, `on_progress_count`, `done_count`,
+     * - Elektrik: `electric_count` (request), `electric_used` (Rupiah).
      */
     public function scopeWithUsage(Builder $query): Builder
     {
-        $physical = fn (Builder $q) => $q->where('type', VoucherRequest::TYPE_PHYSICAL);
+        $physical = fn (string $status, string $operator = '=') => fn (Builder $q) => $q
+            ->where('type', VoucherRequest::TYPE_PHYSICAL)
+            ->where('status', $operator, $status);
         $electricUsed = fn (Builder $q) => $q->where('type', VoucherRequest::TYPE_ELECTRIC)->where('status', '!=', VoucherRequest::STATUS_CANCELLED);
 
         return $query
-            ->withCount([
-                'requests as used_count' => fn (Builder $q) => $physical($q)->where('status', '!=', VoucherRequest::STATUS_CANCELLED),
-                'requests as pending_count' => fn (Builder $q) => $physical($q)->where('status', VoucherRequest::STATUS_PENDING),
-                'requests as on_progress_count' => fn (Builder $q) => $physical($q)->where('status', VoucherRequest::STATUS_ON_PROGRESS),
-                'requests as done_count' => fn (Builder $q) => $physical($q)->where('status', VoucherRequest::STATUS_DONE),
-                'requests as electric_count' => $electricUsed,
-            ])
-            ->withSum(['requests as electric_used' => $electricUsed], 'denomination');
+            ->withSum(['requests as used_count' => $physical(VoucherRequest::STATUS_CANCELLED, '!=')], 'quantity')
+            ->withSum(['requests as pending_count' => $physical(VoucherRequest::STATUS_PENDING)], 'quantity')
+            ->withSum(['requests as on_progress_count' => $physical(VoucherRequest::STATUS_ON_PROGRESS)], 'quantity')
+            ->withSum(['requests as done_count' => $physical(VoucherRequest::STATUS_DONE)], 'quantity')
+            ->withCount(['requests as electric_count' => $electricUsed])
+            ->withSum(['requests as electric_used' => $electricUsed], 'amount');
     }
 
+    /** Lembar Fisik yang terpakai (Pending + On Progress + Done). */
     public function usedCount(): int
     {
-        return (int) ($this->used_count ?? $this->usedRequests(VoucherRequest::TYPE_PHYSICAL)->count());
+        return array_key_exists('used_count', $this->attributes)
+            ? (int) $this->used_count
+            : (int) $this->usedRequests(VoucherRequest::TYPE_PHYSICAL)->sum('quantity');
     }
 
     public function remaining(): int
@@ -115,7 +128,9 @@ class VoucherQuota extends Model
 
     public function electricUsed(): int
     {
-        return (int) ($this->electric_used ?? $this->usedRequests(VoucherRequest::TYPE_ELECTRIC)->sum('denomination'));
+        return array_key_exists('electric_used', $this->attributes)
+            ? (int) $this->electric_used
+            : (int) $this->usedRequests(VoucherRequest::TYPE_ELECTRIC)->sum('amount');
     }
 
     public function electricRemaining(): int

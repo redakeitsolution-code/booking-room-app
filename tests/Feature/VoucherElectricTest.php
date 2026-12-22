@@ -2,49 +2,52 @@
 
 namespace Tests\Feature;
 
-use App\Models\VoucherDenomination;
 use App\Models\VoucherRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Concerns\CreatesVoucherData;
 use Tests\TestCase;
 
 /**
- * Voucher Elektrik (budget, pecahan, nomor seri otomatis), aturan 1x per
- * jenis per departemen, dan nomor seri saat validasi.
+ * Voucher Elektrik (budget, nominal bebas, Nomor Request otomatis), aturan request
+ * aktif per jenis per departemen, dan nomor seri saat validasi.
  */
 class VoucherElectricTest extends TestCase
 {
     use CreatesVoucherData;
     use RefreshDatabase;
 
-    public function test_default_denominations_exist_from_migration(): void
+    public function test_denomination_feature_is_removed(): void
     {
-        $this->assertSame([100000, 200000, 300000], VoucherDenomination::activeAmounts());
+        $this->assertFalse(Schema::hasTable('voucher_denominations'));
+        $this->actingAs($this->admin())->get('/admin/voucher-denominations')->assertNotFound();
     }
 
-    public function test_electric_request_reserves_denomination_and_generates_serial(): void
+    public function test_electric_request_uses_custom_amount_and_generates_request_number(): void
     {
         $period = $this->activePeriod([], budgets: ['SED' => 500000]);
         $user = $this->regularUser();
 
         $this->actingAs($user)
-            ->post(route('user.vouchers.store'), $this->electricPayload('SED', 200000, ['serial_number' => 'ISIAN-USER']))
+            ->post(route('user.vouchers.store'), $this->electricPayload('SED', 175500, ['serial_numbers' => ['ISIAN-USER']]))
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', fn (string $message) => str_contains($message, 'Nomor Request EV-'));
 
         $request = VoucherRequest::firstOrFail();
         $this->assertSame((int) $user->id, (int) $request->user_id);
         $this->assertSame('electric', $request->type);
-        $this->assertSame(200000, $request->denomination);
+        $this->assertSame(175500, $request->amount);
+        $this->assertSame(1, $request->quantity);
         $this->assertSame('pending', $request->status);
         $this->assertSame(sprintf('EV-%s-%06d', now()->format('Ym'), $request->id), $request->serial_number);
+        $this->assertSame(0, $request->serials()->count());
 
         $quota = $this->quotaFor($period, 'SED');
-        $this->assertSame(200000, $quota->electricUsed());
-        $this->assertSame(300000, $quota->electricRemaining());
+        $this->assertSame(175500, $quota->electricUsed());
+        $this->assertSame(324500, $quota->electricRemaining());
     }
 
     public function test_electric_request_is_rejected_when_budget_is_not_enough(): void
@@ -56,10 +59,10 @@ class VoucherElectricTest extends TestCase
         $this->actingAs($user)
             ->get(route('user.vouchers.index'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('denominations', [100000, 200000, 300000])
+                ->missing('denominations')
                 ->where('departmentOptions.0.electric.remaining', 100000));
 
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED', 200000))->assertSessionHas('error');
+        $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED', 100001))->assertSessionHasErrors('amount');
         $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED', 100000))->assertSessionHas('success');
 
         $this->assertSame(0, $this->quotaFor($period, 'SED')->electricRemaining());
@@ -76,14 +79,16 @@ class VoucherElectricTest extends TestCase
         $this->assertSame(200000, $this->quotaFor($period, 'SED')->electricRemaining());
     }
 
-    public function test_inactive_or_unknown_denomination_is_rejected(): void
+    public function test_electric_amount_is_validated(): void
     {
         $this->activePeriod([], budgets: ['SED' => 1000000]);
-        VoucherDenomination::where('amount', 300000)->update(['is_active' => false]);
         $user = $this->regularUser();
 
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED', 300000))->assertSessionHas('error');
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED', 150000))->assertSessionHas('error');
+        foreach ([0, -5, 'abc', '150.000', null] as $amount) {
+            $this->actingAs($user)
+                ->post(route('user.vouchers.store'), $this->electricPayload('SED', 1, ['amount' => $amount]))
+                ->assertSessionHasErrors('amount');
+        }
 
         $this->assertSame(0, VoucherRequest::count());
     }
@@ -99,21 +104,36 @@ class VoucherElectricTest extends TestCase
         $this->assertSame(0, VoucherRequest::count());
     }
 
-    public function test_once_rule_applies_per_type_then_department(): void
+    public function test_active_request_blocks_same_type_and_department_until_done(): void
     {
         $this->activePeriod(['SED' => 5, 'FPD' => 5], budgets: ['SED' => 1000000, 'FPD' => 1000000]);
         $user = $this->regularUser();
+        $submit = fn (array $payload) => $this->actingAs($user)->post(route('user.vouchers.store'), $payload);
 
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('SED'))->assertSessionHas('success');
+        $submit($this->submitPayload('SED'))->assertSessionHas('success');
         // Jenis lain di departemen yang sama boleh
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED'))->assertSessionHas('success');
-        // Jenis yang sama di departemen yang sama ditolak
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED', 200000))->assertSessionHas('error');
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('SED'))->assertSessionHas('error');
+        $submit($this->electricPayload('SED'))->assertSessionHas('success');
+        // Jenis yang sama di departemen yang sama ditolak selama masih Pending / On Progress
+        $submit($this->electricPayload('SED', 200000))->assertSessionHas('error', fn (string $m) => str_contains($m, 'belum selesai'));
+        $submit($this->submitPayload('SED'))->assertSessionHas('error');
         // Jenis yang sama di departemen lain boleh
-        $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('FPD'))->assertSessionHas('success');
+        $submit($this->electricPayload('FPD'))->assertSessionHas('success');
 
-        $this->assertSame(3, VoucherRequest::where('user_id', $user->id)->count());
+        $electricSed = VoucherRequest::where('type', 'electric')->whereRelation('quota', 'department_id', $this->dept('SED')->id)->firstOrFail();
+        $electricSed->update(['status' => VoucherRequest::STATUS_ON_PROGRESS]);
+        $submit($this->electricPayload('SED', 200000))->assertSessionHas('error');
+
+        // Setelah Done boleh request lagi
+        $electricSed->update(['status' => VoucherRequest::STATUS_DONE]);
+        $this->actingAs($user)
+            ->get(route('user.vouchers.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('departmentOptions.1.code', 'SED')
+                ->where('departmentOptions.1.electric.has_active', false)
+                ->where('departmentOptions.1.physical.has_active', true));
+        $submit($this->electricPayload('SED', 200000))->assertSessionHas('success');
+
+        $this->assertSame(4, VoucherRequest::where('user_id', $user->id)->count());
     }
 
     public function test_validation_keeps_the_serial_from_the_request(): void
@@ -123,7 +143,7 @@ class VoucherElectricTest extends TestCase
         $this->actingAs($user)->post(route('user.vouchers.store'), $this->submitPayload('SED', ['serial_number' => 'SED-002']));
         $this->actingAs($user)->post(route('user.vouchers.store'), $this->electricPayload('SED'));
         [$physical, $electric] = VoucherRequest::orderBy('id')->get()->all();
-        $electricSerial = $electric->serial_number;
+        $requestNumber = $electric->serial_number;
         $admin = $this->admin();
 
         // Tidak ada nomor yang perlu dipilih Admin
@@ -134,8 +154,8 @@ class VoucherElectricTest extends TestCase
         $this->actingAs($admin)->post(route('admin.voucher-requests.validate', $physical), ['serial_number' => 'SED-001'])->assertSessionHas('success');
         $this->actingAs($admin)->post(route('admin.voucher-requests.validate', $electric))->assertSessionHas('success');
 
-        $this->assertSame(['on_progress', 'SED-002'], [$physical->fresh()->status, $physical->fresh()->serial_number]);
-        $this->assertSame(['on_progress', $electricSerial], [$electric->fresh()->status, $electric->fresh()->serial_number]);
+        $this->assertSame(['on_progress', ['SED-002']], [$physical->fresh()->status, $physical->fresh()->voucherNumbers()]);
+        $this->assertSame(['on_progress', $requestNumber], [$electric->fresh()->status, $electric->fresh()->serial_number]);
     }
 
     /** Request Pending dari sebelum nomor seri ditentukan saat submit. */
@@ -154,7 +174,7 @@ class VoucherElectricTest extends TestCase
         $this->assertSame('pending', $first->fresh()->status);
 
         $validate($first, ' sed-001 ')->assertSessionHas('success');
-        $this->assertSame('SED-001', $first->fresh()->serial_number);
+        $this->assertSame(['SED-001'], $first->fresh()->voucherNumbers());
 
         // Nomor yang sudah dipakai ditolak dan tidak ditawarkan lagi
         $validate($second, 'SED-001')->assertSessionHasErrors('serial_number');
@@ -164,7 +184,7 @@ class VoucherElectricTest extends TestCase
 
         // Tanpa pilihan: nomor tersedia yang pertama
         $validate($second, null)->assertSessionHas('success');
-        $this->assertSame('SED-002', $second->fresh()->serial_number);
+        $this->assertSame(['SED-002'], $second->fresh()->voucherNumbers());
     }
 
     public function test_unnumbered_physical_request_cannot_be_validated_without_available_serial(): void
@@ -190,7 +210,7 @@ class VoucherElectricTest extends TestCase
         $this->assertSame(sprintf('EV-%s-%06d', now()->format('Ym'), $request->id), $request->fresh()->serial_number);
     }
 
-    public function test_electric_completion_uses_denomination_as_nominal(): void
+    public function test_electric_completion_uses_requested_amount_as_nominal(): void
     {
         Storage::fake('local');
         $period = $this->activePeriod([], budgets: ['SED' => 1000000]);
@@ -225,7 +245,8 @@ class VoucherElectricTest extends TestCase
             ->get(route('admin.voucher-requests.index', ['search' => 'fis-7']))
             ->assertInertia(fn (Assert $page) => $page
                 ->has('requests.data', 1)
-                ->where('requests.data.0.serial_number', 'FIS-777')
+                ->where('requests.data.0.serial_numbers', ['FIS-777'])
+                ->where('requests.data.0.request_number', null)
                 ->where('requests.data.0.type', 'physical'));
 
         $this->actingAs($admin)
@@ -233,45 +254,13 @@ class VoucherElectricTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('requests.data', 1)
                 ->where('requests.data.0.type_label', 'Elektrik')
-                ->where('requests.data.0.denomination', 100000)
+                ->where('requests.data.0.amount', 100000)
+                ->where('requests.data.0.request_number', 'EV-202612-000002')
+                ->where('requests.data.0.serial_numbers', [])
                 ->where('filters.type', 'electric'));
-    }
-
-    public function test_admin_manages_denominations(): void
-    {
-        $admin = $this->admin();
 
         $this->actingAs($admin)
-            ->post(route('admin.voucher-denominations.store'), ['amount' => 50000, 'is_active' => true])
-            ->assertSessionHasNoErrors();
-
-        $this->actingAs($admin)
-            ->post(route('admin.voucher-denominations.store'), ['amount' => 100000, 'is_active' => true])
-            ->assertSessionHasErrors('amount');
-
-        $denomination = VoucherDenomination::where('amount', 200000)->firstOrFail();
-        $this->actingAs($admin)
-            ->put(route('admin.voucher-denominations.update', $denomination), ['amount' => 200000, 'is_active' => false])
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame([50000, 100000, 300000], VoucherDenomination::activeAmounts());
-
-        $this->actingAs($admin)->delete(route('admin.voucher-denominations.destroy', $denomination))->assertSessionHas('success');
-        $this->assertModelMissing($denomination);
-
-        $this->actingAs($admin)
-            ->get(route('admin.voucher-denominations.index'))
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Vouchers/Denominations')
-                ->has('denominations', 3));
-    }
-
-    public function test_only_admin_manages_denominations(): void
-    {
-        $this->actingAs($this->subAdmin(['SED']))
-            ->post(route('admin.voucher-denominations.store'), ['amount' => 50000, 'is_active' => true])
-            ->assertRedirect();
-
-        $this->assertFalse(VoucherDenomination::where('amount', 50000)->exists());
+            ->get(route('admin.voucher-requests.index', ['search' => '000002']))
+            ->assertInertia(fn (Assert $page) => $page->has('requests.data', 1)->where('requests.data.0.type', 'electric'));
     }
 }

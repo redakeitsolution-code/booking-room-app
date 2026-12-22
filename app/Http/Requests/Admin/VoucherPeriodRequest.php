@@ -18,9 +18,6 @@ use Illuminate\Validation\Validator;
  */
 class VoucherPeriodRequest extends FormRequest
 {
-    /** Maksimal nomor seri Fisik per departemen. */
-    public const MAX_NUMBERS = 1000;
-
     /** Batas wajar budget Elektrik per departemen (Rupiah). */
     public const MAX_BUDGET = 100_000_000_000;
 
@@ -60,7 +57,7 @@ class VoucherPeriodRequest extends FormRequest
             'quotas' => ['required', 'array', 'min:1'],
             'quotas.*.department_id' => ['required', 'integer', 'distinct', 'exists:departments,id'],
             // Isi tiap nomor dicek di after(): aturan wildcard per nomor lambat untuk daftar panjang.
-            'quotas.*.numbers' => ['present', 'array', 'max:'.self::MAX_NUMBERS],
+            'quotas.*.numbers' => ['present', 'array'],
             'quotas.*.electric_budget' => ['required', 'integer', 'min:0', 'max:'.self::MAX_BUDGET],
         ];
     }
@@ -127,7 +124,6 @@ class VoucherPeriodRequest extends FormRequest
             'start_date.unique' => 'Sudah ada periode lain yang mulai di tanggal ini.',
             'quotas.required' => 'Isi nomor seri Fisik atau budget Elektrik minimal untuk 1 departemen.',
             'quotas.*.department_id.distinct' => 'Departemen tidak boleh dobel.',
-            'quotas.*.numbers.max' => 'Maksimal '.self::MAX_NUMBERS.' nomor seri per departemen.',
             'quotas.*.electric_budget.integer' => 'Budget Elektrik harus berupa angka tanpa titik atau koma.',
             'quotas.*.electric_budget.min' => 'Budget Elektrik tidak boleh minus.',
             'quotas.*.electric_budget.max' => 'Budget Elektrik terlalu besar.',

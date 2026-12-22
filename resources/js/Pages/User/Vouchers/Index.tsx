@@ -7,9 +7,9 @@ import VoucherRequestDetails from '@/Components/Voucher/VoucherRequestDetails';
 import VoucherStatusBadge from '@/Components/Voucher/VoucherStatusBadge';
 import VoucherTypeBadge from '@/Components/Voucher/VoucherTypeBadge';
 import { PageProps, Paginated, VoucherPeriodSummary, VoucherRequestRow, VoucherType } from '@/types';
-import { formatDateOnly, formatPeriodRange, formatRupiah, VOUCHER_TYPE_LABELS } from '@/utils/voucher';
+import { formatDateOnly, formatPeriodRange, formatRupiah, VOUCHER_TYPE_LABELS, voucherNumberLabel, voucherNumbers } from '@/utils/voucher';
 import { router, useForm } from '@inertiajs/react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { FaBolt, FaChevronDown, FaChevronUp, FaClipboardCheck, FaPlus, FaTicketAlt, FaTimes } from 'react-icons/fa';
 
 interface DepartmentOption {
@@ -20,7 +20,8 @@ interface DepartmentOption {
         quota: number;
         used: number;
         remaining: number;
-        already_requested: boolean;
+        /** Masih ada request Fisik Pending / On Progress ke departemen ini. */
+        has_active: boolean;
         /** Nomor seri yang belum dipakai, urut sesuai yang didaftarkan Admin. */
         serials: string[];
     };
@@ -28,23 +29,24 @@ interface DepartmentOption {
         budget: number;
         used: number;
         remaining: number;
-        already_requested: boolean;
+        /** Masih ada request Elektrik Pending / On Progress ke departemen ini. */
+        has_active: boolean;
     };
 }
 
 interface VouchersIndexProps extends PageProps {
     activePeriod: VoucherPeriodSummary | null;
     departmentOptions: DepartmentOption[];
-    /** Pecahan voucher elektrik yang aktif (Rupiah), urut dari kecil. */
-    denominations: number[];
     requests: Paginated<VoucherRequestRow>;
 }
 
 type RequestForm = {
     type: VoucherType | '';
     department_id: string;
-    denomination: string;
-    serial_number: string;
+    /** Nominal voucher Elektrik (Rupiah), diisi bebas. */
+    amount: string;
+    /** Nomor seri tiap lembar Fisik; '' = lembar yang belum dipilih nomornya. */
+    serial_numbers: string[];
     usage_date: string;
     location_from: string;
     location_to: string;
@@ -59,31 +61,41 @@ const todayIso = () => {
 const inputClass = (hasError: boolean) =>
     `w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${hasError ? 'border-red-500' : 'border-gray-300'}`;
 
-export default function VouchersIndex({ activePeriod, departmentOptions = [], denominations = [], requests }: VouchersIndexProps) {
+/**
+ * Ubah banyaknya lembar: nomor yang sudah dipilih dipertahankan, lembar tambahan diisi
+ * nomor tersedia berikutnya yang belum dipilih.
+ */
+const resizeSerials = (current: string[], count: number, available: string[]) => {
+    const kept = current.slice(0, count);
+    const unused = available.filter((n) => !kept.includes(n));
+    return [...kept, ...unused.slice(0, count - kept.length)];
+};
+
+export default function VouchersIndex({ activePeriod, departmentOptions = [], requests }: VouchersIndexProps) {
     const rows = requests?.data ?? [];
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [toCancel, setToCancel] = useState<VoucherRequestRow | null>(null);
     const [toComplete, setToComplete] = useState<VoucherRequestRow | null>(null);
     const [expanded, setExpanded] = useState<number | null>(null);
+    /** Isian "Jumlah lembar" apa adanya, supaya bisa dikosongkan saat mengetik. */
+    const [quantity, setQuantity] = useState('1');
 
     const form = useForm<RequestForm>({
         type: '',
         department_id: '',
-        denomination: '',
-        serial_number: '',
+        amount: '',
+        serial_numbers: [],
         usage_date: '',
         location_from: '',
         location_to: '',
     });
 
     const physicalLeft = (d: DepartmentOption) => d.physical.remaining > 0 && d.physical.serials.length > 0;
-    const electricLeft = (d: DepartmentOption) => denominations.some((amount) => amount <= d.electric.remaining);
+    const electricLeft = (d: DepartmentOption) => d.electric.remaining > 0;
 
     /** Departemen yang masih bisa diajukan untuk jenis tertentu. */
     const canRequest = (d: DepartmentOption, type: VoucherType) =>
-        type === 'physical'
-            ? physicalLeft(d) && !d.physical.already_requested
-            : electricLeft(d) && !d.electric.already_requested;
+        type === 'physical' ? physicalLeft(d) && !d.physical.has_active : electricLeft(d) && !d.electric.has_active;
 
     const typeAvailable = (type: VoucherType) => departmentOptions.some((d) => canRequest(d, type));
     const anyAvailable = typeAvailable('physical') || typeAvailable('electric');
@@ -94,19 +106,62 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
         ? departmentOptions.filter((d) => (selectedType === 'physical' ? d.physical.quota > 0 : d.electric.budget > 0))
         : [];
 
+    const availableSerials = selectedDept?.physical.serials ?? [];
+    /** Lembar terbanyak yang bisa diambil: sisa kuota, dan nomor yang memang tersedia. */
+    const maxSheets = selectedDept ? Math.min(selectedDept.physical.remaining, availableSerials.length) : 0;
+    const serialError =
+        form.errors.serial_numbers ??
+        Object.entries(form.errors as Record<string, string>).find(([key]) => key.startsWith('serial_numbers.'))?.[1];
+    const amountNumber = Number(form.data.amount);
+
+    // Daftar nomor diperbarui server (mis. nomornya baru dipakai user lain): kosongkan lembar
+    // yang nomornya sudah tidak tersedia supaya user memilih ulang.
+    useEffect(() => {
+        if (form.data.type !== 'physical') return;
+        const cleaned = form.data.serial_numbers.map((n) => (availableSerials.includes(n) ? n : ''));
+        if (cleaned.some((n, i) => n !== form.data.serial_numbers[i])) form.setData('serial_numbers', cleaned);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [availableSerials]);
+
     const openRequestModal = () => {
         form.reset();
         form.clearErrors();
+        setQuantity('1');
         setShowRequestModal(true);
     };
 
     const chooseType = (type: VoucherType) => {
-        form.setData((data) => ({ ...data, type, department_id: '', denomination: '', serial_number: '' }));
+        setQuantity('1');
+        form.setData((data) => ({ ...data, type, department_id: '', amount: '', serial_numbers: [] }));
     };
 
     const chooseDepartment = (value: string) => {
-        form.setData((data) => ({ ...data, department_id: value, denomination: '', serial_number: '' }));
+        const dept = departmentOptions.find((d) => String(d.department_id) === value);
+        setQuantity('1');
+        // Fisik: lembar pertama langsung terisi nomor tersedia yang pertama; bisa diganti.
+        form.setData((data) => ({
+            ...data,
+            department_id: value,
+            amount: '',
+            serial_numbers: data.type === 'physical' && dept ? dept.physical.serials.slice(0, 1) : [],
+        }));
     };
+
+    const changeQuantity = (value: string) => {
+        setQuantity(value);
+        const count = Number(value);
+        if (Number.isInteger(count) && count >= 1 && count <= maxSheets) {
+            form.setData('serial_numbers', resizeSerials(form.data.serial_numbers, count, availableSerials));
+        }
+    };
+
+    const setSerialAt = (index: number, value: string) =>
+        form.setData(
+            'serial_numbers',
+            form.data.serial_numbers.map((n, i) => (i === index ? value : n)),
+        );
+
+    const quantityInvalid = Number(quantity) !== form.data.serial_numbers.length;
 
     const submitRequest = (e: FormEvent) => {
         e.preventDefault();
@@ -116,22 +171,18 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
                 setShowRequestModal(false);
                 form.reset();
             },
-            // Nomornya baru saja dipakai user lain: daftar sudah diperbarui, minta pilih lagi.
-            onError: (errors) => {
-                if (errors.serial_number) form.setData('serial_number', '');
-            },
         });
     };
 
     const optionLabel = (d: DepartmentOption, type: VoucherType) => {
         const base = `${d.code} – ${d.name}`;
         if (type === 'physical') {
-            if (d.physical.already_requested) return `${base} (sudah Anda ajukan)`;
+            if (d.physical.has_active) return `${base} (request Anda belum selesai)`;
             if (d.physical.remaining <= 0) return `${base} (kuota habis)`;
             if (!physicalLeft(d)) return `${base} (nomor seri belum disediakan Admin)`;
             return `${base} (sisa ${d.physical.remaining} dari ${d.physical.quota} lembar)`;
         }
-        if (d.electric.already_requested) return `${base} (sudah Anda ajukan)`;
+        if (d.electric.has_active) return `${base} (request Anda belum selesai)`;
         if (!electricLeft(d)) return `${base} (budget habis)`;
         return `${base} (sisa ${formatRupiah(d.electric.remaining)})`;
     };
@@ -170,14 +221,14 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
                                             <p className="text-gray-700">
                                                 <FaTicketAlt className="inline text-xs text-gray-400 mr-1" aria-hidden />
                                                 Fisik: sisa {d.physical.remaining}/{d.physical.quota} lembar
-                                                {d.physical.already_requested && <span className="text-secondary font-semibold"> · sudah diajukan</span>}
+                                                {d.physical.has_active && <span className="text-secondary font-semibold"> · request aktif</span>}
                                             </p>
                                         )}
                                         {d.electric.budget > 0 && (
                                             <p className="text-gray-700">
                                                 <FaBolt className="inline text-xs text-gray-400 mr-1" aria-hidden />
                                                 Elektrik: sisa {formatRupiah(d.electric.remaining)}
-                                                {d.electric.already_requested && <span className="text-secondary font-semibold"> · sudah diajukan</span>}
+                                                {d.electric.has_active && <span className="text-secondary font-semibold"> · request aktif</span>}
                                             </p>
                                         )}
                                     </div>
@@ -187,7 +238,8 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
                             <p className="text-sm text-gray-600">Belum ada departemen yang mendapat jatah voucher di periode ini.</p>
                         )}
                         <p className="text-xs text-gray-500 mt-3">
-                            Tiap user bisa mengajukan 1 voucher per jenis (Fisik / Elektrik) per departemen dalam satu periode.
+                            Request berikutnya untuk jenis dan departemen yang sama bisa diajukan setelah request sebelumnya Done atau
+                            dibatalkan.
                         </p>
                     </>
                 ) : (
@@ -215,11 +267,12 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
                                         </div>
                                         <p className="text-sm text-gray-700">
                                             {formatDateOnly(r.usage_date)} · {r.location_from} → {r.location_to}
-                                            {r.type === 'electric' && r.denomination !== null && <> · {formatRupiah(r.denomination)}</>}
+                                            {r.type === 'physical' && <> · {r.quantity} lembar</>}
+                                            {r.type === 'electric' && r.amount !== null && <> · {formatRupiah(r.amount)}</>}
                                         </p>
-                                        {r.serial_number && (
-                                            <p className="text-xs text-gray-600 mt-1">
-                                                Nomor seri: <span className="font-semibold text-gray-800">{r.serial_number}</span>
+                                        {voucherNumbers(r) && (
+                                            <p className="text-xs text-gray-600 mt-1 break-words">
+                                                {voucherNumberLabel(r.type)}: <span className="font-semibold text-gray-800">{voucherNumbers(r)}</span>
                                             </p>
                                         )}
                                         {r.status === 'pending' && <p className="text-xs text-gray-500 mt-1">Menunggu validasi Admin / Sub Admin departemen.</p>}
@@ -308,7 +361,7 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
                                                 <Icon className="text-gray-500 text-sm" aria-hidden /> {VOUCHER_TYPE_LABELS[type]}
                                             </span>
                                             <span className="block text-xs text-gray-500">
-                                                {type === 'physical' ? 'Voucher kertas' : 'Pilih pecahan nominal'}
+                                                {type === 'physical' ? 'Voucher kertas, bisa beberapa lembar' : 'Isi nominal sendiri'}
                                             </span>
                                             {!available && <span className="block text-xs text-gray-500">Tidak tersedia saat ini</span>}
                                         </span>
@@ -342,76 +395,101 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
                         {form.errors.department_id && <p className="text-red-500 text-sm mt-1">{form.errors.department_id}</p>}
                     </div>
 
-                    {/* 3. Nomor seri (Fisik) */}
+                    {/* 3. Jumlah lembar & nomor seri (Fisik) */}
                     {selectedType === 'physical' && (
                         <div>
-                            <label htmlFor="serial_number" className="block font-semibold text-gray-700 mb-1">
-                                Nomor seri voucher <span className="text-danger">*</span>
-                            </label>
-                            <select
-                                id="serial_number"
-                                value={form.data.serial_number}
-                                onChange={(e) => form.setData('serial_number', e.target.value)}
-                                disabled={!selectedDept}
-                                className={`${inputClass(!!form.errors.serial_number)} disabled:bg-gray-50 disabled:text-gray-400`}
-                                required
-                            >
-                                <option value="">{selectedDept ? '-- Pilih Nomor Seri --' : 'Pilih departemen dulu'}</option>
-                                {selectedDept?.physical.serials.map((number) => (
-                                    <option key={number} value={number}>
-                                        {number}
-                                    </option>
-                                ))}
-                            </select>
-                            {form.errors.serial_number && <p className="text-red-500 text-sm mt-1">{form.errors.serial_number}</p>}
+                            {!selectedDept ? (
+                                <>
+                                    <p className="block font-semibold text-gray-700 mb-1">Nomor seri voucher</p>
+                                    <p className="text-sm text-gray-500">Pilih departemen dulu.</p>
+                                </>
+                            ) : (
+                                <>
+                                    <label htmlFor="quantity" className="block font-semibold text-gray-700 mb-1">
+                                        Jumlah lembar <span className="text-danger">*</span>
+                                    </label>
+                                    <input
+                                        id="quantity"
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={1}
+                                        max={maxSheets}
+                                        step={1}
+                                        value={quantity}
+                                        onChange={(e) => changeQuantity(e.target.value)}
+                                        className={`${inputClass(quantityInvalid)} max-w-[8rem] tabular-nums`}
+                                        required
+                                    />
+                                    <p className={`text-xs mt-1 ${quantityInvalid ? 'text-red-500' : 'text-gray-500'}`}>
+                                        {quantityInvalid ? `Isi angka 1 sampai ${maxSheets}.` : `Maksimal ${maxSheets} lembar untuk ${selectedDept.code}.`}
+                                    </p>
+
+                                    <fieldset className="mt-3">
+                                        <legend className="block font-semibold text-gray-700 mb-1">
+                                            Nomor seri tiap lembar <span className="text-danger">*</span>
+                                        </legend>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+                                            {form.data.serial_numbers.map((value, i) => (
+                                                <label key={i} className="flex items-center gap-2 text-sm">
+                                                    <span className="w-14 shrink-0 text-xs text-gray-500 tabular-nums">Lembar {i + 1}</span>
+                                                    <select
+                                                        value={value}
+                                                        onChange={(e) => setSerialAt(i, e.target.value)}
+                                                        className={`${inputClass(!!serialError && value === '')} py-1.5`}
+                                                        aria-label={`Nomor seri lembar ${i + 1}`}
+                                                        required
+                                                    >
+                                                        {value === '' && <option value="">-- Pilih Nomor Seri --</option>}
+                                                        {availableSerials
+                                                            .filter((n) => n === value || !form.data.serial_numbers.includes(n))
+                                                            .map((n) => (
+                                                                <option key={n} value={n}>
+                                                                    {n}
+                                                                </option>
+                                                            ))}
+                                                    </select>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </fieldset>
+                                </>
+                            )}
+                            {serialError && <p className="text-red-500 text-sm mt-1">{serialError}</p>}
                         </div>
                     )}
 
-                    {/* 3. Pecahan (Elektrik) */}
+                    {/* 3. Nominal (Elektrik) */}
                     {selectedType === 'electric' && (
-                        <fieldset>
-                            <legend className="block font-semibold text-gray-700 mb-1">
-                                Pecahan <span className="text-danger">*</span>
-                            </legend>
+                        <div>
+                            <label htmlFor="amount" className="block font-semibold text-gray-700 mb-1">
+                                Nominal (Rp) <span className="text-danger">*</span>
+                            </label>
                             {!selectedDept ? (
                                 <p className="text-sm text-gray-500">Pilih departemen dulu.</p>
                             ) : (
                                 <>
-                                    <div className="flex flex-wrap gap-2">
-                                        {denominations.map((amount) => {
-                                            const fits = amount <= selectedDept.electric.remaining;
-                                            const selected = form.data.denomination === String(amount);
-
-                                            return (
-                                                <label
-                                                    key={amount}
-                                                    className={`px-3 py-1.5 rounded-lg border-2 text-sm font-semibold cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${
-                                                        selected ? 'border-primary bg-blue-50 text-primary' : 'border-gray-200 text-gray-800 hover:border-gray-300'
-                                                    } ${fits ? '' : 'opacity-40 cursor-not-allowed'}`}
-                                                    title={fits ? undefined : 'Sisa budget departemen tidak cukup untuk pecahan ini'}
-                                                >
-                                                    <input
-                                                        type="radio"
-                                                        name="denomination"
-                                                        value={amount}
-                                                        checked={selected}
-                                                        disabled={!fits}
-                                                        onChange={() => form.setData('denomination', String(amount))}
-                                                        className="sr-only"
-                                                    />
-                                                    {formatRupiah(amount)}
-                                                </label>
-                                            );
-                                        })}
-                                    </div>
+                                    <input
+                                        id="amount"
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={1}
+                                        max={selectedDept.electric.remaining}
+                                        step={1}
+                                        value={form.data.amount}
+                                        onChange={(e) => form.setData('amount', e.target.value)}
+                                        className={`${inputClass(!!form.errors.amount)} tabular-nums`}
+                                        placeholder="Contoh: 150000"
+                                        required
+                                    />
+                                    {amountNumber > 0 && <p className="text-xs text-gray-700 mt-1 tabular-nums">{formatRupiah(amountNumber)}</p>}
                                     <p className="text-xs text-gray-500 mt-1">
-                                        Sisa budget {selectedDept.code}: {formatRupiah(selectedDept.electric.remaining)}. Nomor seri dibuat otomatis, dan nominal di
-                                        form penyelesaian sama dengan pecahan.
+                                        Sisa budget {selectedDept.code}: {formatRupiah(selectedDept.electric.remaining)}. Nomor Request dibuat otomatis, dan
+                                        nominal di form penyelesaian sama dengan nominal ini.
                                     </p>
                                 </>
                             )}
-                            {form.errors.denomination && <p className="text-red-500 text-sm mt-1">{form.errors.denomination}</p>}
-                        </fieldset>
+                            {form.errors.amount && <p className="text-red-500 text-sm mt-1">{form.errors.amount}</p>}
+                        </div>
                     )}
 
                     {/* 4. Tanggal & lokasi */}
@@ -469,7 +547,13 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], de
                         </button>
                         <button
                             type="submit"
-                            disabled={form.processing || !selectedType || (selectedType === 'electric' && !form.data.denomination)}
+                            disabled={
+                                form.processing ||
+                                !selectedType ||
+                                (selectedType === 'electric' && !(amountNumber > 0)) ||
+                                (selectedType === 'physical' &&
+                                    (form.data.serial_numbers.length === 0 || form.data.serial_numbers.includes('') || quantityInvalid))
+                            }
                             className="px-4 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-primary-dark disabled:opacity-60"
                         >
                             Ajukan

@@ -24,7 +24,7 @@ class VoucherReportCards
 
         'request_count' => ['Jumlah Request', 'Jumlah', 'count', 'Pending + On Progress + Done'],
         'physical_used' => ['Fisik Terpakai', 'Jumlah', 'count', 'Lembar fisik yang sudah dipesan'],
-        'electric_used' => ['Elektrik Terpakai', 'Jumlah', 'rupiah', 'Jumlah pecahan elektrik yang sudah dipesan'],
+        'electric_used' => ['Elektrik Terpakai', 'Jumlah', 'rupiah', 'Jumlah nominal elektrik yang sudah diajukan'],
         'pending' => ['Pending', 'Jumlah', 'count', 'Menunggu validasi'],
         'on_progress' => ['On Progress', 'Jumlah', 'count', 'Sudah divalidasi, belum diselesaikan'],
         'done' => ['Done', 'Jumlah', 'count', 'Form penyelesaian sudah diisi'],

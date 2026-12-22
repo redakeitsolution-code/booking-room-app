@@ -55,7 +55,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     badge: voucherPendingCount,
                 },
                 { icon: 'calendar-check', text: 'Periode & Kuota', page: 'voucher-periods', href: '/admin/voucher-periods' },
-                { icon: 'bolt', text: 'Pecahan Elektrik', page: 'voucher-denominations', href: '/admin/voucher-denominations' },
             ],
         },
         {

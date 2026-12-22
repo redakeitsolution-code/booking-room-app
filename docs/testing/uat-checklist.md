@@ -205,19 +205,18 @@ Panduan lengkap: [../guides/voucher.md](../guides/voucher.md). Akun Sub Admin co
 #### Admin
 - [ ] Kelola Departemen: tambah, edit, nonaktifkan; departemen nonaktif hilang dari form booking & request voucher
 - [ ] Kelola User: buat Sub Admin dengan 1+ departemen; tanpa departemen → error
-- [ ] Pecahan Elektrik: tambah, edit, nonaktifkan, hapus; nilai dobel → error
-- [ ] Periode & Kuota: buat periode (hanya tanggal mulai) + nomor seri Fisik & budget Elektrik per departemen; kuota Fisik terhitung dari banyaknya nomor; tanggal mulai sama dengan periode lain → error
+- [ ] Periode & Kuota: buat periode (hanya tanggal mulai) + nomor seri Fisik & budget Elektrik per departemen; kuota Fisik terhitung dari banyaknya nomor (boleh lebih dari 1000 nomor per departemen); tanggal mulai sama dengan periode lain → error
 - [ ] Periode lama otomatis berakhir sehari sebelum periode baru dimulai
 - [ ] Nomor seri dobel → error; nomor yang sudah dipakai request tidak bisa dihapus atau dipindah; budget Elektrik tidak bisa kurang dari yang terpakai
 - [ ] Periode yang sudah punya request tidak bisa dihapus
 
 #### User
 - [ ] Voucher Saya: periode aktif, sisa Fisik & sisa budget Elektrik tampil
-- [ ] Request Fisik (pilih jenis → departemen → nomor seri dari dropdown, satu tanggal) → Pending, sisa Fisik berkurang 1
-- [ ] Request Elektrik (pilih pecahan) → Pending, budget berkurang sebesar pecahan, nomor seri dibuat otomatis; pecahan yang melebihi sisa budget tidak bisa dipilih
-- [ ] Request kedua dengan jenis yang sama ke departemen yang sama di periode yang sama → ditolak; jenis lain tetap boleh
+- [ ] Request Fisik (pilih jenis → departemen → jumlah lembar → nomor seri tiap lembar dari dropdown, satu tanggal) → Pending, sisa Fisik berkurang sebanyak lembarnya; nomor yang sudah dipilih di lembar lain tidak ditawarkan lagi; jumlah melebihi sisa kuota → tidak bisa diajukan
+- [ ] Request Elektrik (isi nominal sendiri) → Pending, budget berkurang sebesar nominal, Nomor Request dibuat otomatis; nominal melebihi sisa budget → error
+- [ ] Request jenis yang sama ke departemen yang sama selagi request sebelumnya Pending / On Progress → ditolak; setelah Done → boleh lagi; jenis lain tetap boleh
 - [ ] Batalkan request Pending → status Cancel, kuota / budget kembali, boleh request ulang
-- [ ] Nomor seri tampil sejak diajukan; setelah divalidasi isi form penyelesaian (nominal, nomor lambung, driver, foto) → Done; Elektrik nominal otomatis = pecahan
+- [ ] Nomor seri (dipisah koma) / Nomor Request tampil sejak diajukan; setelah divalidasi isi form penyelesaian (nominal, nomor lambung, driver, foto) → Done; Elektrik nominal otomatis = yang diajukan
 - [ ] User biasa tidak bisa membuka `/admin/voucher-requests`
 
 #### Sub Admin

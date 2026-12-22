@@ -352,7 +352,7 @@ export default function VoucherPeriods({ periods = [], departments = [] }: Perio
                                                             </p>
                                                         )}
                                                         <p className="text-xs text-gray-500 mt-1">
-                                                            Terpotong sebesar pecahan yang dipilih user. Nomor seri dibuat otomatis saat request diajukan.
+                                                            Terpotong sebesar nominal yang diisi user. Nomor Request dibuat otomatis saat request diajukan.
                                                         </p>
                                                     </div>
                                                 </div>

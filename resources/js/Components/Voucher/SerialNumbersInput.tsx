@@ -56,7 +56,7 @@ export default function SerialNumbersInput({
     const addSequence = () => {
         const numbers = serialSequence(start, Number(count));
         if (numbers.length === 0) {
-            setHint(`Nomor awal harus diakhiri angka (contoh ${example}) dan jumlahnya 1 sampai 1000.`);
+            setHint(`Nomor awal harus diakhiri angka (contoh ${example}) dan jumlahnya minimal 1.`);
             return;
         }
         setHint('');
@@ -130,7 +130,6 @@ export default function SerialNumbersInput({
                             id={`${id}-count`}
                             type="number"
                             min={1}
-                            max={1000}
                             value={count}
                             onChange={(e) => setCount(e.target.value)}
                             onKeyDown={onEnter(addSequence)}

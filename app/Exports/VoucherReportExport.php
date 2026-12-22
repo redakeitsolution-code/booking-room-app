@@ -138,16 +138,20 @@ class VoucherReportExport
 
         $headers = [
             'No', 'ID', 'Periode', 'Jenis', 'Kode Departemen', 'Departemen', 'Nama Pemohon', 'Personal Number',
-            'Tanggal Pengajuan', 'Tanggal Voucher', 'Location From', 'Location To', 'Pecahan', 'Nomor Seri', 'Status',
-            'Divalidasi Oleh', 'Tanggal Validasi', 'Nominal', 'Nomor Lambung', 'Nama Driver',
+            'Tanggal Pengajuan', 'Tanggal Voucher', 'Location From', 'Location To', 'Jumlah Lembar', 'Nominal Elektrik',
+            'Nomor Seri / Nomor Request', 'Status', 'Divalidasi Oleh', 'Tanggal Validasi', 'Nominal', 'Nomor Lambung', 'Nama Driver',
             'Diselesaikan Oleh', 'Tanggal Selesai', 'Link Foto', 'Dibatalkan Oleh', 'Tanggal Cancel', 'Alasan Cancel',
         ];
         $sheet->fromArray($headers, null, 'A1');
 
+        $column = fn (string $header) => Coordinate::stringFromColumnIndex(array_search($header, $headers, true) + 1);
         $formats = [
-            'I' => self::FORMAT_DATETIME, 'J' => self::FORMAT_DATE, 'M' => self::FORMAT_RUPIAH,
-            'Q' => self::FORMAT_DATETIME, 'R' => self::FORMAT_RUPIAH, 'V' => self::FORMAT_DATETIME, 'Y' => self::FORMAT_DATETIME,
+            $column('Tanggal Pengajuan') => self::FORMAT_DATETIME, $column('Tanggal Voucher') => self::FORMAT_DATE,
+            $column('Jumlah Lembar') => self::FORMAT_COUNT, $column('Nominal Elektrik') => self::FORMAT_RUPIAH,
+            $column('Tanggal Validasi') => self::FORMAT_DATETIME, $column('Nominal') => self::FORMAT_RUPIAH,
+            $column('Tanggal Selesai') => self::FORMAT_DATETIME, $column('Tanggal Cancel') => self::FORMAT_DATETIME,
         ];
+        $photoColumn = $column('Link Foto');
 
         $row = 1;
         $number = 0;
@@ -156,7 +160,7 @@ class VoucherReportExport
             ->with($this->relations)
             ->orderBy('usage_date')
             ->orderBy('id')
-            ->chunk(500, function ($requests) use ($sheet, &$row, &$number) {
+            ->chunk(500, function ($requests) use ($sheet, $photoColumn, &$row, &$number) {
                 /** @var VoucherRequest $r */
                 foreach ($requests as $r) {
                     $row++;
@@ -176,8 +180,9 @@ class VoucherReportExport
                         $this->excelDate($r->usage_date),
                         $r->location_from,
                         $r->location_to,
-                        $r->denomination,
-                        $r->serial_number ?? '',
+                        $r->isPhysical() ? $r->quantity : null,
+                        $r->amount,
+                        implode(', ', $r->voucherNumbers()),
                         VoucherRequest::STATUS_LABELS[$r->status] ?? $r->status,
                         $r->validator?->name ?? '',
                         $this->excelDate($r->validated_at),
@@ -193,8 +198,8 @@ class VoucherReportExport
                     ]);
 
                     if ($photoUrl) {
-                        $sheet->getCell("W{$row}")->getHyperlink()->setUrl($photoUrl);
-                        $sheet->getStyle("W{$row}")->getFont()->setUnderline(true)->getColor()->setARGB('FF1D4ED8');
+                        $sheet->getCell("{$photoColumn}{$row}")->getHyperlink()->setUrl($photoUrl);
+                        $sheet->getStyle("{$photoColumn}{$row}")->getFont()->setUnderline(true)->getColor()->setARGB('FF1D4ED8');
                     }
                 }
             });
@@ -210,7 +215,7 @@ class VoucherReportExport
         $sheet->freezePane('A2');
         $this->autoSize($sheet, count($headers));
         // Kolom link foto cukup lebar tapi tidak selebar URL penuh.
-        $sheet->getColumnDimension('W')->setAutoSize(false)->setWidth(45);
+        $sheet->getColumnDimension($photoColumn)->setAutoSize(false)->setWidth(45);
     }
 
     /**

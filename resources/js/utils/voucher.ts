@@ -1,4 +1,4 @@
-import { VoucherStatus, VoucherType } from '@/types';
+import { VoucherRequestRow, VoucherStatus, VoucherType } from '@/types';
 
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -64,7 +64,7 @@ export function parseSerials(text: string): string[] {
 /** "SED-008", 3 → SED-008, SED-009, SED-010. Kosong bila nomor awal tidak diakhiri angka. */
 export function serialSequence(start: string, count: number): string[] {
     const match = start.trim().toUpperCase().match(/^(.*?)(\d+)$/);
-    if (!match || !Number.isInteger(count) || count < 1 || count > 1000) {
+    if (!match || !Number.isInteger(count) || count < 1) {
         return [];
     }
     const [, prefix, digits] = match;
@@ -87,6 +87,13 @@ export const serialRow = (value = '', used = false): SerialRow => ({ key: ++last
 
 /** Nomor yang terisi di tabel, siap dikirim. */
 export const serialValues = (rows: SerialRow[]): string[] => rows.map((r) => normalizeSerial(r.value)).filter(Boolean);
+
+/** Label nomor voucher: Fisik memakai nomor seri lembar, Elektrik memakai Nomor Request. */
+export const voucherNumberLabel = (type: VoucherType) => (type === 'electric' ? 'Nomor Request' : 'Nomor seri');
+
+/** Nomor voucher untuk ditampilkan, dipisah koma. Kosong bila belum ada. */
+export const voucherNumbers = (r: Pick<VoucherRequestRow, 'type' | 'serial_numbers' | 'request_number'>) =>
+    (r.type === 'electric' ? (r.request_number ? [r.request_number] : []) : r.serial_numbers).join(', ');
 
 export const VOUCHER_TYPES: VoucherType[] = ['physical', 'electric'];
 
