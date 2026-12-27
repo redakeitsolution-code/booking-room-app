@@ -150,3 +150,7 @@ Keputusan teknis (tidak ditanyakan ke klien):
 - **Export Excel** (sheet Rincian): kolom *Pecahan* diganti *Jumlah Lembar* dan *Nominal Elektrik*, kolom nomor menjadi *Nomor Seri / Nomor Request*.
 
 File: `VoucherRequestSerial` (model baru), `VoucherRequest`, `VoucherQuota`, `VoucherSerial`, `VoucherRequestService`, `VoucherStockService`, `VoucherReportService`, `VoucherReportExport`, `SubmitVoucherRequest`, `VoucherPeriodRequest`, controller voucher User & Admin, `User/Vouchers/Index.tsx`, `Admin/Vouchers/Requests.tsx`, `Report.tsx`, `VoucherRequestDetails.tsx`, `CompleteVoucherModal.tsx`, `SerialNumbersInput.tsx`. Dihapus: `VoucherDenomination`, `VoucherDenominationController`, `VoucherDenominationRequest`, `Admin/Vouchers/Denominations.tsx`.
+
+## Perubahan 27 Desember 2026: nomor seri Fisik tidak dipilih user
+
+Menggantikan dropdown nomor seri di atas: user cukup mengisi **Jumlah lembar**, lalu nomor seri langsung **ditampilkan** (nomor tersedia yang pertama, urut pendaftaran Admin) dan tidak bisa diganti. Bila nomornya keburu dipakai user lain, request ditolak dengan pesan di field dan form menampilkan nomor berikutnya untuk diajukan lagi.

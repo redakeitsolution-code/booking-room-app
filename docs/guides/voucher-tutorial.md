@@ -13,7 +13,7 @@ Voucher (misalnya voucher taksi) dibagikan ke departemen per **periode**. Ada du
 - **Fisik**: voucher kertas, jatahnya berupa jumlah lembar. Satu request boleh beberapa lembar.
 - **Elektrik**: jatahnya berupa budget Rupiah. User mengisi nominal sendiri, yang memotong budget itu.
 
-Nomor seri Fisik disediakan Admin per lembar saat membuat periode, lalu dipilih user untuk tiap lembar saat request. Voucher Elektrik mendapat **Nomor Request** yang dibuat otomatis saat request diajukan.
+Nomor seri Fisik disediakan Admin per lembar saat membuat periode, lalu ditentukan otomatis (urut nomor yang tersedia) saat user request. Voucher Elektrik mendapat **Nomor Request** yang dibuat otomatis saat request diajukan.
 
 User memilih jenis lalu departemen, Admin atau Sub Admin departemen itu memvalidasi, lalu setelah perjalanan user mengisi form penyelesaian.
 
@@ -25,7 +25,7 @@ Pending  →  On Progress  →  Done
    └──── Cancel ─┘
 ```
 
-- **Pending**: baru diajukan, menunggu validasi. Jatah departemen langsung terpotong (Fisik sebanyak lembar yang dipilih, Elektrik sebesar nominal yang diisi).
+- **Pending**: baru diajukan, menunggu validasi. Jatah departemen langsung terpotong (Fisik sebanyak lembar yang diminta, Elektrik sebesar nominal yang diisi).
 - **On Progress**: sudah divalidasi, menunggu form penyelesaian.
 - **Done**: form penyelesaian (nominal, nomor lambung, driver, foto) sudah diisi. Untuk Elektrik, nominal otomatis sama dengan yang diajukan.
 - **Cancel**: dibatalkan. Jatahnya kembali ke departemen.
@@ -122,7 +122,7 @@ Login sebagai **User**.
 4. Isi form:
    - **Jenis voucher**: pilih **Fisik**.
    - **Departemen**: pilih SED.
-   - **Jumlah lembar**: isi `2`. Muncul dua dropdown **nomor seri**, otomatis terisi `SED-001` dan `SED-002`. Nomor bisa diganti dengan nomor SED lain yang belum dipakai; nomor yang sudah dipilih di lembar lain tidak ditawarkan lagi.
+   - **Jumlah lembar**: isi `2`. **Nomor seri** `SED-001` dan `SED-002` langsung tampil. Nomor ditentukan otomatis dan tidak bisa dipilih atau diganti.
    - **Tanggal**: hari ini atau setelahnya.
    - **Location From**: contoh `Kantor Pusat`.
    - **Location To**: contoh `Bandara Soekarno-Hatta`.
@@ -151,7 +151,7 @@ Login sebagai **Sub Admin** (departemen SED).
 1. Di menu kiri, bagian **Voucher**, ada menu **Kelola Request Voucher** dengan angka oranye, yaitu jumlah request Pending.
 2. Buka menu itu. Di bawah judul tertulis *"Departemen yang Anda pegang: SED"*.
 3. Pilih tab **Pending**, lalu temukan request **Fisik** dari Alur 4. Klik **Detail** untuk melihat rinciannya.
-4. Klik **Validasi**. Tampil nomor seri yang dipilih user, yaitu `SED-001, SED-002`. Serahkan 2 lembar dengan nomor itu, lalu klik **Ya, Validasi**.
+4. Klik **Validasi**. Tampil nomor seri request itu, yaitu `SED-001, SED-002`. Serahkan 2 lembar dengan nomor itu, lalu klik **Ya, Validasi**.
 5. Validasi juga request **Elektrik** dari Alur 4b. Yang tampil di sini adalah **Nomor Request**-nya.
 
 **Berhasil jika:**
@@ -244,7 +244,7 @@ Coba hal-hal berikut. Hasil yang diharapkan ditulis setelah tanda panah.
 - Kuota Fisik atau budget Elektrik departemen habis → departemen tidak bisa dipilih untuk jenis itu. Jika semua jenis di semua departemen habis atau masih punya request aktif, tombol **Request Voucher** nonaktif.
 - Fisik: **Jumlah lembar** melebihi sisa kuota → *"Isi angka 1 sampai …"* dan tombol **Ajukan** nonaktif.
 - Elektrik: **Nominal** melebihi sisa budget → *"Nominal Rp … melebihi sisa budget Elektrik …"*.
-- Fisik: dua user membuka form bersamaan dan memilih nomor yang sama → user kedua mendapat *"Nomor seri … sudah tidak tersedia di …. Silakan pilih nomor lain."*, isian lainnya tetap ada.
+- Fisik: dua user membuka form bersamaan sehingga mendapat nomor yang sama → user yang mengajukan belakangan mendapat *"Nomor seri … sudah tidak tersedia di …. Nomor seri sudah diperbarui, silakan ajukan lagi."*. Form menampilkan nomor berikutnya, isian lainnya tetap ada.
 - **Tanggal** diisi kemarin → *"Tanggal tidak boleh sebelum hari ini."*
 - Admin mengisi nomor seri yang sama dua kali, juga di departemen berbeda → *"Nomor seri … diisi lebih dari sekali."*
 - Foto lebih dari 2 MB → *"Ukuran foto maksimal 2 MB."*

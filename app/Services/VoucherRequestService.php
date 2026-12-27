@@ -23,9 +23,9 @@ use Throwable;
  * Perubahan status lain mengunci baris request itu sendiri.
  *
  * Nomor voucher ditentukan saat submit:
- * - Fisik: user memilih satu atau beberapa lembar dari stok nomor seri departemen
- *   yang disediakan Admin di Periode & Kuota. Request yang di-Cancel mengembalikan
- *   nomornya ke stok.
+ * - Fisik: user mengisi jumlah lembar; form mengambil nomor tersedia berikutnya dari
+ *   stok departemen yang disediakan Admin di Periode & Kuota dan menampilkannya.
+ *   Request yang di-Cancel mengembalikan nomornya ke stok.
  * - Elektrik: user mengisi nominal sendiri, yang dipotong dari budget departemen;
  *   Nomor Request-nya digenerate sistem.
  *
@@ -113,7 +113,7 @@ class VoucherRequestService
     }
 
     /**
-     * Nomor seri pilihan user, setelah dicek masih tersedia di departemen ini dan
+     * Nomor seri yang tampil di form user, setelah dicek masih tersedia di departemen ini dan
      * tidak melebihi sisa kuota. Error dipasang di field supaya form tetap terbuka.
      *
      * @param  list<string>  $wanted
@@ -141,7 +141,7 @@ class VoucherRequestService
 
         if ($taken->isNotEmpty()) {
             throw ValidationException::withMessages([
-                'serial_numbers' => "Nomor seri {$taken->join(', ')} sudah tidak tersedia di {$code}. Silakan pilih nomor lain.",
+                'serial_numbers' => "Nomor seri {$taken->join(', ')} sudah tidak tersedia di {$code}. Nomor seri sudah diperbarui, silakan ajukan lagi.",
             ]);
         }
 

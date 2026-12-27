@@ -77,7 +77,7 @@ class VoucherRequestSubmitTest extends TestCase
 
         $submit(['SED-001', 'SED-003', 'SED-004'])->assertSessionHasErrors(['serial_numbers' => 'Sisa kuota Fisik SED tinggal 2 lembar. Kurangi jumlah lembarnya.']);
         // Satu nomor sudah dipegang request lain: seluruh request ditolak
-        $submit(['SED-001', 'SED-002'])->assertSessionHasErrors(['serial_numbers' => 'Nomor seri SED-002 sudah tidak tersedia di SED. Silakan pilih nomor lain.']);
+        $submit(['SED-001', 'SED-002'])->assertSessionHasErrors(['serial_numbers' => 'Nomor seri SED-002 sudah tidak tersedia di SED. Nomor seri sudah diperbarui, silakan ajukan lagi.']);
         $submit(['SED-001', 'sed-001'])->assertSessionHasErrors('serial_numbers.1');
         $submit([])->assertSessionHasErrors('serial_numbers');
         $submit(['SED-001', ''])->assertSessionHasErrors('serial_numbers.1');

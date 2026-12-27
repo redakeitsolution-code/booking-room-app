@@ -5,7 +5,7 @@ Modul untuk membagikan voucher (misalnya voucher taksi) ke departemen, menerima 
 - **Fisik**: voucher kertas. Jatahnya berupa jumlah lembar, sesuai banyaknya nomor seri yang disediakan Admin. Satu request boleh berisi beberapa lembar.
 - **Elektrik**: jatahnya berupa **budget** (Rupiah) per departemen. User mengisi **nominal sendiri**, selama masih cukup dengan sisa budget.
 
-Nomor seri **Fisik** disediakan Admin per lembar di *Periode & Kuota*, lalu dipilih user untuk tiap lembar saat mengajukan request. Voucher **Elektrik** mendapat **Nomor Request** yang dibuat otomatis saat request diajukan, contoh `EV-202612-000042`.
+Nomor seri **Fisik** disediakan Admin per lembar di *Periode & Kuota*, lalu ditentukan otomatis (urut nomor yang tersedia) saat user mengajukan request. Voucher **Elektrik** mendapat **Nomor Request** yang dibuat otomatis saat request diajukan, contoh `EV-202612-000042`.
 
 Rencana teknis dan keputusan desain ada di [../plans/voucher-feature-plan.md](../plans/voucher-feature-plan.md) dan [../plans/voucher-feedback-elektrik-plan.md](../plans/voucher-feedback-elektrik-plan.md).
 
@@ -13,10 +13,10 @@ Rencana teknis dan keputusan desain ada di [../plans/voucher-feature-plan.md](..
 
 ```
 Admin      : buat Periode → isi nomor seri Fisik & budget Elektrik tiap departemen
-User       : pilih Jenis → Departemen → (Fisik: Jumlah lembar + nomor seri tiap lembar / Elektrik: Nominal)
+User       : pilih Jenis → Departemen → (Fisik: Jumlah lembar, nomor seri otomatis / Elektrik: Nominal)
              → Tanggal & lokasi ............................................ Pending
 Admin / Sub Admin (departemen terkait): Validasi ..................... On Progress
-             (Fisik: serahkan lembar dengan nomor yang dipilih user)
+             (Fisik: serahkan lembar dengan nomor yang tertulis di request)
 User (atau Admin / Sub Admin bila user sibuk): Form penyelesaian ...... Done
              (Fisik: nominal total semua lembar; Elektrik: nominal otomatis = yang diajukan)
 Cancel     : User saat Pending; Admin / Sub Admin saat Pending atau On Progress (wajib alasan)
@@ -24,7 +24,7 @@ Cancel     : User saat Pending; Admin / Sub Admin saat Pending atau On Progress 
 
 Aturan penting:
 
-- Jatah langsung **dipesan saat request diajukan**: Fisik sebanyak lembar yang dipilih (dengan nomor serinya), Elektrik sebesar nominal yang diisi. Request yang di-Cancel mengembalikan semua nomor Fisik atau budgetnya.
+- Jatah langsung **dipesan saat request diajukan**: Fisik sebanyak lembar yang diminta (dengan nomor serinya), Elektrik sebesar nominal yang diisi. Request yang di-Cancel mengembalikan semua nomor Fisik atau budgetnya.
 - Selama user masih punya request **Pending / On Progress** untuk satu jenis di satu departemen, user belum bisa mengajukan jenis itu lagi ke departemen itu. Setelah request tersebut **Done** (atau di-Cancel), user boleh mengajukan lagi. Fisik dan Elektrik dihitung terpisah.
 - Periode hanya punya **tanggal mulai**. Periode berlaku sampai sehari sebelum periode berikutnya dimulai; periode terbaru berjalan terus sampai Admin membuat periode baru.
 - Request hanya bisa diajukan selama ada **periode aktif**. Sisa jatah hangus saat periode berganti.
@@ -73,7 +73,7 @@ Mengubah role Sub Admin menjadi User otomatis melepas semua departemennya.
 
 Lewat **Edit Nomor Seri & Budget**, nomor bisa ditambah, dihapus, atau dipindah ke departemen lain dan budget bisa diubah kapan saja, dengan batasan:
 
-- Nomor yang sudah dipilih request (termasuk yang masih Pending) tidak bisa dihapus atau dipindah.
+- Nomor yang sudah dipakai request (termasuk yang masih Pending) tidak bisa dihapus atau dipindah.
 - Budget Elektrik tidak boleh kurang dari yang sudah terpakai.
 - Nomor yang tidak terpakai di periode lama boleh didaftarkan lagi di periode baru.
 
@@ -88,7 +88,7 @@ Periode yang sudah punya request tidak bisa dihapus.
 *Voucher → Request Voucher* (Admin) atau *Voucher → Kelola Request Voucher* (Sub Admin). Angka oranye di menu adalah jumlah request **Pending**.
 
 - **Validasi**: Pending → On Progress. Nomornya sudah ada sejak request diajukan; untuk Fisik, serahkan semua lembar dengan nomor yang tertulis (dipisah koma bila lebih dari satu). Hanya request Fisik lama yang belum punya nomor yang nomornya dipilih di sini.
-- **Cancel**: wajib isi alasan. Jatahnya kembali ke departemen, dan semua nomor seri Fisiknya bisa dipilih lagi.
+- **Cancel**: wajib isi alasan. Jatahnya kembali ke departemen, dan semua nomor seri Fisiknya bisa dipakai lagi.
 - **Isi Form Penyelesaian**: dipakai bila user sibuk. Tercatat siapa yang mengisinya ("diisi oleh …").
 
 Filter tersedia per status, periode (default: periode aktif), departemen, jenis, serta pencarian nama, Personal Number, **nomor seri**, atau **Nomor Request**.
@@ -122,7 +122,7 @@ Filter tersedia per status, periode (default: periode aktif), departemen, jenis,
 2. **Request Voucher**:
    1. Pilih **jenis**: Fisik atau Elektrik.
    2. Pilih **departemen**. Departemen yang jatahnya habis, atau yang masih punya request Anda (Pending / On Progress) untuk jenis itu, tidak bisa dipilih.
-   3. Fisik: isi **Jumlah lembar** (maksimal sisa kuota departemen). Muncul satu dropdown **nomor seri** per lembar, terisi otomatis dengan nomor tersedia berikutnya; nomornya bisa diganti, dan nomor yang sudah dipilih di lembar lain tidak ditawarkan lagi. Elektrik: isi **Nominal (Rp)**, maksimal sisa budget departemen.
+   3. Fisik: isi **Jumlah lembar** (maksimal sisa kuota departemen). **Nomor seri** langsung tampil sesuai urutan nomor yang tersedia dan tidak bisa dipilih atau diganti. Elektrik: isi **Nominal (Rp)**, maksimal sisa budget departemen.
    4. Isi **Tanggal** (satu tanggal), Location From, dan Location To.
 3. Tunggu validasi. Selama masih Pending, request bisa dibatalkan. Nomor seri (Fisik) atau Nomor Request (Elektrik) tampil di daftar sejak request diajukan.
 4. Setelah perjalanan (status On Progress), klik **Isi Form Penyelesaian**: nominal (Fisik saja, total semua lembar; Elektrik otomatis sama dengan nominal yang diajukan), nomor lambung, nama driver, dan 1 foto (JPG/PNG/WEBP, maks 2 MB). Status menjadi Done.

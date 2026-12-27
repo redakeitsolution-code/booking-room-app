@@ -212,7 +212,7 @@ Panduan lengkap: [../guides/voucher.md](../guides/voucher.md). Akun Sub Admin co
 
 #### User
 - [ ] Voucher Saya: periode aktif, sisa Fisik & sisa budget Elektrik tampil
-- [ ] Request Fisik (pilih jenis → departemen → jumlah lembar → nomor seri tiap lembar dari dropdown, satu tanggal) → Pending, sisa Fisik berkurang sebanyak lembarnya; nomor yang sudah dipilih di lembar lain tidak ditawarkan lagi; jumlah melebihi sisa kuota → tidak bisa diajukan
+- [ ] Request Fisik (pilih jenis → departemen → jumlah lembar, satu tanggal) → Pending, sisa Fisik berkurang sebanyak lembarnya; nomor seri langsung tampil sesuai jumlah lembar tanpa dropdown; jumlah melebihi sisa kuota → tidak bisa diajukan
 - [ ] Request Elektrik (isi nominal sendiri) → Pending, budget berkurang sebesar nominal, Nomor Request dibuat otomatis; nominal melebihi sisa budget → error
 - [ ] Request jenis yang sama ke departemen yang sama selagi request sebelumnya Pending / On Progress → ditolak; setelah Done → boleh lagi; jenis lain tetap boleh
 - [ ] Batalkan request Pending → status Cancel, kuota / budget kembali, boleh request ulang
@@ -222,7 +222,7 @@ Panduan lengkap: [../guides/voucher.md](../guides/voucher.md). Akun Sub Admin co
 #### Sub Admin
 - [ ] Menu Kelola Request Voucher tampil dengan badge jumlah Pending
 - [ ] Hanya melihat request departemen yang dipegang
-- [ ] Validasi menampilkan nomor seri dari request → On Progress; Cancel wajib alasan, nomor Fisiknya bisa dipilih lagi
+- [ ] Validasi menampilkan nomor seri dari request → On Progress; Cancel wajib alasan, nomor Fisiknya bisa dipakai lagi
 - [ ] Cari request berdasarkan nomor seri; filter jenis berfungsi
 - [ ] Isi form penyelesaian atas nama user → Done, tercatat "diisi oleh"
 - [ ] Tidak bisa membuka Periode & Kuota / Kelola User
