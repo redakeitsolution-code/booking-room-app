@@ -10,7 +10,7 @@ interface AdminLayoutProps {
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const { flash, panelMode } = usePage<any>().props;
+    const { flash, panelMode, voucherPendingCount } = usePage<any>().props;
     const [showSuccessToast, setShowSuccessToast] = useState(!!flash?.success);
     const [showErrorToast, setShowErrorToast] = useState(!!flash?.error);
 
@@ -45,12 +45,31 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             ],
         },
         {
+            label: 'Voucher',
+            items: [
+                {
+                    icon: 'ticket',
+                    text: 'Request Voucher',
+                    page: 'voucher-requests',
+                    href: '/admin/voucher-requests',
+                    badge: voucherPendingCount,
+                },
+                { icon: 'calendar-check', text: 'Periode & Kuota', page: 'voucher-periods', href: '/admin/voucher-periods' },
+            ],
+        },
+        {
             label: 'Administrasi',
-            items: [{ icon: 'users', text: 'Kelola User', page: 'users', href: '/admin/users' }],
+            items: [
+                { icon: 'users', text: 'Kelola User', page: 'users', href: '/admin/users' },
+                { icon: 'building', text: 'Kelola Departemen', page: 'departments', href: '/admin/departments' },
+            ],
         },
         {
             label: 'Laporan',
-            items: [{ icon: 'file-alt', text: 'Laporan Booking', page: 'report', href: '/admin/report' }],
+            items: [
+                { icon: 'file-alt', text: 'Laporan Booking', page: 'report', href: '/admin/report' },
+                { icon: 'chart-bar', text: 'Laporan Voucher', page: 'voucher-report', href: '/admin/voucher-report' },
+            ],
         },
     ];
 

@@ -7,9 +7,11 @@ interface ModalProps {
     title?: string;
     children: ReactNode;
     maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+    /** `top`: tepi atas jendela tetap di tempat walau tinggi isinya berubah (mis. ada accordion). */
+    position?: 'center' | 'top';
 }
 
-export default function Modal({ show, onClose, title, children, maxWidth = 'lg' }: ModalProps) {
+export default function Modal({ show, onClose, title, children, maxWidth = 'lg', position = 'center' }: ModalProps) {
     useEffect(() => {
         if (show) {
             document.body.style.overflow = 'hidden';
@@ -34,7 +36,9 @@ export default function Modal({ show, onClose, title, children, maxWidth = 'lg' 
 
     return (
         <div 
-            className={`fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-[200] transition-all duration-300 p-0 sm:p-4 ${
+            className={`fixed inset-0 bg-black/50 flex items-end justify-center z-[200] transition-all duration-300 p-0 sm:px-4 ${
+                position === 'top' ? 'sm:items-start sm:py-[5vh]' : 'sm:items-center sm:py-4'
+            } ${
                 show ? 'opacity-100 backdrop-blur-sm' : 'opacity-0'
             }`}
             onClick={onClose}

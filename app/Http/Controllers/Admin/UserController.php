@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Models\Department;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,6 +24,7 @@ class UserController extends Controller
         $role = $request->query('role', 'all');
 
         $users = User::select('id', 'name', 'email', 'personal_number', 'role', 'events_access', 'created_at')
+            ->with('managedDepartments:id,code')
             ->when($search !== '', function ($query) use ($search) {
                 $term = '%'.$search.'%';
                 $query->where(function ($inner) use ($term) {
@@ -33,10 +36,23 @@ class UserController extends Controller
             ->when($role !== 'all' && $role !== '', fn ($query) => $query->where('role', $role))
             ->orderBy('created_at', 'desc')
             ->paginate(15)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'personal_number' => $user->personal_number,
+                'role' => $user->role,
+                'events_access' => $user->events_access,
+                'created_at' => $user->created_at,
+                'managed_departments' => $user->managedDepartments
+                    ->map(fn (Department $d) => ['id' => $d->id, 'code' => $d->code])
+                    ->values(),
+            ]);
 
         return Inertia::render('Admin/ManageUsers', [
             'users' => $users,
+            'departments' => Department::orderBy('code')->get(['id', 'code', 'name', 'is_active']),
             'filters' => [
                 'search' => $search,
                 'role' => $role,
@@ -51,21 +67,15 @@ class UserController extends Controller
     {
         try {
             $data = [
+                ...$this->roleAttributes($request),
                 'name' => $request->name,
                 'password' => $request->password,
-                'role' => $request->role,
             ];
 
-            if ($request->role === 'user') {
-                $data['personal_number'] = $request->personal_number;
-                $data['email'] = $request->email ?: null;
-                $data['events_access'] = $request->events_access ?? 'participate';
-            } else {
-                $data['email'] = $request->email;
-                $data['events_access'] = 'manage';
-            }
-
-            User::create($data);
+            DB::transaction(function () use ($data, $request) {
+                $user = User::create($data);
+                $this->syncManagedDepartments($user, $request);
+            });
 
             return $this->redirectToUsersIndex($request)
                 ->with('success', 'User berhasil ditambahkan! Akun siap digunakan.');
@@ -84,24 +94,18 @@ class UserController extends Controller
     {
         try {
             $data = [
+                ...$this->roleAttributes($request),
                 'name' => $request->name,
-                'role' => $request->role,
             ];
-
-            if ($request->role === 'user') {
-                $data['personal_number'] = $request->personal_number;
-                $data['email'] = $request->email ?: null;
-                $data['events_access'] = $request->events_access ?? 'participate';
-            } else {
-                $data['email'] = $request->email;
-                $data['events_access'] = 'manage';
-            }
 
             if ($request->filled('password')) {
                 $data['password'] = $request->password;
             }
 
-            $user->update($data);
+            DB::transaction(function () use ($user, $data, $request) {
+                $user->update($data);
+                $this->syncManagedDepartments($user, $request);
+            });
 
             return $this->redirectToUsersIndex($request)
                 ->with('success', 'User berhasil diupdate!');
@@ -125,6 +129,12 @@ class UserController extends Controller
                     ->with('error', 'Tidak dapat menghapus akun Anda sendiri!');
             }
 
+            if ($user->voucherRequests()->exists()) {
+                return redirect()
+                    ->back()
+                    ->with('error', 'User ini punya riwayat voucher sehingga tidak dapat dihapus. Riwayat dan hitungan kuota voucher harus tetap tersimpan.');
+            }
+
             $user->delete();
 
             return $this->redirectToUsersIndex($request)
@@ -134,6 +144,41 @@ class UserController extends Controller
                 ->back()
                 ->with('error', 'Gagal menghapus user: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Atribut yang bergantung pada role. User & Sub Admin login dengan
+     * personal number dan akses Events-nya bisa dipilih; Admin login
+     * dengan email dan selalu mengelola Events.
+     *
+     * @return array<string, mixed>
+     */
+    protected function roleAttributes(Request $request): array
+    {
+        if ($request->role === 'admin') {
+            return [
+                'role' => 'admin',
+                'email' => $request->email,
+                'events_access' => 'manage',
+            ];
+        }
+
+        return [
+            'role' => $request->role,
+            'personal_number' => $request->personal_number,
+            'email' => $request->email ?: null,
+            'events_access' => $request->events_access ?? 'participate',
+        ];
+    }
+
+    /**
+     * Penugasan departemen hanya berlaku untuk Sub Admin; role lain dikosongkan.
+     */
+    protected function syncManagedDepartments(User $user, Request $request): void
+    {
+        $user->managedDepartments()->sync(
+            $request->role === 'sub_admin' ? array_map('intval', (array) $request->input('department_ids', [])) : []
+        );
     }
 
     protected function redirectToUsersIndex(Request $request): RedirectResponse

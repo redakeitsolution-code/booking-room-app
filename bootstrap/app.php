@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'events.access' => \App\Http\Middleware\EnsureEventsAccess::class,
             'events.manage' => \App\Http\Middleware\EnsureEventsManage::class,
+            'voucher.manage' => \App\Http\Middleware\EnsureVoucherManage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

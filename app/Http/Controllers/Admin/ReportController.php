@@ -42,7 +42,7 @@ class ReportController extends Controller
         $stats = [
             'total_bookings' => Booking::count(),
             'total_rooms' => Room::count(),
-            'total_users' => User::where('role', 'user')->count(),
+            'total_users' => User::whereIn('role', ['user', 'sub_admin'])->count(),
             'completed_bookings' => Booking::where('status', 'completed')->count(),
             'cancelled_bookings' => Booking::where('status', 'cancelled')->count(),
             'confirmed_bookings' => Booking::where('status', 'confirmed')->count(),

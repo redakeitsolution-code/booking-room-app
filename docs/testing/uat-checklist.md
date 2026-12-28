@@ -198,6 +198,48 @@ _________________________________________
 
 ---
 
+### 🎟️ **VOUCHER** (25 min)
+
+Panduan lengkap: [../guides/voucher.md](../guides/voucher.md). Akun Sub Admin contoh: subadmin@kantor.com / password (SED, FPD).
+
+#### Admin
+- [ ] Kelola Departemen: tambah, edit, nonaktifkan; departemen nonaktif hilang dari form booking & request voucher
+- [ ] Kelola User: buat Sub Admin dengan 1+ departemen; tanpa departemen → error
+- [ ] Periode & Kuota: buat periode (hanya tanggal mulai) + nomor seri Fisik & budget Elektrik per departemen; kuota Fisik terhitung dari banyaknya nomor (boleh lebih dari 1000 nomor per departemen); tanggal mulai sama dengan periode lain → error
+- [ ] Periode lama otomatis berakhir sehari sebelum periode baru dimulai
+- [ ] Nomor seri dobel → error; nomor yang sudah dipakai request tidak bisa dihapus atau dipindah; budget Elektrik tidak bisa kurang dari yang terpakai
+- [ ] Periode yang sudah punya request tidak bisa dihapus
+
+#### User
+- [ ] Voucher Saya: periode aktif, sisa Fisik & sisa budget Elektrik tampil
+- [ ] Request Fisik (pilih jenis → departemen → jumlah lembar, satu tanggal) → Pending, sisa Fisik berkurang sebanyak lembarnya; nomor seri langsung tampil sesuai jumlah lembar tanpa dropdown; jumlah melebihi sisa kuota → tidak bisa diajukan
+- [ ] Request Elektrik (isi nominal sendiri) → Pending, budget berkurang sebesar nominal, Nomor Request dibuat otomatis; nominal melebihi sisa budget → error
+- [ ] Request jenis yang sama ke departemen yang sama selagi request sebelumnya Pending / On Progress → ditolak; setelah Done → boleh lagi; jenis lain tetap boleh
+- [ ] Batalkan request Pending → status Cancel, kuota / budget kembali, boleh request ulang
+- [ ] Nomor seri (dipisah koma) / Nomor Request tampil sejak diajukan; setelah divalidasi isi form penyelesaian (nominal, nomor lambung, driver, foto) → Done; Elektrik nominal otomatis = yang diajukan
+- [ ] User biasa tidak bisa membuka `/admin/voucher-requests`
+
+#### Sub Admin
+- [ ] Menu Kelola Request Voucher tampil dengan badge jumlah Pending
+- [ ] Hanya melihat request departemen yang dipegang
+- [ ] Validasi menampilkan nomor seri dari request → On Progress; Cancel wajib alasan, nomor Fisiknya bisa dipakai lagi
+- [ ] Cari request berdasarkan nomor seri; filter jenis berfungsi
+- [ ] Isi form penyelesaian atas nama user → Done, tercatat "diisi oleh"
+- [ ] Tidak bisa membuka Periode & Kuota / Kelola User
+- [ ] Laporan Voucher & export Excel hanya berisi departemennya; tombol Atur Kartu tidak ada
+
+#### Laporan (Admin)
+- [ ] Kartu di tab Total / Jumlah / Sisa / Analisa sesuai data; Atur Kartu menyembunyikan kartu yang tidak dicentang
+- [ ] Grafik garis tren (Fisik & Elektrik) per tanggal voucher; ganti angka (jumlah request / total nominal); tooltip & tabel sesuai data
+- [ ] Grafik bar per departemen; ganti angka (nominal / request / Fisik / Elektrik)
+- [ ] Ringkasan per departemen (Fisik, Elektrik, jumlah request, total nominal) + baris Total
+- [ ] Rincian bernomor urut, pagination & pilihan per halaman
+- [ ] Filter periode (termasuk Semua periode) / rentang tanggal / departemen / jenis / status berfungsi
+- [ ] Export Excel mengikuti filter; sheet Ringkasan & Rincian; link foto bisa diklik
+- [ ] Export Rincian (di bagian Rincian request) hanya berisi sheet Rincian, mengikuti filter, semua halaman ikut
+
+---
+
 **Quick Access:**
 - Full UAT Doc: [uat-guide.md](uat-guide.md)
 - Implementation: [../implementation.md](../implementation.md)

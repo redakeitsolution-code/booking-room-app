@@ -3,6 +3,7 @@
 namespace App\Http\Requests\User;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreBookingRequest extends FormRequest
 {
@@ -24,7 +25,12 @@ class StoreBookingRequest extends FormRequest
         return [
             'room_id' => ['required', 'exists:rooms,id'],
             'booker_name' => ['required', 'string', 'max:255'],
-            'department' => ['required', 'string', 'max:100'],
+            'department' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::exists('departments', 'code')->where('is_active', true),
+            ],
             'participants_count' => ['required', 'integer', 'min:1', 'max:1000'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -51,6 +57,7 @@ class StoreBookingRequest extends FormRequest
             'booker_name.max' => 'Nama pemesan tidak boleh lebih dari 255 karakter.',
             'department.required' => 'Departemen wajib dipilih.',
             'department.max' => 'Departemen tidak boleh lebih dari 100 karakter.',
+            'department.exists' => 'Departemen yang dipilih tidak valid atau sudah tidak aktif.',
             'participants_count.required' => 'Jumlah peserta wajib diisi.',
             'participants_count.integer' => 'Jumlah peserta harus berupa angka.',
             'participants_count.min' => 'Jumlah peserta minimal 1 orang.',
