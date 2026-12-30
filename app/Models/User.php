@@ -76,6 +76,16 @@ class User extends Authenticatable
         return $this->hasMany(VoucherRequest::class);
     }
 
+    /**
+     * Pernah mengajukan, dipilih sebagai Head, atau memproses pengajuan.
+     * User seperti ini tidak boleh dihapus karena menjadi bagian audit trail.
+     */
+    public function hasApprovalHistory(): bool
+    {
+        return ApprovalRequest::where('requester_id', $this->id)->orWhere('head_user_id', $this->id)->exists()
+            || ApprovalLog::where('actor_id', $this->id)->exists();
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

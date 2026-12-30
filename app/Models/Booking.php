@@ -2,10 +2,16 @@
 
 namespace App\Models;
 
+use App\Contracts\Approvable;
+use App\Exceptions\ApprovalException;
+use App\Models\Concerns\HasApproval;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
-class Booking extends Model
+class Booking extends Model implements Approvable
 {
+    use HasApproval;
+
     protected $fillable = [
         'user_id',
         'booker_name',
@@ -58,5 +64,39 @@ class Booking extends Model
     public function additional_items()
     {
         return $this->additionalItems();
+    }
+
+    public function approvalType(): string
+    {
+        return ApprovalRequest::TYPE_INTERNAL;
+    }
+
+    public function approvalDeadline(): ?CarbonInterface
+    {
+        return $this->date->copy()->setTimeFromTimeString($this->start_time);
+    }
+
+    public function onApprovalSubmitted(): void
+    {
+        $this->update(['status' => 'pending']);
+    }
+
+    public function onApproved(): void
+    {
+        $this->update(['status' => 'confirmed']);
+    }
+
+    public function onRejected(): void
+    {
+        $this->update(['status' => 'rejected']);
+    }
+
+    public function onApprovalCancelled(): void
+    {
+        if ($this->status === 'completed') {
+            throw new ApprovalException('Booking yang sudah selesai tidak dapat dibatalkan.');
+        }
+
+        $this->update(['status' => 'cancelled']);
     }
 }

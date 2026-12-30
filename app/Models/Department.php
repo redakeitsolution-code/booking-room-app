@@ -43,6 +43,11 @@ class Department extends Model
         return $this->hasMany(VoucherQuota::class);
     }
 
+    public function approvalRequests(): HasMany
+    {
+        return $this->hasMany(ApprovalRequest::class);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
@@ -58,12 +63,13 @@ class Department extends Model
     }
 
     /**
-     * Departemen yang sudah dipakai (booking, kuota voucher, atau dipegang
-     * Sub Admin) tidak boleh dihapus, cukup dinonaktifkan.
+     * Departemen yang sudah dipakai (booking, pengajuan approval, kuota voucher,
+     * atau dipegang Sub Admin) tidak boleh dihapus, cukup dinonaktifkan.
      */
     public function isInUse(): bool
     {
         return $this->hasBookings()
+            || $this->approvalRequests()->exists()
             || $this->voucherQuotas()->exists()
             || $this->managers()->exists();
     }

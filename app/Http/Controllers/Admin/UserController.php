@@ -135,6 +135,12 @@ class UserController extends Controller
                     ->with('error', 'User ini punya riwayat voucher sehingga tidak dapat dihapus. Riwayat dan hitungan kuota voucher harus tetap tersimpan.');
             }
 
+            if ($user->hasApprovalHistory()) {
+                return redirect()
+                    ->back()
+                    ->with('error', 'User ini punya riwayat pengajuan atau approval, sehingga tidak dapat dihapus.');
+            }
+
             $user->delete();
 
             return $this->redirectToUsersIndex($request)

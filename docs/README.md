@@ -15,6 +15,7 @@ Indeks dokumentasi proyek. Semua panduan ada di folder ini agar mudah dicari.
 | [plans/events-enhancement-roadmap.md](plans/events-enhancement-roadmap.md) | Roadmap eksekusi bertahap modul Events (6 fase) |
 | [plans/voucher-feature-plan.md](plans/voucher-feature-plan.md) | Rencana fitur Voucher: kuota per departemen, request, validasi, penyelesaian, report (6 fase) |
 | [plans/voucher-feedback-elektrik-plan.md](plans/voucher-feedback-elektrik-plan.md) | Feedback klien: Voucher Elektrik (budget & pecahan), periode tanpa tanggal selesai, nomor seri, laporan baru (grafik, kartu, Excel) |
+| [plans/booking-approval-lembur-plan.md](plans/booking-approval-lembur-plan.md) | Rencana approval booking (Admin & Head Department), Booking Eksternal + voucher, Lembur, nomor request, PDF |
 
 ## Panduan fitur
 
