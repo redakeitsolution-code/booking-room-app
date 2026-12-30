@@ -1,4 +1,4 @@
-import { VoucherRequestRow, VoucherSheet } from '@/types';
+import { CancelledVoucherSheet, VoucherRequestRow, VoucherSheet } from '@/types';
 import { formatDateTimeInAppTimezone } from '@/utils/appTimezone';
 import { formatDateOnly, formatRupiah, voucherNumberLabel, voucherNumbers } from '@/utils/voucher';
 import { ReactNode } from 'react';
@@ -47,6 +47,20 @@ function SheetCard({ sheet, index, done }: { sheet: VoucherSheet; index: number;
                     </>
                 )}
             </dl>
+        </li>
+    );
+}
+
+function CancelledSheetItem({ sheet }: { sheet: CancelledVoucherSheet }) {
+    return (
+        <li className="text-sm text-gray-600 break-words">
+            <span className="font-semibold text-gray-800">{sheet.number}</span> · {formatDateOnly(sheet.usage_date)} · {sheet.location_from} →{' '}
+            {sheet.location_to}
+            <span className="block text-xs text-gray-500">
+                Dibatalkan {formatDateTimeInAppTimezone(sheet.cancelled_at)}
+                {sheet.cancelled_by_name && <> oleh {sheet.cancelled_by_owner ? 'pemohon' : sheet.cancelled_by_name}</>}
+                {sheet.cancel_reason && <>. Alasan: {sheet.cancel_reason}</>}
+            </span>
         </li>
     );
 }
@@ -144,6 +158,18 @@ export default function VoucherRequestDetails({ request, showRequester = false }
                         <SheetCard key={s.serial_id ?? i} sheet={s} index={i} done={r.status === 'done'} />
                     ))}
                 </ul>
+            )}
+            {r.cancelled_sheets.length > 0 && (
+                <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                        {r.cancelled_sheets.length} lembar dibatalkan sebagian
+                    </p>
+                    <ul className="space-y-2">
+                        {r.cancelled_sheets.map((s) => (
+                            <CancelledSheetItem key={s.serial_id} sheet={s} />
+                        ))}
+                    </ul>
+                </div>
             )}
         </>
     );

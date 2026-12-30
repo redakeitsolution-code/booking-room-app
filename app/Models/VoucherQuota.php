@@ -65,10 +65,11 @@ class VoucherQuota extends Model
             ->when($type, fn (Builder $q) => $q->where('type', $type));
     }
 
-    /** Nomor seri yang sedang dipegang request yang belum di-Cancel. */
+    /** Nomor seri yang sedang dipegang request, tanpa request dan lembar yang di-Cancel. */
     public function heldSerials(): HasManyThrough
     {
         return $this->hasManyThrough(VoucherRequestSerial::class, VoucherRequest::class)
+            ->whereNull('voucher_request_serials.cancelled_at')
             ->where('voucher_requests.status', '!=', VoucherRequest::STATUS_CANCELLED);
     }
 

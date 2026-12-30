@@ -15,12 +15,30 @@ trait FormatsVoucherRequests
         return [
             'user:id,name,email,personal_number',
             'serials',
+            'cancelledSerials.canceller:id,name',
             'quota.department:id,code,name',
             'quota.period:id,name',
             'validator:id,name',
             'completer:id,name',
             'canceller:id,name',
         ];
+    }
+
+    /** `serial_ids`: lembar Fisik yang dibatalkan; tanpa ini seluruh request dibatalkan. */
+    protected function cancelSerialRules(): array
+    {
+        return [
+            'serial_ids' => ['nullable', 'array', 'min:1'],
+            'serial_ids.*' => ['integer', 'distinct'],
+        ];
+    }
+
+    protected function cancelMessage(VoucherRequest $r, ?array $serialIds): string
+    {
+        return $r->status === VoucherRequest::STATUS_CANCELLED
+            ? 'Request voucher dibatalkan. Kuota dikembalikan ke departemen.'
+            : count($serialIds ?? []).' lembar voucher dibatalkan dan kuotanya dikembalikan ke departemen. '
+                ."Sisa {$r->quantity} lembar tetap berlaku ({$r->voucherNumbersLabel()}).";
     }
 
     protected function formatVoucherRequest(VoucherRequest $r): array
@@ -57,6 +75,12 @@ trait FormatsVoucherRequests
             'validated_by_name' => $r->validator?->name,
             'nominal' => $r->nominal,
             'sheets' => array_map(fn (array $s) => [...$s, 'usage_date' => $s['usage_date']->toDateString()], $r->sheets()),
+            'cancelled_sheets' => array_map(fn (array $s) => [
+                ...array_diff_key($s, ['cancelled_by' => null]),
+                'usage_date' => $s['usage_date']->toDateString(),
+                'cancelled_at' => $s['cancelled_at']->toIso8601String(),
+                'cancelled_by_owner' => $s['cancelled_by'] !== null && (int) $s['cancelled_by'] === $ownerId,
+            ], $r->cancelledSheets()),
             'completed_at' => $r->completed_at?->toIso8601String(),
             'completed_by_name' => $r->completer?->name,
             'completed_by_owner' => $r->completed_by !== null && (int) $r->completed_by === $ownerId,

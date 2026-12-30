@@ -151,13 +151,21 @@ export interface VoucherSheet {
     photo_url: string | null;
 }
 
+/** Lembar Fisik yang dibatalkan tanpa membatalkan seluruh request. */
+export interface CancelledVoucherSheet extends VoucherSheet {
+    cancelled_at: string;
+    cancelled_by_name: string | null;
+    cancelled_by_owner: boolean;
+    cancel_reason: string | null;
+}
+
 export interface VoucherRequestRow {
     id: number;
     status: VoucherStatus;
     status_label: string;
     type: VoucherType;
     type_label: string;
-    /** Jumlah lembar (Fisik); Elektrik selalu 1. */
+    /** Jumlah lembar Fisik yang masih berlaku; Elektrik selalu 1. */
     quantity: number;
     /** Nominal voucher elektrik yang diajukan (Rupiah); null untuk Fisik. */
     amount: number | null;
@@ -179,6 +187,8 @@ export interface VoucherRequestRow {
     nominal: number | null;
     /** Minimal satu, urut sesuai lembar. */
     sheets: VoucherSheet[];
+    /** Lembar yang dibatalkan sebagian; tidak termasuk di `sheets` dan `quantity`. */
+    cancelled_sheets: CancelledVoucherSheet[];
     completed_at: string | null;
     completed_by_name: string | null;
     completed_by_owner: boolean;

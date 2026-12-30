@@ -242,10 +242,12 @@ class VoucherRequestService
 
     /**
      * Pemilik request hanya bisa membatalkan selama masih Pending.
+     *
+     * @param  list<int>|null  $serialIds  lembar Fisik yang dibatalkan; null = seluruh request
      */
-    public function cancelByOwner(User $owner, VoucherRequest $request): VoucherRequest
+    public function cancelByOwner(User $owner, VoucherRequest $request, ?array $serialIds = null): VoucherRequest
     {
-        return DB::transaction(function () use ($owner, $request) {
+        return DB::transaction(function () use ($owner, $request, $serialIds) {
             $locked = $this->lock($request);
 
             if ((int) $locked->user_id !== (int) $owner->id) {
@@ -256,7 +258,7 @@ class VoucherRequestService
                 throw new VoucherException('Request yang sudah divalidasi tidak bisa dibatalkan sendiri. Hubungi Admin/Sub Admin departemen.');
             }
 
-            $this->markCancelled($locked, $owner, null);
+            $this->markCancelled($locked, $owner, null, $serialIds);
 
             return $locked;
         });
@@ -264,17 +266,19 @@ class VoucherRequestService
 
     /**
      * Admin / Sub Admin bisa membatalkan saat Pending atau On Progress, wajib alasan.
+     *
+     * @param  list<int>|null  $serialIds  lembar Fisik yang dibatalkan; null = seluruh request
      */
-    public function cancelByManager(User $actor, VoucherRequest $request, string $reason): VoucherRequest
+    public function cancelByManager(User $actor, VoucherRequest $request, string $reason, ?array $serialIds = null): VoucherRequest
     {
-        return DB::transaction(function () use ($actor, $request, $reason) {
+        return DB::transaction(function () use ($actor, $request, $reason, $serialIds) {
             $locked = $this->lock($request);
 
             if (! $locked->isPending() && ! $locked->isOnProgress()) {
                 throw new VoucherException('Hanya request Pending atau On Progress yang bisa dibatalkan.');
             }
 
-            $this->markCancelled($locked, $actor, $reason);
+            $this->markCancelled($locked, $actor, $reason, $serialIds);
 
             return $locked;
         });
@@ -354,13 +358,45 @@ class VoucherRequestService
         return VoucherRequest::query()->with('quota')->lockForUpdate()->findOrFail($request->id);
     }
 
-    private function markCancelled(VoucherRequest $request, User $actor, ?string $reason): void
+    /**
+     * @param  list<int>|null  $serialIds
+     */
+    private function markCancelled(VoucherRequest $request, User $actor, ?string $reason, ?array $serialIds = null): void
     {
-        $request->update([
-            'status' => VoucherRequest::STATUS_CANCELLED,
+        $cancellation = [
             'cancelled_by' => $actor->id,
             'cancelled_at' => now(),
             'cancel_reason' => $reason,
+        ];
+
+        if ($serialIds !== null) {
+            $chosen = $request->serials->whereIn('id', $serialIds);
+
+            if ($chosen->isEmpty() || $chosen->count() !== count($serialIds)) {
+                throw new VoucherException('Lembar yang dipilih tidak ada di request ini atau sudah dibatalkan. Muat ulang halaman, lalu pilih lagi.');
+            }
+
+            if ($chosen->count() < $request->serials->count()) {
+                $chosen->each(fn (VoucherRequestSerial $serial) => $serial->update($cancellation));
+                $this->keepRemainingSheets($request);
+
+                return;
+            }
+        }
+
+        $request->update(['status' => VoucherRequest::STATUS_CANCELLED, ...$cancellation]);
+    }
+
+    /** Jumlah lembar dan perjalanan pertama di request mengikuti lembar yang masih berlaku. */
+    private function keepRemainingSheets(VoucherRequest $request): void
+    {
+        $request->load(['serials', 'cancelledSerials']);
+        $first = $request->serials->first();
+
+        $request->update([
+            'quantity' => $request->serials->count(),
+            // Lembar request lama tidak punya tanggal & rute sendiri; semuanya memakai milik request.
+            ...($first->usage_date ? $first->only(['usage_date', 'location_from', 'location_to']) : []),
         ]);
     }
 }

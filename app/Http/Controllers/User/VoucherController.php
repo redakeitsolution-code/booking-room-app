@@ -119,13 +119,15 @@ class VoucherController extends Controller
     {
         Gate::authorize('cancelOwn', $voucherRequest);
 
+        $serialIds = $request->validate($this->cancelSerialRules())['serial_ids'] ?? null;
+
         try {
-            $this->service->cancelByOwner($request->user(), $voucherRequest);
+            $cancelled = $this->service->cancelByOwner($request->user(), $voucherRequest, $serialIds);
         } catch (VoucherException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Request voucher dibatalkan. Kuota dikembalikan ke departemen.');
+        return back()->with('success', $this->cancelMessage($cancelled, $serialIds));
     }
 
     /**

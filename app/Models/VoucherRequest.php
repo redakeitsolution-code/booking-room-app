@@ -116,10 +116,22 @@ class VoucherRequest extends Model
         return $this->belongsTo(VoucherQuota::class, 'voucher_quota_id');
     }
 
-    /** Nomor seri lembar voucher Fisik, urut sesuai pilihan user. */
-    public function serials(): HasMany
+    /** Semua lembar voucher Fisik, termasuk yang dibatalkan sendiri-sendiri. */
+    public function allSerials(): HasMany
     {
         return $this->hasMany(VoucherRequestSerial::class)->orderBy('id');
+    }
+
+    /** Lembar voucher Fisik yang masih berlaku di request ini; banyaknya = `quantity`. */
+    public function serials(): HasMany
+    {
+        return $this->allSerials()->whereNull('cancelled_at');
+    }
+
+    /** Lembar yang dibatalkan sebagian; nomornya sudah kembali ke stok. */
+    public function cancelledSerials(): HasMany
+    {
+        return $this->allSerials()->whereNotNull('cancelled_at');
     }
 
     /**
@@ -155,7 +167,31 @@ class VoucherRequest extends Model
         $single = $this->sheetCount() === 1;
         $serials = $this->isElectric() || $this->serials->isEmpty() ? [null] : $this->serials->all();
 
-        return array_map(fn (?VoucherRequestSerial $s) => [
+        return array_map(fn (?VoucherRequestSerial $s) => $this->sheetData($s, $single), $serials);
+    }
+
+    /**
+     * Lembar yang dibatalkan sebagian: isi sheets() ditambah data pembatalannya.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function cancelledSheets(): array
+    {
+        return $this->cancelledSerials->map(fn (VoucherRequestSerial $s) => [
+            ...$this->sheetData($s, false),
+            'cancelled_at' => $s->cancelled_at,
+            'cancelled_by' => $s->cancelled_by,
+            'cancelled_by_name' => $s->canceller?->name,
+            'cancel_reason' => $s->cancel_reason,
+        ])->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sheetData(?VoucherRequestSerial $s, bool $single): array
+    {
+        return [
             'serial_id' => $s?->id,
             'number' => $s ? $s->serial_number : $this->serial_number,
             'usage_date' => $s?->usage_date ?? $this->usage_date,
@@ -169,7 +205,7 @@ class VoucherRequest extends Model
                 (bool) $this->photo_path => route('user.vouchers.photo', $this),
                 default => null,
             },
-        ], $serials);
+        ];
     }
 
     /** Contoh: "nomor seri SED-001, SED-002" atau "Nomor Request EV-202612-000042". */
@@ -269,7 +305,7 @@ class VoucherRequest extends Model
 
         return $query->where(fn (Builder $w) => $w
             ->where('serial_number', 'like', $like)
-            ->orWhereHas('serials', fn (Builder $s) => $s->where('serial_number', 'like', $like))
+            ->orWhereHas('allSerials', fn (Builder $s) => $s->where('serial_number', 'like', $like))
             ->orWhereHas('user', fn (Builder $u) => $u->where(fn (Builder $x) => $x
                 ->where('name', 'like', $like)
                 ->orWhere('personal_number', 'like', $like))));

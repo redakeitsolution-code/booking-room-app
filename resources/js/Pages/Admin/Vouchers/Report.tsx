@@ -707,6 +707,11 @@ export default function VoucherReport({
                                                                     {r.type === 'physical' && (
                                                                         <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{r.quantity} lembar</div>
                                                                     )}
+                                                                    {r.cancelled_sheets.length > 0 && (
+                                                                        <div className="text-xs text-gray-500 max-w-[12rem] break-words">
+                                                                            Dibatalkan: {r.cancelled_sheets.map((s) => s.number).join(', ')}
+                                                                        </div>
+                                                                    )}
                                                                     {r.type === 'electric' && r.amount !== null && (
                                                                         <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{formatRupiah(r.amount)}</div>
                                                                     )}

@@ -79,6 +79,7 @@ class VoucherStockService
     {
         $changed = collect($changes);
         $usedElsewhere = VoucherRequestSerial::query()
+            ->whereNull('cancelled_at')
             ->whereRelation('request', 'status', '!=', VoucherRequest::STATUS_CANCELLED)
             ->whereIn('serial_number', $changed->flatMap(fn ($c) => $c['added']->values())->all())
             ->pluck('serial_number');

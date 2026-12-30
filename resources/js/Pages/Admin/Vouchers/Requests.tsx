@@ -1,6 +1,7 @@
 import ManagerLayout from '@/Layouts/ManagerLayout';
 import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
+import CancelVoucherModal from '@/Components/Voucher/CancelVoucherModal';
 import CompleteVoucherModal from '@/Components/Voucher/CompleteVoucherModal';
 import VoucherRequestDetails from '@/Components/Voucher/VoucherRequestDetails';
 import VoucherRoutes from '@/Components/Voucher/VoucherRoutes';
@@ -52,7 +53,6 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
     const [toCancel, setToCancel] = useState<VoucherRequestRow | null>(null);
     const [toComplete, setToComplete] = useState<VoucherRequestRow | null>(null);
 
-    const cancelForm = useForm({ cancel_reason: '' });
     const validateForm = useForm({ serial_number: '' });
 
     const applyFilters = (overrides: Partial<Filters> = {}) => {
@@ -80,21 +80,6 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
         validateForm.post(`/admin/voucher-requests/${toValidate.id}/validate`, {
             preserveScroll: true,
             onSuccess: () => setToValidate(null),
-        });
-    };
-
-    const openCancel = (r: VoucherRequestRow) => {
-        cancelForm.reset();
-        cancelForm.clearErrors();
-        setToCancel(r);
-    };
-
-    const submitCancel = (e: FormEvent) => {
-        e.preventDefault();
-        if (!toCancel) return;
-        cancelForm.post(`/admin/voucher-requests/${toCancel.id}/cancel`, {
-            preserveScroll: true,
-            onSuccess: () => setToCancel(null),
         });
     };
 
@@ -221,6 +206,11 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                                                 <span className="text-gray-400">belum ada</span>
                                             )}
                                         </p>
+                                        {r.cancelled_sheets.length > 0 && (
+                                            <p className="text-xs text-gray-500 mt-1 break-words">
+                                                Dibatalkan sebagian: {r.cancelled_sheets.map((s) => s.number).join(', ')}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="flex flex-wrap gap-2">
                                         {r.status === 'pending' && (
@@ -245,7 +235,7 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                                         {(r.status === 'pending' || r.status === 'on_progress') && (
                                             <button
                                                 type="button"
-                                                onClick={() => openCancel(r)}
+                                                onClick={() => setToCancel(r)}
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-danger text-danger text-sm rounded-lg font-semibold hover:bg-red-50"
                                             >
                                                 <FaTimes /> Cancel
@@ -343,45 +333,12 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                 )}
             </Modal>
 
-            <Modal show={!!toCancel} onClose={() => setToCancel(null)} title="Cancel request voucher" maxWidth="md">
-                {toCancel && (
-                    <form onSubmit={submitCancel} className="space-y-4">
-                        <p className="text-sm text-gray-700">
-                            {toCancel.user.name} · {toCancel.type_label} · {toCancel.department.code} · {formatDateOnly(toCancel.usage_date)}.{' '}
-                            {toCancel.type === 'electric' ? 'Budget' : 'Kuota'} akan dikembalikan ke departemen.
-                        </p>
-                        <div>
-                            <label className="block font-semibold text-gray-700 mb-1">
-                                Alasan <span className="text-danger">*</span>
-                            </label>
-                            <textarea
-                                value={cancelForm.data.cancel_reason}
-                                onChange={(e) => cancelForm.setData('cancel_reason', e.target.value)}
-                                rows={3}
-                                maxLength={500}
-                                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${
-                                    cancelForm.errors.cancel_reason ? 'border-red-500' : 'border-gray-300'
-                                }`}
-                                placeholder="Contoh: Perjalanan dibatalkan"
-                                required
-                            />
-                            {cancelForm.errors.cancel_reason && <p className="text-red-500 text-sm mt-1">{cancelForm.errors.cancel_reason}</p>}
-                        </div>
-                        <div className="flex justify-end gap-2">
-                            <button type="button" onClick={() => setToCancel(null)} className="px-4 py-2 border border-gray-300 rounded-lg font-semibold">
-                                Kembali
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={cancelForm.processing}
-                                className="px-4 py-2 bg-danger text-white rounded-lg font-semibold hover:bg-red-600 disabled:opacity-60"
-                            >
-                                Cancel Request
-                            </button>
-                        </div>
-                    </form>
-                )}
-            </Modal>
+            <CancelVoucherModal
+                request={toCancel}
+                url={(id) => `/admin/voucher-requests/${id}/cancel`}
+                onClose={() => setToCancel(null)}
+                managedByAdmin
+            />
 
             <CompleteVoucherModal
                 request={toComplete}

@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * dan data penyelesaian sendiri. Kolom itu kosong di request lama; baca lewat
  * VoucherRequest::sheets(). Nomornya dari stok departemen (VoucherSerial). Disimpan sebagai teks, bukan FK, supaya riwayat
  * request yang di-Cancel tetap utuh walau nomornya kemudian dihapus Admin.
+ *
+ * `cancelled_at` terisi bila hanya lembar ini yang dibatalkan. Bila seluruh request
+ * dibatalkan, pembatalannya dicatat di request.
  */
 class VoucherRequestSerial extends Model
 {
@@ -23,6 +26,9 @@ class VoucherRequestSerial extends Model
         'hull_number',
         'driver_name',
         'photo_path',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
     ];
 
     protected function casts(): array
@@ -30,11 +36,17 @@ class VoucherRequestSerial extends Model
         return [
             'usage_date' => 'date',
             'nominal' => 'integer',
+            'cancelled_at' => 'datetime',
         ];
     }
 
     public function request(): BelongsTo
     {
         return $this->belongsTo(VoucherRequest::class, 'voucher_request_id');
+    }
+
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 }

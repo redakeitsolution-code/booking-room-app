@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * Status terpakai tidak disimpan: nomor terpakai bila ada request yang belum
  * di-Cancel memegang nomor itu (VoucherRequestSerial). Jadi nomor dari request
- * yang di-Cancel otomatis tersedia lagi.
+ * atau lembar yang di-Cancel otomatis tersedia lagi.
  */
 class VoucherSerial extends Model
 {
@@ -41,6 +41,7 @@ class VoucherSerial extends Model
             ->from('voucher_request_serials as held')
             ->join('voucher_requests as held_request', 'held_request.id', '=', 'held.voucher_request_id')
             ->whereColumn('held.serial_number', 'voucher_serials.serial_number')
+            ->whereNull('held.cancelled_at')
             ->where('held_request.status', '!=', VoucherRequest::STATUS_CANCELLED));
     }
 

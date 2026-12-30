@@ -1,15 +1,15 @@
 import UserLayout from '@/Layouts/UserLayout';
 import Modal from '@/Components/Modal';
-import ConfirmDialog from '@/Components/ConfirmDialog';
 import Pagination from '@/Components/Pagination';
+import CancelVoucherModal from '@/Components/Voucher/CancelVoucherModal';
 import CompleteVoucherModal from '@/Components/Voucher/CompleteVoucherModal';
 import VoucherRequestDetails from '@/Components/Voucher/VoucherRequestDetails';
 import VoucherRoutes from '@/Components/Voucher/VoucherRoutes';
 import VoucherStatusBadge from '@/Components/Voucher/VoucherStatusBadge';
 import VoucherTypeBadge from '@/Components/Voucher/VoucherTypeBadge';
 import { PageProps, Paginated, VoucherPeriodSummary, VoucherRequestRow, VoucherType } from '@/types';
-import { formatDateOnly, formatPeriodRange, formatRupiah, VOUCHER_TYPE_LABELS, voucherNumberLabel, voucherNumbers } from '@/utils/voucher';
-import { router, useForm } from '@inertiajs/react';
+import { formatPeriodRange, formatRupiah, VOUCHER_TYPE_LABELS, voucherNumberLabel, voucherNumbers } from '@/utils/voucher';
+import { useForm } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { FaBolt, FaChevronDown, FaChevronUp, FaClipboardCheck, FaPlus, FaTicketAlt, FaTimes } from 'react-icons/fa';
 
@@ -265,6 +265,11 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], re
                                         {voucherNumbers(r) && (
                                             <p className="text-xs text-gray-600 mt-1 break-words">
                                                 {voucherNumberLabel(r.type)}: <span className="font-semibold text-gray-800">{voucherNumbers(r)}</span>
+                                            </p>
+                                        )}
+                                        {r.cancelled_sheets.length > 0 && (
+                                            <p className="text-xs text-gray-500 mt-1 break-words">
+                                                Dibatalkan sebagian: {r.cancelled_sheets.map((s) => s.number).join(', ')}
                                             </p>
                                         )}
                                         {r.status === 'pending' && <p className="text-xs text-gray-500 mt-1">Menunggu validasi Admin / Sub Admin departemen.</p>}
@@ -556,26 +561,7 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], re
 
             <CompleteVoucherModal request={toComplete} onClose={() => setToComplete(null)} />
 
-            <ConfirmDialog
-                show={!!toCancel}
-                title="Batalkan request voucher?"
-                message={
-                    toCancel
-                        ? `Request ${toCancel.type_label} ke ${toCancel.department.code} (${formatDateOnly(toCancel.usage_date)}) akan dibatalkan dan ${
-                              toCancel.type === 'electric' ? 'budgetnya' : 'kuotanya'
-                          } dikembalikan.`
-                        : ''
-                }
-                confirmText="Ya, Batalkan"
-                cancelText="Tidak"
-                type="warning"
-                onConfirm={() => {
-                    if (toCancel) {
-                        router.post(`/vouchers/${toCancel.id}/cancel`, {}, { preserveScroll: true, onFinish: () => setToCancel(null) });
-                    }
-                }}
-                onCancel={() => setToCancel(null)}
-            />
+            <CancelVoucherModal request={toCancel} url={(id) => `/vouchers/${id}/cancel`} onClose={() => setToCancel(null)} />
         </UserLayout>
     );
 }

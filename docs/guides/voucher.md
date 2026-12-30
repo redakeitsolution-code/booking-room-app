@@ -20,11 +20,13 @@ Admin / Sub Admin (departemen terkait): Validasi ..................... On Progre
 User (atau Admin / Sub Admin bila user sibuk): Form penyelesaian ...... Done
              (Fisik: satu isian per lembar; Elektrik: nominal otomatis = yang diajukan)
 Cancel     : User saat Pending; Admin / Sub Admin saat Pending atau On Progress (wajib alasan)
+             (Fisik beberapa lembar: bisa dibatalkan sebagian)
 ```
 
 Aturan penting:
 
 - Jatah langsung **dipesan saat request diajukan**: Fisik sebanyak lembar yang diminta (dengan nomor serinya), Elektrik sebesar nominal yang diisi. Request yang di-Cancel mengembalikan semua nomor Fisik atau budgetnya.
+- Request Fisik beberapa lembar bisa **dibatalkan sebagian**. Nomor dan kuota lembar yang dibatalkan kembali ke departemen; lembar lainnya tetap berjalan dengan status yang sama. Bila semua lembar dibatalkan, request menjadi Cancel. Di laporan, jumlah **Cancel** hanya menghitung request yang dibatalkan seluruhnya; lembar yang dibatalkan sebagian terlihat di rincian dan Export Excel.
 - Selama user masih punya request **Pending / On Progress** untuk satu jenis di satu departemen, user belum bisa mengajukan jenis itu lagi ke departemen itu. Setelah request tersebut **Done** (atau di-Cancel), user boleh mengajukan lagi. Fisik dan Elektrik dihitung terpisah.
 - Tiap **lembar Fisik adalah satu perjalanan**, dengan tanggal, rute, dan data penyelesaian (nominal, nomor lambung, driver, foto) sendiri. Satu request maksimal **20 lembar**. Request menjadi Done setelah semua lembar diisi sekaligus.
 - Periode hanya punya **tanggal mulai**. Periode berlaku sampai sehari sebelum periode berikutnya dimulai; periode terbaru berjalan terus sampai Admin membuat periode baru.
@@ -89,7 +91,7 @@ Periode yang sudah punya request tidak bisa dihapus.
 *Voucher → Request Voucher* (Admin) atau *Voucher → Kelola Request Voucher* (Sub Admin). Angka oranye di menu adalah jumlah request **Pending**.
 
 - **Validasi**: Pending → On Progress. Nomornya sudah ada sejak request diajukan; untuk Fisik, serahkan semua lembar dengan nomor yang tertulis (dipisah koma bila lebih dari satu). Hanya request Fisik lama yang belum punya nomor yang nomornya dipilih di sini.
-- **Cancel**: wajib isi alasan. Jatahnya kembali ke departemen, dan semua nomor seri Fisiknya bisa dipakai lagi.
+- **Cancel**: wajib isi alasan. Untuk Fisik beberapa lembar, centang lembar yang dibatalkan. Jatahnya kembali ke departemen, dan nomor seri yang dibatalkan bisa dipakai lagi.
 - **Isi Form Penyelesaian**: dipakai bila user sibuk. Tercatat siapa yang mengisinya ("diisi oleh …").
 
 Filter tersedia per status, periode (default: periode aktif), departemen, jenis, serta pencarian nama, Personal Number, **nomor seri**, atau **Nomor Request**.
@@ -125,7 +127,7 @@ Filter tersedia per status, periode (default: periode aktif), departemen, jenis,
    2. Pilih **departemen**. Departemen yang jatahnya habis, atau yang masih punya request Anda (Pending / On Progress) untuk jenis itu, tidak bisa dipilih.
    3. Fisik: isi **Jumlah lembar** (maksimal sisa kuota departemen, dan 20 lembar per request). **Nomor seri** langsung tampil sesuai urutan nomor yang tersedia dan tidak bisa dipilih atau diganti. Elektrik: isi **Nominal (Rp)**, maksimal sisa budget departemen.
    4. Isi **Tanggal**, Location From, dan Location To. Fisik lebih dari satu lembar: tiap lembar punya isian sendiri. Lembar ke-2 otomatis terisi rute pulang (kebalikan lembar pertama) di tanggal yang sama, dan masih bisa diubah.
-3. Tunggu validasi. Selama masih Pending, request bisa dibatalkan. Nomor seri (Fisik) atau Nomor Request (Elektrik) tampil di daftar sejak request diajukan.
+3. Tunggu validasi. Selama masih Pending, request bisa dibatalkan; Fisik beberapa lembar bisa dibatalkan sebagian saja. Nomor seri (Fisik) atau Nomor Request (Elektrik) tampil di daftar sejak request diajukan.
 4. Setelah perjalanan (status On Progress), klik **Isi Form Penyelesaian**: nominal (Fisik saja; Elektrik otomatis sama dengan nominal yang diajukan), nomor lambung, nama driver, dan 1 foto (JPG/PNG/WEBP, maks 2 MB). Fisik lebih dari satu lembar: isi semuanya untuk **tiap lembar**; total nominal dijumlahkan otomatis. Status menjadi Done.
 
 ## Data contoh (development)

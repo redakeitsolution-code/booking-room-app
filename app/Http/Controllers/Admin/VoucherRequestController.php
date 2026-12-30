@@ -127,7 +127,7 @@ class VoucherRequestController extends Controller
         Gate::authorize('manage', $voucherRequest);
 
         $data = $request->validate(
-            ['cancel_reason' => ['required', 'string', 'max:500']],
+            ['cancel_reason' => ['required', 'string', 'max:500'], ...$this->cancelSerialRules()],
             [
                 'cancel_reason.required' => 'Alasan cancel wajib diisi.',
                 'cancel_reason.max' => 'Alasan cancel maksimal 500 karakter.',
@@ -135,12 +135,12 @@ class VoucherRequestController extends Controller
         );
 
         try {
-            $this->service->cancelByManager($request->user(), $voucherRequest, trim($data['cancel_reason']));
+            $cancelled = $this->service->cancelByManager($request->user(), $voucherRequest, trim($data['cancel_reason']), $data['serial_ids'] ?? null);
         } catch (VoucherException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Request voucher dibatalkan. Kuota dikembalikan ke departemen.');
+        return back()->with('success', $this->cancelMessage($cancelled, $data['serial_ids'] ?? null));
     }
 
     /**

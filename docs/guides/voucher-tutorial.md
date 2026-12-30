@@ -215,7 +215,7 @@ Skenario di bawah memakai **FPD** supaya terpisah dari request SED di Alur 4–6
 
 1. Sebagai **User**, ajukan request baru ke **FPD**.
 2. Sebelum dibatalkan, login sebagai **Sub Admin** (SED) dan buka **Kelola Request Voucher**: request FPD ini **tidak muncul**, karena Sub Admin hanya melihat departemen yang dipegangnya.
-3. Kembali sebagai **User**, klik **Batalkan** pada request FPD, lalu **Ya, Batalkan**.
+3. Kembali sebagai **User**, klik **Batalkan** pada request FPD, lalu **Batalkan Request**.
 4. Muncul pesan *"Request voucher dibatalkan. Kuota dikembalikan ke departemen."*, status menjadi **Cancel**, dan sisa Fisik FPD kembali `1/1`.
 
 Request yang dibatalkan tidak dihitung, jadi User boleh langsung mengajukan lagi ke FPD. Setelah request divalidasi (On Progress), tombol **Batalkan** tidak muncul lagi bagi User.
@@ -225,8 +225,18 @@ Request yang dibatalkan tidak dihitung, jadi User boleh langsung mengajukan lagi
 1. Sebagai **User**, ajukan lagi request ke FPD.
 2. Sebagai **Admin**, buka **Voucher → Request Voucher**, lalu **Validasi** request itu (nomor seri `FPD-001`) sehingga statusnya On Progress.
 3. Klik **Cancel** pada request tersebut.
-4. Isi **Alasan** (wajib, maksimal 500 karakter), contoh `Perjalanan dibatalkan`, lalu klik **Cancel Request**.
+4. Isi **Alasan** (wajib, maksimal 500 karakter), contoh `Perjalanan dibatalkan`, lalu klik **Batalkan Request**.
 5. Sebagai **User**, cek **Voucher Saya**: status **Cancel** dengan keterangan *"Alasan: Perjalanan dibatalkan"*.
+
+**c. Membatalkan sebagian lembar Fisik**
+
+Butuh departemen dengan sisa Fisik minimal 2 lembar.
+
+1. Sebagai **User**, ajukan request Fisik **2 lembar**.
+2. Klik **Batalkan**, centang satu lembar, lalu klik **Batalkan 1 Lembar**.
+3. Request tetap **Pending** dengan 1 lembar, muncul keterangan *"Dibatalkan sebagian: (nomor seri)"*, dan sisa Fisik departemen bertambah 1.
+
+Admin / Sub Admin bisa melakukan hal yang sama lewat **Cancel**, juga saat On Progress, dengan mengisi alasan.
 
 ### Alur 9: Admin mengisi form atas nama user (±3 menit)
 
@@ -279,6 +289,7 @@ Salin ke catatan Anda dan beri tanda `x` pada yang berhasil.
 [ ] Alur 7  Kartu, grafik, ringkasan & rincian cocok; Atur Kartu tersimpan; Export Excel bisa dibuka
 [ ] Alur 8a Sub Admin SED tidak melihat request FPD; User membatalkan saat Pending, kuota kembali
 [ ] Alur 8b Admin membatalkan dengan alasan, alasan tampil di sisi User
+[ ] Alur 8c Satu dari dua lembar dibatalkan, lembar lainnya tetap berjalan
 [ ] Alur 9  Form diisi Admin, tercatat "diisi oleh"
 [ ] Alur 10 Semua batasan memberi hasil sesuai harapan
 ```

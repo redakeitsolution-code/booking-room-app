@@ -163,7 +163,9 @@ class VoucherReportExport
             ->chunk(500, function ($requests) use ($sheet, $photoColumn, &$row, &$number) {
                 /** @var VoucherRequest $r */
                 foreach ($requests as $r) {
-                    foreach ($r->sheets() as $i => $sheetData) {
+                    // Lembar yang dibatalkan sebagian ditulis setelah lembar yang masih berlaku.
+                    foreach ([...$r->sheets(), ...$r->cancelledSheets()] as $i => $sheetData) {
+                        $cancelledSheet = isset($sheetData['cancelled_at']);
                         $row++;
                         $number++;
                         $photoUrl = $sheetData['photo_url'];
@@ -184,19 +186,19 @@ class VoucherReportExport
                             $r->isPhysical() ? 1 : null,
                             $r->amount,
                             $sheetData['number'] ?? '',
-                            VoucherRequest::STATUS_LABELS[$r->status] ?? $r->status,
+                            VoucherRequest::STATUS_LABELS[$cancelledSheet ? VoucherRequest::STATUS_CANCELLED : $r->status] ?? $r->status,
                             $r->validator?->name ?? '',
                             $this->excelDate($r->validated_at),
                             // Request lama hanya punya nominal total: ditulis sekali, di lembar pertama.
                             $sheetData['nominal'] ?? ($i === 0 ? $r->nominal : null),
                             $sheetData['hull_number'] ?? '',
                             $sheetData['driver_name'] ?? '',
-                            $r->completer?->name ?? '',
-                            $this->excelDate($r->completed_at),
+                            $cancelledSheet ? '' : ($r->completer?->name ?? ''),
+                            $cancelledSheet ? null : $this->excelDate($r->completed_at),
                             $photoUrl ?? '',
-                            $r->canceller?->name ?? '',
-                            $this->excelDate($r->cancelled_at),
-                            $r->cancel_reason ?? '',
+                            ($cancelledSheet ? $sheetData['cancelled_by_name'] : $r->canceller?->name) ?? '',
+                            $this->excelDate($cancelledSheet ? $sheetData['cancelled_at'] : $r->cancelled_at),
+                            ($cancelledSheet ? $sheetData['cancel_reason'] : $r->cancel_reason) ?? '',
                         ]);
 
                         if ($photoUrl) {
