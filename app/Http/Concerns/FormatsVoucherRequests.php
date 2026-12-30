@@ -14,7 +14,7 @@ trait FormatsVoucherRequests
     {
         return [
             'user:id,name,email,personal_number',
-            'serials:id,voucher_request_id,serial_number',
+            'serials',
             'quota.department:id,code,name',
             'quota.period:id,name',
             'validator:id,name',
@@ -56,9 +56,7 @@ trait FormatsVoucherRequests
             'validated_at' => $r->validated_at?->toIso8601String(),
             'validated_by_name' => $r->validator?->name,
             'nominal' => $r->nominal,
-            'hull_number' => $r->hull_number,
-            'driver_name' => $r->driver_name,
-            'photo_url' => $r->photo_path ? route('user.vouchers.photo', $r) : null,
+            'sheets' => array_map(fn (array $s) => [...$s, 'usage_date' => $s['usage_date']->toDateString()], $r->sheets()),
             'completed_at' => $r->completed_at?->toIso8601String(),
             'completed_by_name' => $r->completer?->name,
             'completed_by_owner' => $r->completed_by !== null && (int) $r->completed_by === $ownerId,

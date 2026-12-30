@@ -4,6 +4,7 @@ import ConfirmDialog from '@/Components/ConfirmDialog';
 import Pagination from '@/Components/Pagination';
 import CompleteVoucherModal from '@/Components/Voucher/CompleteVoucherModal';
 import VoucherRequestDetails from '@/Components/Voucher/VoucherRequestDetails';
+import VoucherRoutes from '@/Components/Voucher/VoucherRoutes';
 import VoucherStatusBadge from '@/Components/Voucher/VoucherStatusBadge';
 import VoucherTypeBadge from '@/Components/Voucher/VoucherTypeBadge';
 import { PageProps, Paginated, VoucherPeriodSummary, VoucherRequestRow, VoucherType } from '@/types';
@@ -38,16 +39,40 @@ interface VouchersIndexProps extends PageProps {
     activePeriod: VoucherPeriodSummary | null;
     departmentOptions: DepartmentOption[];
     requests: Paginated<VoucherRequestRow>;
+    /** Lembar Fisik terbanyak dalam satu request. */
+    maxSheets: number;
 }
+
+type Trip = {
+    usage_date: string;
+    location_from: string;
+    location_to: string;
+};
+
+/**
+ * Isian lengkap untuk `count` perjalanan. Perjalanan ke-2 dan seterusnya otomatis
+ * bertanggal sama dengan yang pertama, dengan rute bergantian pulang dan pergi.
+ */
+const resolveTrips = (entered: Partial<Trip>[], count: number): Trip[] => {
+    const first: Trip = { usage_date: '', location_from: '', location_to: '', ...entered[0] };
+
+    return Array.from({ length: count }, (_, i) => ({
+        ...first,
+        ...(i % 2 === 1 ? { location_from: first.location_to, location_to: first.location_from } : {}),
+        ...entered[i],
+    }));
+};
 
 type RequestForm = {
     type: VoucherType | '';
     department_id: string;
     /** Nominal voucher Elektrik (Rupiah), diisi bebas. */
     amount: string;
-    usage_date: string;
-    location_from: string;
-    location_to: string;
+    /**
+     * Isian per perjalanan (Fisik: satu per lembar). Kolom yang belum disentuh tidak ada
+     * di sini; nilainya mengikuti perjalanan pertama, lihat resolveTrips().
+     */
+    trips: Partial<Trip>[];
 };
 
 const todayIso = () => {
@@ -59,7 +84,7 @@ const todayIso = () => {
 const inputClass = (hasError: boolean) =>
     `w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary ${hasError ? 'border-red-500' : 'border-gray-300'}`;
 
-export default function VouchersIndex({ activePeriod, departmentOptions = [], requests }: VouchersIndexProps) {
+export default function VouchersIndex({ activePeriod, departmentOptions = [], requests, maxSheets: maxPerRequest }: VouchersIndexProps) {
     const rows = requests?.data ?? [];
     const [showRequestModal, setShowRequestModal] = useState(false);
     const [toCancel, setToCancel] = useState<VoucherRequestRow | null>(null);
@@ -72,9 +97,7 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], re
         type: '',
         department_id: '',
         amount: '',
-        usage_date: '',
-        location_from: '',
-        location_to: '',
+        trips: [],
     });
 
     const physicalLeft = (d: DepartmentOption) => d.physical.remaining > 0 && d.physical.serials.length > 0;
@@ -94,13 +117,15 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], re
         : [];
 
     const availableSerials = selectedDept?.physical.serials ?? [];
-    /** Lembar terbanyak yang bisa diambil: sisa kuota, dan nomor yang memang tersedia. */
-    const maxSheets = selectedDept ? Math.min(selectedDept.physical.remaining, availableSerials.length) : 0;
+    /** Lembar terbanyak yang bisa diambil: batas per request, sisa kuota, dan nomor yang memang tersedia. */
+    const maxSheets = selectedDept ? Math.min(maxPerRequest, selectedDept.physical.remaining, availableSerials.length) : 0;
     const sheetCount = Number(quantity);
     const quantityInvalid = !Number.isInteger(sheetCount) || sheetCount < 1 || sheetCount > maxSheets;
     /** Nomor seri ditentukan sistem: nomor tersedia yang pertama, sebanyak jumlah lembar. */
     const assignedSerials = selectedType === 'physical' && !quantityInvalid ? availableSerials.slice(0, sheetCount) : [];
-    const serialError = Object.entries(form.errors as Record<string, string>).find(([key]) => key.startsWith('serial_numbers'))?.[1];
+    const trips = resolveTrips(form.data.trips, Math.max(1, assignedSerials.length));
+    const errors = form.errors as Record<string, string | undefined>;
+    const serialError = Object.entries(errors).find(([key]) => key.startsWith('serial_numbers'))?.[1];
     const amountNumber = Number(form.data.amount);
 
     const openRequestModal = () => {
@@ -120,9 +145,16 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], re
         form.setData((data) => ({ ...data, department_id: value, amount: '' }));
     };
 
+    const updateTrip = (index: number, change: Partial<Trip>) =>
+        form.setData((data) => {
+            const next = Array.from({ length: Math.max(data.trips.length, index + 1) }, (_, i) => data.trips[i] ?? {});
+            next[index] = { ...next[index], ...change };
+            return { ...data, trips: next };
+        });
+
     const submitRequest = (e: FormEvent) => {
         e.preventDefault();
-        form.transform((data) => ({ ...data, serial_numbers: assignedSerials }));
+        form.transform((data) => ({ ...data, serial_numbers: assignedSerials, trips }));
         form.post('/vouchers', {
             preserveScroll: true,
             onSuccess: () => {
@@ -221,12 +253,14 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], re
                                             <VoucherStatusBadge status={r.status} />
                                             <VoucherTypeBadge type={r.type} />
                                             <span className="font-semibold text-gray-900">{r.department.code}</span>
-                                            <span className="text-sm text-gray-500">· {r.period.name}</span>
+                                            <span className="text-sm text-gray-500">
+                                                · {r.period.name}
+                                                {r.type === 'physical' && <> · {r.quantity} lembar</>}
+                                                {r.type === 'electric' && r.amount !== null && <> · {formatRupiah(r.amount)}</>}
+                                            </span>
                                         </div>
                                         <p className="text-sm text-gray-700">
-                                            {formatDateOnly(r.usage_date)} · {r.location_from} → {r.location_to}
-                                            {r.type === 'physical' && <> · {r.quantity} lembar</>}
-                                            {r.type === 'electric' && r.amount !== null && <> · {formatRupiah(r.amount)}</>}
+                                            <VoucherRoutes request={r} />
                                         </p>
                                         {voucherNumbers(r) && (
                                             <p className="text-xs text-gray-600 mt-1 break-words">
@@ -438,54 +472,67 @@ export default function VouchersIndex({ activePeriod, departmentOptions = [], re
                         </div>
                     )}
 
-                    {/* 4. Tanggal & lokasi */}
-                    <div>
-                        <label className="block font-semibold text-gray-700 mb-1">
-                            Tanggal <span className="text-danger">*</span>
-                        </label>
-                        <input
-                            type="date"
-                            min={todayIso()}
-                            value={form.data.usage_date}
-                            onChange={(e) => form.setData('usage_date', e.target.value)}
-                            className={inputClass(!!form.errors.usage_date)}
-                            required
-                        />
-                        {form.errors.usage_date && <p className="text-red-500 text-sm mt-1">{form.errors.usage_date}</p>}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block font-semibold text-gray-700 mb-1">
-                                Location From <span className="text-danger">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={form.data.location_from}
-                                onChange={(e) => form.setData('location_from', e.target.value)}
-                                className={inputClass(!!form.errors.location_from)}
-                                placeholder="Contoh: Kantor Pusat"
-                                maxLength={255}
-                                required
-                            />
-                            {form.errors.location_from && <p className="text-red-500 text-sm mt-1">{form.errors.location_from}</p>}
-                        </div>
-                        <div>
-                            <label className="block font-semibold text-gray-700 mb-1">
-                                Location To <span className="text-danger">*</span>
-                            </label>
-                            <input
-                                type="text"
-                                value={form.data.location_to}
-                                onChange={(e) => form.setData('location_to', e.target.value)}
-                                className={inputClass(!!form.errors.location_to)}
-                                placeholder="Contoh: Bandara Soekarno-Hatta"
-                                maxLength={255}
-                                required
-                            />
-                            {form.errors.location_to && <p className="text-red-500 text-sm mt-1">{form.errors.location_to}</p>}
-                        </div>
-                    </div>
+                    {/* 4. Tanggal & lokasi, satu isian per lembar */}
+                    {trips.map((trip, i) => (
+                        <fieldset key={i} className={trips.length > 1 ? 'rounded-lg border border-gray-200 p-3 md:p-4 space-y-4 min-w-0' : 'space-y-4 min-w-0'}>
+                            {trips.length > 1 && (
+                                <p className="text-sm font-semibold text-primary">
+                                    Perjalanan {i + 1} · {assignedSerials[i]}
+                                    {i === 1 && <span className="block text-xs font-normal text-gray-500">Terisi otomatis sebagai rute pulang, bisa diubah.</span>}
+                                </p>
+                            )}
+                            <div>
+                                <label htmlFor={`trip-${i}-usage_date`} className="block font-semibold text-gray-700 mb-1">
+                                    Tanggal <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                    id={`trip-${i}-usage_date`}
+                                    type="date"
+                                    min={todayIso()}
+                                    value={trip.usage_date}
+                                    onChange={(e) => updateTrip(i, { usage_date: e.target.value })}
+                                    className={inputClass(!!errors[`trips.${i}.usage_date`])}
+                                    required
+                                />
+                                {errors[`trips.${i}.usage_date`] && <p className="text-red-500 text-sm mt-1">{errors[`trips.${i}.usage_date`]}</p>}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label htmlFor={`trip-${i}-location_from`} className="block font-semibold text-gray-700 mb-1">
+                                        Location From <span className="text-danger">*</span>
+                                    </label>
+                                    <input
+                                        id={`trip-${i}-location_from`}
+                                        type="text"
+                                        value={trip.location_from}
+                                        onChange={(e) => updateTrip(i, { location_from: e.target.value })}
+                                        className={inputClass(!!errors[`trips.${i}.location_from`])}
+                                        placeholder="Contoh: Kantor Pusat"
+                                        maxLength={255}
+                                        required
+                                    />
+                                    {errors[`trips.${i}.location_from`] && <p className="text-red-500 text-sm mt-1">{errors[`trips.${i}.location_from`]}</p>}
+                                </div>
+                                <div>
+                                    <label htmlFor={`trip-${i}-location_to`} className="block font-semibold text-gray-700 mb-1">
+                                        Location To <span className="text-danger">*</span>
+                                    </label>
+                                    <input
+                                        id={`trip-${i}-location_to`}
+                                        type="text"
+                                        value={trip.location_to}
+                                        onChange={(e) => updateTrip(i, { location_to: e.target.value })}
+                                        className={inputClass(!!errors[`trips.${i}.location_to`])}
+                                        placeholder="Contoh: Bandara Soekarno-Hatta"
+                                        maxLength={255}
+                                        required
+                                    />
+                                    {errors[`trips.${i}.location_to`] && <p className="text-red-500 text-sm mt-1">{errors[`trips.${i}.location_to`]}</p>}
+                                </div>
+                            </div>
+                        </fieldset>
+                    ))}
+                    {errors.trips && <p className="text-red-500 text-sm">{errors.trips}</p>}
 
                     <div className="flex justify-end gap-2 pt-2">
                         <button type="button" onClick={() => setShowRequestModal(false)} className="px-4 py-2 border border-gray-300 rounded-lg font-semibold">

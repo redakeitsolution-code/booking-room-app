@@ -154,3 +154,22 @@ File: `VoucherRequestSerial` (model baru), `VoucherRequest`, `VoucherQuota`, `Vo
 ## Perubahan 27 Desember 2026: nomor seri Fisik tidak dipilih user
 
 Menggantikan dropdown nomor seri di atas: user cukup mengisi **Jumlah lembar**, lalu nomor seri langsung **ditampilkan** (nomor tersedia yang pertama, urut pendaftaran Admin) dan tidak bisa diganti. Bila nomornya keburu dipakai user lain, request ditolak dengan pesan di field dan form menampilkan nomor berikutnya untuk diajukan lagi.
+
+## Perubahan 30 Desember 2026: rute dan penyelesaian per lembar
+
+Feedback klien: request 2 lembar (pergi-pulang) hanya bisa diisi untuk satu perjalanan, dan form penyelesaian hanya menerima 1 foto.
+
+Keputusan (hasil wawancara):
+
+- **Pengajuan**: tanggal, Location From, dan Location To diisi **per lembar**. Lembar ke-2 otomatis terisi rute kebalikannya dan bisa diubah.
+- **Penyelesaian**: nominal, nomor lambung, driver, dan 1 foto diisi **per lembar**. Total nominal dijumlahkan otomatis. Elektrik tetap satu isian.
+
+Keputusan teknis (tidak ditanyakan ke klien):
+
+- **Maksimal 20 lembar per request** (`VoucherRequest::MAX_SHEETS`), karena PHP bawaan hanya menerima 20 file per pengiriman form.
+- **Semua lembar diisi sekaligus**. Request tidak bisa Done bila ada lembar yang belum diisi.
+- **Skema**: kolom perjalanan dan penyelesaian ditambahkan ke `voucher_request_serials` (migrasi `2026_12_30_000001`). `voucher_requests` menyimpan perjalanan pertama (dipakai filter tanggal dan grafik tren) dan total nominal.
+- **Data lama** tidak diubah. Kolom lembar yang kosong dibaca dari request-nya (`VoucherRequest::sheets()`); nominal request lama beberapa lembar tetap tampil sebagai total.
+- **Export Excel**: sheet Rincian satu baris per lembar, *Jumlah Lembar* = 1 per baris.
+
+Belum diputuskan: user masih bisa punya beberapa request aktif sekaligus selama departemen atau jenisnya berbeda. Klien mencatat ini sebagai bug; aturan barunya menunggu konfirmasi.

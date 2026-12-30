@@ -242,23 +242,22 @@ class VoucherReportTest extends TestCase
         $this->assertSame('Nominal Elektrik', $details->getCell('N1')->getValue());
         $this->assertSame('Nomor Seri / Nomor Request', $details->getCell('O1')->getValue());
         $this->assertSame('Link Foto', $details->getCell('X1')->getValue());
-        $this->assertSame(7, $details->getHighestDataRow()); // header + 6 request
+        $this->assertSame(8, $details->getHighestDataRow()); // header + 5 request 1 lembar + 1 request 2 lembar
 
-        $photoRow = null;
-        foreach (range(2, 7) as $row) {
-            if ((int) $details->getCell("B{$row}")->getValue() === $withPhoto->id) {
-                $photoRow = $row;
-            }
+        // Satu baris per lembar. Request lama: nominal total hanya di lembar pertama.
+        $rows = array_values(array_filter(range(2, 8), fn (int $row) => (int) $details->getCell("B{$row}")->getValue() === $withPhoto->id));
+        $this->assertCount(2, $rows);
+        foreach ([['00123', 150000], ['00124', null]] as $i => [$serial, $nominal]) {
+            $this->assertSame(1, (int) $details->getCell("M{$rows[$i]}")->getValue());
+            $this->assertSame($serial, $details->getCell("O{$rows[$i]}")->getValue());
+            $this->assertEquals($nominal, $details->getCell("S{$rows[$i]}")->getValue());
+            $this->assertSame(route('user.vouchers.photo', $withPhoto), $details->getCell("X{$rows[$i]}")->getHyperlink()->getUrl());
         }
-        $this->assertNotNull($photoRow);
-        $this->assertSame(2, (int) $details->getCell("M{$photoRow}")->getValue());
-        $this->assertSame('00123, 00124', $details->getCell("O{$photoRow}")->getValue());
-        $this->assertSame(route('user.vouchers.photo', $withPhoto), $details->getCell("X{$photoRow}")->getHyperlink()->getUrl());
 
         $subAdminBook = $this->readXlsx(
             $this->actingAs($this->subAdmin(['FPD']))->get(route('admin.voucher-report', ['export' => '1']))->streamedContent()
         );
-        $this->assertSame(3, $subAdminBook->getSheetByName('Rincian')->getHighestDataRow()); // header + 2 request FPD
+        $this->assertSame(4, $subAdminBook->getSheetByName('Rincian')->getHighestDataRow()); // header + 1 lembar + 2 lembar FPD
     }
 
     public function test_trend_fills_empty_days_and_matches_totals(): void

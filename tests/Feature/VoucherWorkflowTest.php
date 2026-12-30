@@ -21,7 +21,13 @@ class VoucherWorkflowTest extends TestCase
         Storage::fake('local');
     }
 
+    /** Form penyelesaian untuk satu lembar. */
     private function completionPayload(array $overrides = []): array
+    {
+        return ['sheets' => [$this->sheet($overrides)]];
+    }
+
+    private function sheet(array $overrides = []): array
     {
         return [
             'nominal' => 150000,
@@ -158,6 +164,41 @@ class VoucherWorkflowTest extends TestCase
         $this->assertStringStartsWith('voucher-photos/', $fresh->photo_path);
     }
 
+    public function test_each_sheet_is_completed_with_its_own_data_and_photo(): void
+    {
+        $period = $this->activePeriod(['SED' => 5]);
+        $owner = $this->regularUser();
+        $request = $this->makeVoucherRequest($owner, $period, 'SED', VoucherRequest::STATUS_ON_PROGRESS, ['serial_numbers' => ['SED-001', 'SED-002']]);
+        $complete = fn (array $sheets) => $this->actingAs($owner)->post(route('user.vouchers.complete', $request), ['sheets' => $sheets]);
+
+        $complete([$this->sheet()])->assertSessionHasErrors('sheets');
+        $complete([$this->sheet(), $this->sheet(['photo' => null])])->assertSessionHasErrors('sheets.1.photo');
+        $this->assertSame('on_progress', $request->fresh()->status);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        $complete([
+            $this->sheet(['nominal' => 150000, 'hull_number' => 'BB 1']),
+            $this->sheet(['nominal' => 175000, 'hull_number' => 'BB 2', 'driver_name' => 'Pak Andi']),
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $fresh = $request->fresh();
+        $this->assertSame('done', $fresh->status);
+        $this->assertSame(325000, $fresh->nominal);
+        $this->assertSame([150000, 175000], array_column($fresh->sheets(), 'nominal'));
+        $this->assertSame(['BB 1', 'BB 2'], array_column($fresh->sheets(), 'hull_number'));
+        $this->assertSame(['Pak Budi', 'Pak Andi'], array_column($fresh->sheets(), 'driver_name'));
+        $this->assertCount(2, array_unique($fresh->serials->pluck('photo_path')->all()));
+
+        foreach ($fresh->sheets() as $sheet) {
+            $this->actingAs($owner)->get($sheet['photo_url'])->assertOk();
+            $this->actingAs($this->regularUser())->get($sheet['photo_url'])->assertForbidden();
+        }
+
+        // Foto lembar milik request lain tidak bisa dibuka lewat request sendiri
+        $other = $this->makeVoucherRequest($owner, $period, 'SED', VoucherRequest::STATUS_DONE, ['serial_number' => 'SED-003']);
+        $this->actingAs($owner)->get(route('user.vouchers.photo', [$other, $fresh->serials->first()->id]))->assertNotFound();
+    }
+
     public function test_sub_admin_can_complete_on_behalf_of_user(): void
     {
         $period = $this->activePeriod();
@@ -209,13 +250,13 @@ class VoucherWorkflowTest extends TestCase
                 'hull_number' => '',
                 'photo' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
             ]))
-            ->assertSessionHasErrors(['nominal', 'hull_number', 'photo']);
+            ->assertSessionHasErrors(['sheets.0.nominal', 'sheets.0.hull_number', 'sheets.0.photo']);
 
         $this->actingAs($owner)
             ->post(route('user.vouchers.complete', $onProgress), $this->completionPayload([
                 'photo' => UploadedFile::fake()->image('besar.jpg')->size(3000),
             ]))
-            ->assertSessionHasErrors('photo');
+            ->assertSessionHasErrors('sheets.0.photo');
     }
 
     public function test_photo_is_only_visible_to_owner_and_managers(): void

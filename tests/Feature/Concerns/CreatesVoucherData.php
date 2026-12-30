@@ -115,6 +115,8 @@ trait CreatesVoucherData
     /**
      * Request Fisik 1 lembar dengan nomor seri pertama yang tersedia di departemen itu.
      * `serial_number` di $overrides = singkatan untuk satu lembar dengan nomor itu.
+     * `trips` otomatis dibuat sebanyak lembarnya; `usage_date`, `location_from`, dan
+     * `location_to` di $overrides berlaku untuk semua perjalanan.
      */
     protected function submitPayload(string $code, array $overrides = []): array
     {
@@ -131,15 +133,21 @@ trait CreatesVoucherData
             ->orderBy('id')
             ->value('serial_number');
 
-        return [
-            'type' => VoucherRequest::TYPE_PHYSICAL,
-            'department_id' => $this->dept($code)->id,
-            'serial_numbers' => [$serial ?? "{$code}-001"],
+        $trip = [
             'usage_date' => now()->toDateString(),
             'location_from' => 'Kantor Pusat',
             'location_to' => 'Bandara Soekarno-Hatta',
-            ...$overrides,
         ];
+        $trip = [...$trip, ...array_intersect_key($overrides, $trip)];
+
+        $payload = [
+            'type' => VoucherRequest::TYPE_PHYSICAL,
+            'department_id' => $this->dept($code)->id,
+            'serial_numbers' => [$serial ?? "{$code}-001"],
+            ...array_diff_key($overrides, $trip),
+        ];
+
+        return ['trips' => array_fill(0, max(1, count($payload['serial_numbers'] ?? [])), $trip), ...$payload];
     }
 
     protected function electricPayload(string $code, int $amount = 100000, array $overrides = []): array

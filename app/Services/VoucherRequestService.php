@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\VoucherPeriod;
 use App\Models\VoucherQuota;
 use App\Models\VoucherRequest;
+use App\Models\VoucherRequestSerial;
 use App\Models\VoucherSerial;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,10 @@ use Throwable;
  * - Elektrik: user mengisi nominal sendiri, yang dipotong dari budget departemen;
  *   Nomor Request-nya digenerate sistem.
  *
+ * Tiap lembar Fisik adalah satu perjalanan: tanggal, rute, dan data penyelesaiannya
+ * disimpan di lembar itu. Baris request menyimpan perjalanan pertama (dipakai filter
+ * tanggal laporan) dan total nominal.
+ *
  * User boleh mengajukan lagi ke jenis & departemen yang sama setelah request
  * sebelumnya Done atau di-Cancel; selama masih Pending / On Progress belum boleh.
  */
@@ -38,7 +43,7 @@ class VoucherRequestService
     public const PHOTO_DISK = 'local';
 
     /**
-     * @param  array{type:string, department_id:int, amount?:int|null, serial_numbers?:list<string>|null, usage_date:string, location_from:string, location_to:string}  $data
+     * @param  array{type:string, department_id:int, amount?:int|null, serial_numbers?:list<string>|null, trips:list<array{usage_date:string, location_from:string, location_to:string}>}  $data  `trips` urut sesuai `serial_numbers`; Elektrik hanya satu
      *
      * @throws VoucherException
      * @throws ValidationException dengan key `serial_numbers` / `amount` bila pilihan user tidak bisa dipenuhi
@@ -96,20 +101,35 @@ class VoucherRequestService
                 'type' => $type,
                 'quantity' => $isElectric ? 1 : count($serials),
                 'amount' => $amount,
-                'usage_date' => $data['usage_date'],
-                'location_from' => $data['location_from'],
-                'location_to' => $data['location_to'],
+                ...$this->trip($data['trips'][0]),
                 'status' => VoucherRequest::STATUS_PENDING,
             ]);
 
             if ($isElectric) {
                 $request->update(['serial_number' => $this->electricSerial($request)]);
             } else {
-                $request->serials()->createMany(array_map(fn (string $number) => ['serial_number' => $number], $serials));
+                $request->serials()->createMany(array_map(
+                    fn (string $number, array $trip) => ['serial_number' => $number, ...$this->trip($trip)],
+                    $serials,
+                    $data['trips'],
+                ));
             }
 
             return $request->load('serials');
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $trip
+     * @return array{usage_date:string, location_from:string, location_to:string}
+     */
+    private function trip(array $trip): array
+    {
+        return [
+            'usage_date' => $trip['usage_date'],
+            'location_from' => $trip['location_from'],
+            'location_to' => $trip['location_to'],
+        ];
     }
 
     /**
@@ -262,34 +282,54 @@ class VoucherRequestService
 
     /**
      * On Progress → Done. Diisi pemilik, atau Admin / Sub Admin atas nama user.
-     * Fisik: nominal total semua lembar. Elektrik: nominal otomatis sama dengan yang diajukan.
+     * Fisik: satu isian per lembar, nominal request = jumlah semua lembar.
+     * Elektrik: satu isian, nominal otomatis sama dengan yang diajukan.
      *
-     * @param  array{nominal?:int|null, hull_number:string, driver_name:string}  $data
+     * @param  list<array{nominal?:int|string|null, hull_number:string, driver_name:string, photo:UploadedFile}>  $sheets  urut sesuai VoucherRequest::sheets()
      */
-    public function complete(User $actor, VoucherRequest $request, array $data, UploadedFile $photo): VoucherRequest
+    public function complete(User $actor, VoucherRequest $request, array $sheets): VoucherRequest
     {
-        $path = null;
+        $paths = [];
 
         try {
-            return DB::transaction(function () use ($actor, $request, $data, $photo, &$path) {
+            return DB::transaction(function () use ($actor, $request, $sheets, &$paths) {
                 $locked = $this->lock($request);
 
                 if (! $locked->isOnProgress()) {
                     throw new VoucherException('Form penyelesaian hanya bisa diisi untuk request berstatus On Progress.');
                 }
 
-                $path = $photo->store('voucher-photos/'.now()->format('Y/m'), self::PHOTO_DISK);
+                if (count($sheets) !== $locked->sheetCount()) {
+                    throw new VoucherException('Form penyelesaian harus diisi untuk semua lembar.');
+                }
 
-                if (! $path) {
-                    throw new VoucherException('Foto gagal disimpan. Silakan coba lagi.');
+                $completions = [];
+
+                foreach ($sheets as $sheet) {
+                    $path = $sheet['photo']->store('voucher-photos/'.now()->format('Y/m'), self::PHOTO_DISK);
+
+                    if (! $path) {
+                        throw new VoucherException('Foto gagal disimpan. Silakan coba lagi.');
+                    }
+
+                    $paths[] = $path;
+                    $completions[] = [
+                        'nominal' => $locked->isElectric() ? $locked->amount : (int) $sheet['nominal'],
+                        'hull_number' => $sheet['hull_number'],
+                        'driver_name' => $sheet['driver_name'],
+                        'photo_path' => $path,
+                    ];
+                }
+
+                if ($locked->isElectric() || $locked->serials->isEmpty()) {
+                    $locked->fill($completions[0]);
+                } else {
+                    $locked->serials->each(fn (VoucherRequestSerial $serial, int $i) => $serial->update($completions[$i]));
+                    $locked->fill(['nominal' => array_sum(array_column($completions, 'nominal'))]);
                 }
 
                 $locked->update([
                     'status' => VoucherRequest::STATUS_DONE,
-                    'nominal' => $locked->isElectric() ? $locked->amount : (int) $data['nominal'],
-                    'hull_number' => $data['hull_number'],
-                    'driver_name' => $data['driver_name'],
-                    'photo_path' => $path,
                     'completed_by' => $actor->id,
                     'completed_at' => now(),
                 ]);
@@ -298,9 +338,7 @@ class VoucherRequestService
             });
         } catch (Throwable $e) {
             // Jangan tinggalkan file yatim bila penyimpanan data gagal.
-            if ($path) {
-                Storage::disk(self::PHOTO_DISK)->delete($path);
-            }
+            Storage::disk(self::PHOTO_DISK)->delete($paths);
 
             throw $e;
         }

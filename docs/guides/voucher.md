@@ -18,7 +18,7 @@ User       : pilih Jenis → Departemen → (Fisik: Jumlah lembar, nomor seri ot
 Admin / Sub Admin (departemen terkait): Validasi ..................... On Progress
              (Fisik: serahkan lembar dengan nomor yang tertulis di request)
 User (atau Admin / Sub Admin bila user sibuk): Form penyelesaian ...... Done
-             (Fisik: nominal total semua lembar; Elektrik: nominal otomatis = yang diajukan)
+             (Fisik: satu isian per lembar; Elektrik: nominal otomatis = yang diajukan)
 Cancel     : User saat Pending; Admin / Sub Admin saat Pending atau On Progress (wajib alasan)
 ```
 
@@ -26,6 +26,7 @@ Aturan penting:
 
 - Jatah langsung **dipesan saat request diajukan**: Fisik sebanyak lembar yang diminta (dengan nomor serinya), Elektrik sebesar nominal yang diisi. Request yang di-Cancel mengembalikan semua nomor Fisik atau budgetnya.
 - Selama user masih punya request **Pending / On Progress** untuk satu jenis di satu departemen, user belum bisa mengajukan jenis itu lagi ke departemen itu. Setelah request tersebut **Done** (atau di-Cancel), user boleh mengajukan lagi. Fisik dan Elektrik dihitung terpisah.
+- Tiap **lembar Fisik adalah satu perjalanan**, dengan tanggal, rute, dan data penyelesaian (nominal, nomor lambung, driver, foto) sendiri. Satu request maksimal **20 lembar**. Request menjadi Done setelah semua lembar diisi sekaligus.
 - Periode hanya punya **tanggal mulai**. Periode berlaku sampai sehari sebelum periode berikutnya dimulai; periode terbaru berjalan terus sampai Admin membuat periode baru.
 - Request hanya bisa diajukan selama ada **periode aktif**. Sisa jatah hangus saat periode berganti.
 - Satu nomor seri tidak boleh dipakai dua request yang belum di-Cancel, dan tidak boleh terdaftar dua kali dalam satu periode.
@@ -108,11 +109,11 @@ Filter tersedia per status, periode (default: periode aktif), departemen, jenis,
 - **Grafik tren**: garis jumlah request atau total nominal per tanggal voucher, dipisah Fisik dan Elektrik. Bila datanya lebih dari 62 hari, dikelompokkan per bulan. Arahkan kursor (atau fokus lalu panah kiri/kanan) untuk membaca angkanya, atau buka **Lihat sebagai tabel**.
 - **Grafik per departemen**: batang horizontal, bisa diganti antara total nominal, jumlah request, Fisik terpakai, dan Elektrik terpakai. Arahkan kursor (atau Tab) ke batang untuk melihat rinciannya.
 - **Ringkasan per departemen**: nomor urut, Fisik (pemakaian, kuota, terpakai, sisa), Elektrik (budget, terpakai, sisa), jumlah request, total nominal, dan baris **Total**.
-- **Rincian request**: nomor urut, jenis (Fisik dengan jumlah lembar, Elektrik dengan nominalnya), nomor seri / Nomor Request, tanggal, rute, status, nominal, nomor lambung, driver, foto. Jumlah baris per halaman bisa dipilih (10 / 20 / 50 / 100).
-- **Export Excel** (.xlsx) mengikuti filter yang aktif. Isinya sheet *Ringkasan* dan *Rincian*, termasuk link foto yang bisa diklik (membukanya tetap perlu login). Sub Admin hanya mendapat data departemennya.
+- **Rincian request**: nomor urut, jenis (Fisik dengan jumlah lembar, Elektrik dengan nominalnya), nomor seri / Nomor Request, tanggal, rute, status, nominal, nomor lambung, driver, foto. Request beberapa lembar tampil satu baris per lembar. Jumlah request per halaman bisa dipilih (10 / 20 / 50 / 100).
+- **Export Excel** (.xlsx) mengikuti filter yang aktif. Isinya sheet *Ringkasan* dan *Rincian*, termasuk link foto yang bisa diklik (membukanya tetap perlu login). Sub Admin hanya mendapat data departemennya. Sheet *Rincian* berisi satu baris per lembar Fisik; lembar dari request yang sama punya **ID** yang sama.
 - **Export Rincian** (tombol di bagian *Rincian request*) mengunduh .xlsx berisi sheet *Rincian* saja, sesuai filter yang aktif. Semua request ikut terunduh, bukan hanya halaman yang sedang tampil.
 
-"Terpakai" = Pending + On Progress + Done (jatah yang sudah dipesan). Angka Fisik dihitung per **lembar**, jumlah request per **request**: satu request 3 lembar = Fisik terpakai 3, jumlah request 1. Dengan filter tanggal, angka terpakai, jumlah request, dan nominal mengikuti rentang tanggal; kuota, budget, dan sisa tetap dihitung dari seluruh periode.
+"Terpakai" = Pending + On Progress + Done (jatah yang sudah dipesan). Angka Fisik dihitung per **lembar**, jumlah request per **request**: satu request 3 lembar = Fisik terpakai 3, jumlah request 1. Filter tanggal dan grafik tren memakai tanggal **perjalanan pertama** di tiap request. Dengan filter tanggal, angka terpakai, jumlah request, dan nominal mengikuti rentang tanggal; kuota, budget, dan sisa tetap dihitung dari seluruh periode.
 
 ## User
 
@@ -122,10 +123,10 @@ Filter tersedia per status, periode (default: periode aktif), departemen, jenis,
 2. **Request Voucher**:
    1. Pilih **jenis**: Fisik atau Elektrik.
    2. Pilih **departemen**. Departemen yang jatahnya habis, atau yang masih punya request Anda (Pending / On Progress) untuk jenis itu, tidak bisa dipilih.
-   3. Fisik: isi **Jumlah lembar** (maksimal sisa kuota departemen). **Nomor seri** langsung tampil sesuai urutan nomor yang tersedia dan tidak bisa dipilih atau diganti. Elektrik: isi **Nominal (Rp)**, maksimal sisa budget departemen.
-   4. Isi **Tanggal** (satu tanggal), Location From, dan Location To.
+   3. Fisik: isi **Jumlah lembar** (maksimal sisa kuota departemen, dan 20 lembar per request). **Nomor seri** langsung tampil sesuai urutan nomor yang tersedia dan tidak bisa dipilih atau diganti. Elektrik: isi **Nominal (Rp)**, maksimal sisa budget departemen.
+   4. Isi **Tanggal**, Location From, dan Location To. Fisik lebih dari satu lembar: tiap lembar punya isian sendiri. Lembar ke-2 otomatis terisi rute pulang (kebalikan lembar pertama) di tanggal yang sama, dan masih bisa diubah.
 3. Tunggu validasi. Selama masih Pending, request bisa dibatalkan. Nomor seri (Fisik) atau Nomor Request (Elektrik) tampil di daftar sejak request diajukan.
-4. Setelah perjalanan (status On Progress), klik **Isi Form Penyelesaian**: nominal (Fisik saja, total semua lembar; Elektrik otomatis sama dengan nominal yang diajukan), nomor lambung, nama driver, dan 1 foto (JPG/PNG/WEBP, maks 2 MB). Status menjadi Done.
+4. Setelah perjalanan (status On Progress), klik **Isi Form Penyelesaian**: nominal (Fisik saja; Elektrik otomatis sama dengan nominal yang diajukan), nomor lambung, nama driver, dan 1 foto (JPG/PNG/WEBP, maks 2 MB). Fisik lebih dari satu lembar: isi semuanya untuk **tiap lembar**; total nominal dijumlahkan otomatis. Status menjadi Done.
 
 ## Data contoh (development)
 
