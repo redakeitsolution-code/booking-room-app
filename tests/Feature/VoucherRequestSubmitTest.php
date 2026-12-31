@@ -164,7 +164,7 @@ class VoucherRequestSubmitTest extends TestCase
     public function test_once_per_department_rule_resets_in_a_new_period(): void
     {
         $user = $this->regularUser();
-        $old = $this->periodStarting(now()->subMonth()->startOfMonth()->toDateString(), ['SED' => 5], 'Lalu');
+        $old = $this->periodStarting(now()->startOfMonth()->subMonth()->toDateString(), ['SED' => 5], 'Lalu');
         $this->makeVoucherRequest($user, $old, 'SED', VoucherRequest::STATUS_DONE);
         $this->periodStarting(now()->startOfMonth()->toDateString(), ['SED' => 5], 'Sekarang');
 
