@@ -219,10 +219,12 @@ class VoucherElectricTest extends TestCase
 
         $this->actingAs($owner)
             ->post(route('user.vouchers.complete', $request), [
-                'nominal' => 999999,
-                'hull_number' => 'BB 1',
-                'driver_name' => 'Budi',
-                'photo' => UploadedFile::fake()->image('struk.jpg'),
+                'sheets' => [[
+                    'nominal' => 999999,
+                    'hull_number' => 'BB 1',
+                    'driver_name' => 'Budi',
+                    'photo' => UploadedFile::fake()->image('struk.jpg'),
+                ]],
             ])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('success');

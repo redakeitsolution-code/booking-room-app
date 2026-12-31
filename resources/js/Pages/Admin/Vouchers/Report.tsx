@@ -16,7 +16,6 @@ import {
     VOUCHER_STATUSES,
     VOUCHER_TYPE_LABELS,
     VOUCHER_TYPES,
-    voucherNumbers,
 } from '@/utils/voucher';
 import { router, usePage } from '@inertiajs/react';
 import { KeyboardEvent, useState } from 'react';
@@ -687,53 +686,78 @@ export default function VoucherReport({
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {rows.map((r, i) => (
-                                                <tr key={r.id} className="border-t border-gray-100 align-top">
-                                                    <td className="px-3 py-2.5 text-gray-500 tabular-nums">{(details.from ?? 1) + i}</td>
-                                                    <td className="px-3 py-2.5">
-                                                        <div className="font-medium text-gray-900">{r.user.name}</div>
-                                                        {r.user.personal_number && <div className="text-xs text-gray-500">{r.user.personal_number}</div>}
-                                                    </td>
-                                                    <td className="px-3 py-2.5 font-semibold">{r.department.code}</td>
-                                                    <td className="px-3 py-2.5">
-                                                        <VoucherTypeBadge type={r.type} />
-                                                        {r.type === 'physical' && <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{r.quantity} lembar</div>}
-                                                        {r.type === 'electric' && r.amount !== null && (
-                                                            <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{formatRupiah(r.amount)}</div>
+                                            {rows.map((r, i) =>
+                                                // Satu baris per lembar; kolom milik request digabung (rowSpan).
+                                                r.sheets.map((s, n) => (
+                                                    <tr key={`${r.id}-${n}`} className="border-t border-gray-100 align-top">
+                                                        {n === 0 && (
+                                                            <>
+                                                                <td rowSpan={r.sheets.length} className="px-3 py-2.5 text-gray-500 tabular-nums">
+                                                                    {(details.from ?? 1) + i}
+                                                                </td>
+                                                                <td rowSpan={r.sheets.length} className="px-3 py-2.5">
+                                                                    <div className="font-medium text-gray-900">{r.user.name}</div>
+                                                                    {r.user.personal_number && <div className="text-xs text-gray-500">{r.user.personal_number}</div>}
+                                                                </td>
+                                                                <td rowSpan={r.sheets.length} className="px-3 py-2.5 font-semibold">
+                                                                    {r.department.code}
+                                                                </td>
+                                                                <td rowSpan={r.sheets.length} className="px-3 py-2.5">
+                                                                    <VoucherTypeBadge type={r.type} />
+                                                                    {r.type === 'physical' && (
+                                                                        <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{r.quantity} lembar</div>
+                                                                    )}
+                                                                    {r.type === 'electric' && r.amount !== null && (
+                                                                        <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">{formatRupiah(r.amount)}</div>
+                                                                    )}
+                                                                </td>
+                                                            </>
                                                         )}
-                                                    </td>
-                                                    <td className="px-3 py-2.5 min-w-[9rem] max-w-[16rem] break-words">{voucherNumbers(r) || '-'}</td>
-                                                    <td className="px-3 py-2.5">
-                                                        <div className="whitespace-nowrap">{formatDateOnly(r.usage_date)}</div>
-                                                        <div className="text-xs text-gray-500">
-                                                            {r.location_from} → {r.location_to}
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-3 py-2.5">
-                                                        <VoucherStatusBadge status={r.status} />
-                                                        {r.status === 'cancelled' && r.cancel_reason && (
-                                                            <div className="text-xs text-gray-500 mt-1 max-w-[12rem]">{r.cancel_reason}</div>
+                                                        <td className="px-3 py-2.5 min-w-[9rem] max-w-[16rem] break-words">{s.number ?? '-'}</td>
+                                                        <td className="px-3 py-2.5">
+                                                            <div className="whitespace-nowrap">{formatDateOnly(s.usage_date)}</div>
+                                                            <div className="text-xs text-gray-500">
+                                                                {s.location_from} → {s.location_to}
+                                                            </div>
+                                                        </td>
+                                                        {n === 0 && (
+                                                            <td rowSpan={r.sheets.length} className="px-3 py-2.5">
+                                                                <VoucherStatusBadge status={r.status} />
+                                                                {r.status === 'cancelled' && r.cancel_reason && (
+                                                                    <div className="text-xs text-gray-500 mt-1 max-w-[12rem]">{r.cancel_reason}</div>
+                                                                )}
+                                                            </td>
                                                         )}
-                                                    </td>
-                                                    <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatRupiah(r.nominal)}</td>
-                                                    <td className="px-3 py-2.5">{r.hull_number ?? '-'}</td>
-                                                    <td className="px-3 py-2.5">{r.driver_name ?? '-'}</td>
-                                                    <td className="px-3 py-2.5">
-                                                        {r.photo_url ? (
-                                                            <a
-                                                                href={r.photo_url}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
-                                                            >
-                                                                Lihat <FaExternalLinkAlt className="text-xs" />
-                                                            </a>
-                                                        ) : (
-                                                            '-'
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
+                                                        <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
+                                                            {s.nominal === null && r.nominal !== null && n === 0 ? (
+                                                                // Request lama: hanya nominal total yang tercatat.
+                                                                <>
+                                                                    {formatRupiah(r.nominal)}
+                                                                    <div className="text-xs text-gray-500">total {r.quantity} lembar</div>
+                                                                </>
+                                                            ) : (
+                                                                formatRupiah(s.nominal)
+                                                            )}
+                                                        </td>
+                                                        <td className="px-3 py-2.5">{s.hull_number ?? '-'}</td>
+                                                        <td className="px-3 py-2.5">{s.driver_name ?? '-'}</td>
+                                                        <td className="px-3 py-2.5">
+                                                            {s.photo_url ? (
+                                                                <a
+                                                                    href={s.photo_url}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
+                                                                >
+                                                                    Lihat <FaExternalLinkAlt className="text-xs" />
+                                                                </a>
+                                                            ) : (
+                                                                '-'
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                )),
+                                            )}
                                         </tbody>
                                     </table>
                                 </div>

@@ -123,9 +123,8 @@ Login sebagai **User**.
    - **Jenis voucher**: pilih **Fisik**.
    - **Departemen**: pilih SED.
    - **Jumlah lembar**: isi `2`. **Nomor seri** `SED-001` dan `SED-002` langsung tampil. Nomor ditentukan otomatis dan tidak bisa dipilih atau diganti.
-   - **Tanggal**: hari ini atau setelahnya.
-   - **Location From**: contoh `Kantor Pusat`.
-   - **Location To**: contoh `Bandara Soekarno-Hatta`.
+   - **Perjalanan 1** (`SED-001`): **Tanggal** hari ini atau setelahnya, **Location From** contoh `Kantor Pusat`, **Location To** contoh `Bandara Soekarno-Hatta`.
+   - **Perjalanan 2** (`SED-002`): otomatis terisi rute pulang (`Bandara Soekarno-Hatta` → `Kantor Pusat`) di tanggal yang sama. Boleh diubah.
 5. Klik **Ajukan**.
 
 **Berhasil jika:**
@@ -171,13 +170,16 @@ Login kembali sebagai **User**.
 1. Buka **Voucher → Voucher Saya**. Request tadi sekarang berstatus **On Progress** dengan keterangan *"Sudah divalidasi. Setelah perjalanan, isi form penyelesaian."*
 2. Klik **Isi Form Penyelesaian**.
 3. Isi form:
-   - **Nominal (Rp)**: total untuk semua lembar, angka saja tanpa titik, contoh `150000`. Untuk voucher **Elektrik** kolom ini tidak ada; nominal otomatis sama dengan yang diajukan.
+   Request Fisik 2 lembar menampilkan dua kotak isian, *Lembar 1 dari 2* dan *Lembar 2 dari 2*. Isi keduanya:
+   - **Nominal (Rp)**: untuk lembar itu, angka saja tanpa titik, contoh `150000`. Untuk voucher **Elektrik** kolom ini tidak ada; nominal otomatis sama dengan yang diajukan.
    - **Nomor Lambung**: contoh `BB 1234`.
    - **Nama Driver**.
-   - **Foto**: JPG, PNG, atau WEBP, maksimal 2 MB.
+   - **Foto**: satu foto per lembar. JPG, PNG, atau WEBP, maksimal 2 MB.
+
+   Di bawahnya tampil **Total nominal** semua lembar.
 4. Klik **Simpan & Selesai**. Ulangi untuk request Elektrik.
 
-**Berhasil jika:** muncul pesan *"Form penyelesaian tersimpan. Status voucher: Done."* Di **Detail** terlihat jenis, nomor seri, nominal, nomor lambung, nama driver, dan tautan **Lihat foto**. Nominal request Elektrik = `Rp 175.000`.
+**Berhasil jika:** muncul pesan *"Form penyelesaian tersimpan. Status voucher: Done."* Di **Detail** terlihat total nominal, lalu untuk tiap lembar: nomor seri, tanggal, rute, nominal, nomor lambung, nama driver, dan tautan **Lihat foto**. Nominal request Elektrik = `Rp 175.000`.
 
 Foto disimpan secara private. Hanya pemohon, Admin, dan Sub Admin departemen terkait yang bisa membukanya.
 

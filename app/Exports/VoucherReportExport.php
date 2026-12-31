@@ -17,8 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Export Laporan Voucher ke Excel (.xlsx), mengikuti filter yang aktif:
  * - sheet "Ringkasan": angka per departemen + baris Total,
- * - sheet "Rincian": semua request, termasuk link foto (bisa diklik;
- *   membukanya tetap perlu login dengan akses ke request tersebut).
+ * - sheet "Rincian": semua request, satu baris per lembar Fisik (kolom ID sama untuk
+ *   lembar dari request yang sama), termasuk link foto (bisa diklik; membukanya tetap perlu login dengan akses ke request tersebut).
  *
  * Tanpa ringkasan ($summary null), file hanya berisi sheet "Rincian".
  */
@@ -163,43 +163,46 @@ class VoucherReportExport
             ->chunk(500, function ($requests) use ($sheet, $photoColumn, &$row, &$number) {
                 /** @var VoucherRequest $r */
                 foreach ($requests as $r) {
-                    $row++;
-                    $number++;
-                    $photoUrl = $r->photo_path ? route('user.vouchers.photo', $r) : null;
+                    foreach ($r->sheets() as $i => $sheetData) {
+                        $row++;
+                        $number++;
+                        $photoUrl = $sheetData['photo_url'];
 
-                    $this->writeRow($sheet, $row, [
-                        $number,
-                        $r->id,
-                        $r->quota->period->name,
-                        $r->typeLabel(),
-                        $r->quota->department->code,
-                        $r->quota->department->name,
-                        $r->user->name,
-                        $r->user->personal_number ?? '',
-                        $this->excelDate($r->created_at),
-                        $this->excelDate($r->usage_date),
-                        $r->location_from,
-                        $r->location_to,
-                        $r->isPhysical() ? $r->quantity : null,
-                        $r->amount,
-                        implode(', ', $r->voucherNumbers()),
-                        VoucherRequest::STATUS_LABELS[$r->status] ?? $r->status,
-                        $r->validator?->name ?? '',
-                        $this->excelDate($r->validated_at),
-                        $r->nominal,
-                        $r->hull_number ?? '',
-                        $r->driver_name ?? '',
-                        $r->completer?->name ?? '',
-                        $this->excelDate($r->completed_at),
-                        $photoUrl ?? '',
-                        $r->canceller?->name ?? '',
-                        $this->excelDate($r->cancelled_at),
-                        $r->cancel_reason ?? '',
-                    ]);
+                        $this->writeRow($sheet, $row, [
+                            $number,
+                            $r->id,
+                            $r->quota->period->name,
+                            $r->typeLabel(),
+                            $r->quota->department->code,
+                            $r->quota->department->name,
+                            $r->user->name,
+                            $r->user->personal_number ?? '',
+                            $this->excelDate($r->created_at),
+                            $this->excelDate($sheetData['usage_date']),
+                            $sheetData['location_from'],
+                            $sheetData['location_to'],
+                            $r->isPhysical() ? 1 : null,
+                            $r->amount,
+                            $sheetData['number'] ?? '',
+                            VoucherRequest::STATUS_LABELS[$r->status] ?? $r->status,
+                            $r->validator?->name ?? '',
+                            $this->excelDate($r->validated_at),
+                            // Request lama hanya punya nominal total: ditulis sekali, di lembar pertama.
+                            $sheetData['nominal'] ?? ($i === 0 ? $r->nominal : null),
+                            $sheetData['hull_number'] ?? '',
+                            $sheetData['driver_name'] ?? '',
+                            $r->completer?->name ?? '',
+                            $this->excelDate($r->completed_at),
+                            $photoUrl ?? '',
+                            $r->canceller?->name ?? '',
+                            $this->excelDate($r->cancelled_at),
+                            $r->cancel_reason ?? '',
+                        ]);
 
-                    if ($photoUrl) {
-                        $sheet->getCell("{$photoColumn}{$row}")->getHyperlink()->setUrl($photoUrl);
-                        $sheet->getStyle("{$photoColumn}{$row}")->getFont()->setUnderline(true)->getColor()->setARGB('FF1D4ED8');
+                        if ($photoUrl) {
+                            $sheet->getCell("{$photoColumn}{$row}")->getHyperlink()->setUrl($photoUrl);
+                            $sheet->getStyle("{$photoColumn}{$row}")->getFont()->setUnderline(true)->getColor()->setARGB('FF1D4ED8');
+                        }
                     }
                 }
             });

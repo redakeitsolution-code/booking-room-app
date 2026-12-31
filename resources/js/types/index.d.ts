@@ -135,6 +135,22 @@ export type VoucherStatus = 'pending' | 'on_progress' | 'done' | 'cancelled';
 
 export type VoucherType = 'physical' | 'electric';
 
+/** Satu perjalanan: satu lembar Fisik, atau satu voucher Elektrik. */
+export interface VoucherSheet {
+    /** null untuk Elektrik dan request Fisik lama yang belum bernomor. */
+    serial_id: number | null;
+    /** Nomor seri (Fisik) atau Nomor Request (Elektrik). */
+    number: string | null;
+    usage_date: string;
+    location_from: string;
+    location_to: string;
+    /** null selama belum Done, dan di request lama beberapa lembar yang hanya punya nominal total. */
+    nominal: number | null;
+    hull_number: string | null;
+    driver_name: string | null;
+    photo_url: string | null;
+}
+
 export interface VoucherRequestRow {
     id: number;
     status: VoucherStatus;
@@ -152,16 +168,17 @@ export interface VoucherRequestRow {
     period: { id: number; name: string };
     department: { id: number; code: string; name: string };
     user: { id: number; name: string; personal_number: string | null; email: string | null };
+    /** Tanggal & rute perjalanan pertama; lengkapnya di `sheets`. */
     usage_date: string;
     location_from: string;
     location_to: string;
     created_at: string | null;
     validated_at: string | null;
     validated_by_name: string | null;
+    /** Total semua lembar. */
     nominal: number | null;
-    hull_number: string | null;
-    driver_name: string | null;
-    photo_url: string | null;
+    /** Minimal satu, urut sesuai lembar. */
+    sheets: VoucherSheet[];
     completed_at: string | null;
     completed_by_name: string | null;
     completed_by_owner: boolean;

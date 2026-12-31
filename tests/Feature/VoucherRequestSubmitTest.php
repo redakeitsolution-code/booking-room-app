@@ -164,7 +164,7 @@ class VoucherRequestSubmitTest extends TestCase
     public function test_once_per_department_rule_resets_in_a_new_period(): void
     {
         $user = $this->regularUser();
-        $old = $this->periodStarting(now()->subMonth()->startOfMonth()->toDateString(), ['SED' => 5], 'Lalu');
+        $old = $this->periodStarting(now()->startOfMonth()->subMonth()->toDateString(), ['SED' => 5], 'Lalu');
         $this->makeVoucherRequest($user, $old, 'SED', VoucherRequest::STATUS_DONE);
         $this->periodStarting(now()->startOfMonth()->toDateString(), ['SED' => 5], 'Sekarang');
 
@@ -215,6 +215,51 @@ class VoucherRequestSubmitTest extends TestCase
         $this->assertSame(0, VoucherRequest::count());
     }
 
+    public function test_each_sheet_has_its_own_date_and_route(): void
+    {
+        $this->activePeriod(['SED' => 5]);
+        $user = $this->regularUser();
+        $today = now()->toDateString();
+        $tomorrow = now()->addDay()->toDateString();
+        $trips = [
+            ['usage_date' => $today, 'location_from' => 'Kantor', 'location_to' => 'Bandara'],
+            ['usage_date' => $tomorrow, 'location_from' => 'Bandara', 'location_to' => 'Kantor'],
+        ];
+        $submit = fn (array $trips) => $this->actingAs($user)
+            ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['serial_numbers' => ['SED-001', 'SED-002'], 'trips' => $trips]));
+
+        $submit([$trips[0]])->assertSessionHasErrors(['trips' => 'Isi tanggal dan rute untuk 2 perjalanan.']);
+        $submit([$trips[0], [...$trips[1], 'location_to' => '']])->assertSessionHasErrors('trips.1.location_to');
+        $this->assertSame(0, VoucherRequest::count());
+
+        $submit($trips)->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        // Baris request menyimpan perjalanan pertama
+        $this->assertDatabaseHas('voucher_requests', ['location_from' => 'Kantor', 'location_to' => 'Bandara', 'quantity' => 2]);
+
+        $this->actingAs($user)
+            ->get(route('user.vouchers.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('requests.data.0.sheets', 2)
+                ->where('requests.data.0.sheets.0.number', 'SED-001')
+                ->where('requests.data.0.sheets.0.usage_date', $today)
+                ->where('requests.data.0.sheets.1.number', 'SED-002')
+                ->where('requests.data.0.sheets.1.usage_date', $tomorrow)
+                ->where('requests.data.0.sheets.1.location_from', 'Bandara')
+                ->where('requests.data.0.sheets.1.location_to', 'Kantor'));
+    }
+
+    public function test_sheets_per_request_are_limited(): void
+    {
+        $max = VoucherRequest::MAX_SHEETS;
+        $this->activePeriod(['SED' => $max + 1]);
+        $submit = fn (int $count) => $this->actingAs($this->regularUser())
+            ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['serial_numbers' => $this->serials('SED', $count)]));
+
+        $submit($max + 1)->assertSessionHasErrors('serial_numbers');
+        $submit($max)->assertSessionHasNoErrors()->assertSessionHas('success');
+    }
+
     public function test_request_form_is_validated(): void
     {
         $this->activePeriod();
@@ -225,7 +270,7 @@ class VoucherRequestSubmitTest extends TestCase
                 'usage_date' => now()->subDay()->toDateString(),
                 'location_from' => '',
             ]))
-            ->assertSessionHasErrors(['usage_date', 'location_from']);
+            ->assertSessionHasErrors(['trips.0.usage_date', 'trips.0.location_from']);
 
         $this->actingAs($user)
             ->post(route('user.vouchers.store'), $this->submitPayload('SED', ['type' => 'digital']))

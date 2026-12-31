@@ -95,6 +95,7 @@ class VoucherController extends Controller
                 'end_date' => $period->endDate()?->toDateString(),
             ] : null,
             'departmentOptions' => $departmentOptions,
+            'maxSheets' => VoucherRequest::MAX_SHEETS,
             'requests' => $requests,
         ]);
     }
@@ -136,12 +137,7 @@ class VoucherController extends Controller
         Gate::authorize('complete', $voucherRequest);
 
         try {
-            $this->service->complete(
-                $request->user(),
-                $voucherRequest,
-                $request->safe()->only(['nominal', 'hull_number', 'driver_name']),
-                $request->file('photo'),
-            );
+            $this->service->complete($request->user(), $voucherRequest, $request->validated('sheets'));
         } catch (VoucherException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -149,14 +145,19 @@ class VoucherController extends Controller
         return back()->with('success', 'Form penyelesaian tersimpan. Status voucher: Done.');
     }
 
-    public function photo(VoucherRequest $voucherRequest): StreamedResponse
+    /** Foto satu lembar Fisik (`$serial`), atau foto request (Elektrik dan request lama). */
+    public function photo(VoucherRequest $voucherRequest, ?int $serial = null): StreamedResponse
     {
         Gate::authorize('viewPhoto', $voucherRequest);
 
         $disk = Storage::disk(VoucherRequestService::PHOTO_DISK);
 
-        abort_unless($voucherRequest->photo_path && $disk->exists($voucherRequest->photo_path), 404);
+        $path = $serial === null
+            ? $voucherRequest->photo_path
+            : $voucherRequest->serials()->findOrFail($serial)->photo_path;
 
-        return $disk->response($voucherRequest->photo_path);
+        abort_unless($path && $disk->exists($path), 404);
+
+        return $disk->response($path);
     }
 }

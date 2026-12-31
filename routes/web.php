@@ -45,7 +45,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/vouchers', [\App\Http\Controllers\User\VoucherController::class, 'store'])->name('user.vouchers.store');
     Route::post('/vouchers/{voucherRequest}/cancel', [\App\Http\Controllers\User\VoucherController::class, 'cancel'])->name('user.vouchers.cancel');
     Route::post('/vouchers/{voucherRequest}/complete', [\App\Http\Controllers\User\VoucherController::class, 'complete'])->name('user.vouchers.complete');
-    Route::get('/vouchers/{voucherRequest}/photo', [\App\Http\Controllers\User\VoucherController::class, 'photo'])->name('user.vouchers.photo');
+    Route::get('/vouchers/{voucherRequest}/photo/{serial?}', [\App\Http\Controllers\User\VoucherController::class, 'photo'])->whereNumber('serial')->name('user.vouchers.photo');
 });
 
 // User Events Routes

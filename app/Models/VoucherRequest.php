@@ -54,6 +54,12 @@ class VoucherRequest extends Model
         self::TYPE_ELECTRIC,
     ];
 
+    /**
+     * Lembar Fisik terbanyak dalam satu request. Form penyelesaian mengirim satu foto per
+     * lembar, dan PHP membuang file ke-21 dan seterusnya (`max_file_uploads` bawaan = 20).
+     */
+    public const MAX_SHEETS = 20;
+
     public const TYPE_LABELS = [
         self::TYPE_PHYSICAL => 'Fisik',
         self::TYPE_ELECTRIC => 'Elektrik',
@@ -128,6 +134,42 @@ class VoucherRequest extends Model
         }
 
         return $this->serials->pluck('serial_number')->all();
+    }
+
+    /** Banyaknya perjalanan yang diisi di form penyelesaian: satu per lembar Fisik, Elektrik selalu 1. */
+    public function sheetCount(): int
+    {
+        return $this->isElectric() ? 1 : max(1, $this->serials->count());
+    }
+
+    /**
+     * Perjalanan di request ini: satu per lembar Fisik, atau satu untuk Elektrik.
+     *
+     * Kolom yang kosong di lembar (request lama) dibaca dari request-nya. Nominal request
+     * lama berisi beberapa lembar hanya diketahui totalnya, jadi per lembarnya null.
+     *
+     * @return list<array{serial_id:int|null, number:string|null, usage_date:\Illuminate\Support\Carbon, location_from:string, location_to:string, nominal:int|null, hull_number:string|null, driver_name:string|null, photo_url:string|null}>
+     */
+    public function sheets(): array
+    {
+        $single = $this->sheetCount() === 1;
+        $serials = $this->isElectric() || $this->serials->isEmpty() ? [null] : $this->serials->all();
+
+        return array_map(fn (?VoucherRequestSerial $s) => [
+            'serial_id' => $s?->id,
+            'number' => $s ? $s->serial_number : $this->serial_number,
+            'usage_date' => $s?->usage_date ?? $this->usage_date,
+            'location_from' => $s?->location_from ?? $this->location_from,
+            'location_to' => $s?->location_to ?? $this->location_to,
+            'nominal' => $s?->nominal ?? ($single ? $this->nominal : null),
+            'hull_number' => $s?->hull_number ?? $this->hull_number,
+            'driver_name' => $s?->driver_name ?? $this->driver_name,
+            'photo_url' => match (true) {
+                (bool) $s?->photo_path => route('user.vouchers.photo', [$this, $s->id]),
+                (bool) $this->photo_path => route('user.vouchers.photo', $this),
+                default => null,
+            },
+        ], $serials);
     }
 
     /** Contoh: "nomor seri SED-001, SED-002" atau "Nomor Request EV-202612-000042". */

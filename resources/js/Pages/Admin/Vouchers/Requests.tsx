@@ -3,6 +3,7 @@ import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
 import CompleteVoucherModal from '@/Components/Voucher/CompleteVoucherModal';
 import VoucherRequestDetails from '@/Components/Voucher/VoucherRequestDetails';
+import VoucherRoutes from '@/Components/Voucher/VoucherRoutes';
 import VoucherStatusBadge from '@/Components/Voucher/VoucherStatusBadge';
 import VoucherTypeBadge from '@/Components/Voucher/VoucherTypeBadge';
 import { PageProps, Paginated, VoucherRequestRow, VoucherStatus, VoucherType } from '@/types';
@@ -205,12 +206,12 @@ export default function VoucherRequests({ requests, filters, statusCounts, perio
                                             {r.user.personal_number && <span className="text-sm text-gray-500">{r.user.personal_number}</span>}
                                         </div>
                                         <p className="text-sm text-gray-700">
-                                            <span className="font-semibold">{r.department.code}</span> · {r.period.name} · {formatDateOnly(r.usage_date)}
+                                            <span className="font-semibold">{r.department.code}</span> · {r.period.name}
                                             {r.type === 'physical' && <> · {r.quantity} lembar</>}
                                             {r.type === 'electric' && r.amount !== null && <> · {formatRupiah(r.amount)}</>}
                                         </p>
                                         <p className="text-sm text-gray-600">
-                                            {r.location_from} → {r.location_to}
+                                            <VoucherRoutes request={r} />
                                         </p>
                                         <p className="text-sm text-gray-600 break-words">
                                             {voucherNumberLabel(r.type)}:{' '}
